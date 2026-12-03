@@ -1,56 +1,53 @@
-import { EventPage } from './pages/tools/EventPage';
-import { ReviewPage } from './pages/tools/ReviewPage';
-import { ShowcasePage } from './pages/tools/ShowcasePage';
-import { PosturePage } from './pages/tools/PosturePage';
-import { ToolsHubPage } from './pages/tools/ToolsHubPage';
-import { LivePage } from './pages/tools/LivePage';
-import { VoicePage } from './pages/tools/VoicePage';
-import { PhotoCheckPage } from './pages/tools/PhotoCheckPage';
-import { OrgProtocolPage } from './pages/tools/OrgProtocolPage';
-import { LearnPage } from './pages/tools/LearnPage';
-import { VerifyPage } from './pages/tools/VerifyPage';
-import { VisualsPage } from './pages/VisualsPage';
-import { SeatingStudioPage } from './pages/SeatingStudioPage';
-import { OccasionsPage } from './pages/OccasionsPage';
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './lib/auth-client';
 import { AiConsentProvider } from './lib/ai-consent';
 import { I18nProvider, useI18n } from './lib/i18n';
-import { AdminPage } from './pages/AdminPage';
-import { CheckPlanPage } from './pages/CheckPlanPage';
-import {
-  ExpertDetailPage,
-  ExpertsListPage,
-  ServiceRequestPage,
-} from './pages/ExpertsPage';
 import { HomePage } from './pages/HomePage';
-import { NativeAuthPage } from './pages/NativeAuthPage';
-import { DeleteAccountPage } from './pages/DeleteAccountPage';
-import {
-  PracticeListPage,
-  SimulationReportPage,
-  SimulationRunnerPage,
-} from './pages/PracticePage';
-import {
-  AccountPage,
-  InviteAcceptPage,
-  OrgPage,
-  PricingPage,
-} from './pages/PricingAndAccountPages';
-import {
-  ProjectsListPage,
-  ProjectWorkspacePage,
-  SharedProjectPage,
-} from './pages/ProjectsPage';
-import { ResultPage } from './pages/ResultPage';
-import {
-  AboutPage,
-  DevComponentsPage,
-  LegalPage,
-  MethodologyPage,
-  NotFoundPage,
-} from './pages/StaticTrustPages';
+
+/* Only the home page ships in the first bundle; every other route loads on demand. */
+const EventPage = lazy(() => import('./pages/tools/EventPage').then((m) => ({ default: m.EventPage })));
+const ReviewPage = lazy(() => import('./pages/tools/ReviewPage').then((m) => ({ default: m.ReviewPage })));
+const ShowcasePage = lazy(() => import('./pages/tools/ShowcasePage').then((m) => ({ default: m.ShowcasePage })));
+const PosturePage = lazy(() => import('./pages/tools/PosturePage').then((m) => ({ default: m.PosturePage })));
+const ToolsHubPage = lazy(() => import('./pages/tools/ToolsHubPage').then((m) => ({ default: m.ToolsHubPage })));
+const LivePage = lazy(() => import('./pages/tools/LivePage').then((m) => ({ default: m.LivePage })));
+const VoicePage = lazy(() => import('./pages/tools/VoicePage').then((m) => ({ default: m.VoicePage })));
+const PhotoCheckPage = lazy(() => import('./pages/tools/PhotoCheckPage').then((m) => ({ default: m.PhotoCheckPage })));
+const OrgProtocolPage = lazy(() => import('./pages/tools/OrgProtocolPage').then((m) => ({ default: m.OrgProtocolPage })));
+const LearnPage = lazy(() => import('./pages/tools/LearnPage').then((m) => ({ default: m.LearnPage })));
+const VerifyPage = lazy(() => import('./pages/tools/VerifyPage').then((m) => ({ default: m.VerifyPage })));
+const VisualsPage = lazy(() => import('./pages/VisualsPage').then((m) => ({ default: m.VisualsPage })));
+const SeatingStudioPage = lazy(() => import('./pages/SeatingStudioPage').then((m) => ({ default: m.SeatingStudioPage })));
+const OccasionsPage = lazy(() => import('./pages/OccasionsPage').then((m) => ({ default: m.OccasionsPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const CheckPlanPage = lazy(() => import('./pages/CheckPlanPage').then((m) => ({ default: m.CheckPlanPage })));
+const ExpertDetailPage = lazy(() => import('./pages/ExpertsPage').then((m) => ({ default: m.ExpertDetailPage })));
+const ExpertsListPage = lazy(() => import('./pages/ExpertsPage').then((m) => ({ default: m.ExpertsListPage })));
+const ServiceRequestPage = lazy(() => import('./pages/ExpertsPage').then((m) => ({ default: m.ServiceRequestPage })));
+const NativeAuthPage = lazy(() => import('./pages/NativeAuthPage').then((m) => ({ default: m.NativeAuthPage })));
+const DeleteAccountPage = lazy(() => import('./pages/DeleteAccountPage').then((m) => ({ default: m.DeleteAccountPage })));
+const PracticeListPage = lazy(() => import('./pages/PracticePage').then((m) => ({ default: m.PracticeListPage })));
+const SimulationReportPage = lazy(() => import('./pages/PracticePage').then((m) => ({ default: m.SimulationReportPage })));
+const SimulationRunnerPage = lazy(() => import('./pages/PracticePage').then((m) => ({ default: m.SimulationRunnerPage })));
+const AccountPage = lazy(() => import('./pages/PricingAndAccountPages').then((m) => ({ default: m.AccountPage })));
+const InviteAcceptPage = lazy(() => import('./pages/PricingAndAccountPages').then((m) => ({ default: m.InviteAcceptPage })));
+const OrgPage = lazy(() => import('./pages/PricingAndAccountPages').then((m) => ({ default: m.OrgPage })));
+const PricingPage = lazy(() => import('./pages/PricingAndAccountPages').then((m) => ({ default: m.PricingPage })));
+const ProjectsListPage = lazy(() => import('./pages/ProjectsPage').then((m) => ({ default: m.ProjectsListPage })));
+const ProjectWorkspacePage = lazy(() => import('./pages/ProjectsPage').then((m) => ({ default: m.ProjectWorkspacePage })));
+const SharedProjectPage = lazy(() => import('./pages/ProjectsPage').then((m) => ({ default: m.SharedProjectPage })));
+const ResultPage = lazy(() => import('./pages/ResultPage').then((m) => ({ default: m.ResultPage })));
+const AboutPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.AboutPage })));
+const DevComponentsPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.DevComponentsPage })));
+const LegalPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.LegalPage })));
+const MethodologyPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.MethodologyPage })));
+const NotFoundPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.NotFoundPage })));
+
+function RouteFallback() {
+  return <div className="min-h-[60vh] flex items-center justify-center" role="status" aria-label="…"><span className="w-8 h-8 rounded-full border-2 border-[var(--line)] border-t-[var(--gold)] animate-spin" /></div>;
+}
+
 
 /**
  * Supports optional /ar/* and /en/* locale prefixes cleanly while keeping canonical paths crisp
@@ -79,6 +76,7 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <AiConsentProvider>
+          <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/r/:resultId" element={<ResultPage />} />
@@ -132,6 +130,7 @@ export default function App() {
             <Route path="/en/*" element={<LocalePrefixRedirect />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+          </Suspense>
           </AiConsentProvider>
         </BrowserRouter>
       </AuthProvider>

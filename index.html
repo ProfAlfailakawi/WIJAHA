@@ -25,9 +25,21 @@
       href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      /* Instant splash: painted from HTML before any JS loads; React replaces #root's content on mount. */
+      .wj-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+        background:radial-gradient(700px 420px at 50% -10%,rgba(212,170,90,.28),transparent 60%),linear-gradient(160deg,#1a2a63,#0e1638);color:#e6c378;
+        font-family:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;overflow:hidden}
+      .wj-splash img{width:72px;height:72px;border-radius:18px;box-shadow:0 0 0 1px rgba(201,162,77,.45),0 20px 40px -16px rgba(0,0,0,.6)}
+      .wj-splash b{font-size:28px;color:#fff;font-weight:700}
+      .wj-splash i{display:block;width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}
+      .wj-splash i:after{content:"";position:absolute;inset:0;width:40%;background:#c9a24d;border-radius:3px;animation:wjs 1.1s ease-in-out infinite}
+      @keyframes wjs{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
+      @media (prefers-reduced-motion:reduce){.wj-splash i:after{animation:none}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="wj-splash" role="status" aria-label="جارٍ التحميل"><img src="/icon.svg" alt="" width="72" height="72" /><b>وجاهة</b><i></i></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

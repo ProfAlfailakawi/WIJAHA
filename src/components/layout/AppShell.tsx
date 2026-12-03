@@ -323,7 +323,7 @@ export function AppShell({
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`text-sm whitespace-nowrap transition-colors py-2 ${
+                  className={`text-sm whitespace-nowrap items-center justify-center min-h-[44px] min-w-[44px] transition-colors py-2 ${
                     active
                       ? 'text-[var(--ink)] font-semibold border-b-2 border-[var(--gold)]'
                       : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -340,7 +340,7 @@ export function AppShell({
                   key={item.to}
                   to={item.to}
                   aria-current={active ? 'page' : undefined}
-                  className={`wj-tool-link ${item.wide ? 'hidden xl:inline-flex' : 'hidden lg:inline-flex'} text-sm whitespace-nowrap transition-colors py-2 ${
+                  className={`wj-tool-link ${item.wide ? 'hidden xl:inline-flex' : 'hidden lg:inline-flex'} text-sm whitespace-nowrap items-center justify-center min-h-[44px] min-w-[44px] transition-colors py-2 ${
                     active
                       ? 'text-[var(--ink)] font-semibold border-b-2 border-[var(--gold)]'
                       : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -533,46 +533,46 @@ export function AppShell({
 
       <footer className="wj-footer no-print border-t border-[var(--line)]/80 bg-[var(--bg)] py-6 mt-auto">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--ink-3)]">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2">
-            <Link to="/about" className="hover:text-[var(--ink)] transition-colors">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-0">
+            <Link to="/about" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.footer.about}
             </Link>
-            <Link to="/methodology" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/methodology" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.footer.methodology}
             </Link>
-            <Link to="/check" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/check" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.footer.checkPlan}
             </Link>
-            <Link to="/practice" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/practice" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.footer.practice}
             </Link>
-            <Link to="/visuals" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/visuals" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.nav.visuals}
             </Link>
-            <Link to="/seating" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/seating" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.nav.seating}
             </Link>
-            <Link to="/occasions" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/occasions" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.nav.occasions}
             </Link>
-            <Link to="/tools" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/tools" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.nav.tools}
             </Link>
-            <Link to="/experts" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/experts" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.footer.experts}
             </Link>
             {commerceVisible() && (
-              <Link to="/pricing" className="hover:text-[var(--ink)] transition-colors">
+              <Link to="/pricing" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
                 {t.footer.pricing}
               </Link>
             )}
-            <Link to="/legal/privacy" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/legal/privacy" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.footer.privacy}
             </Link>
-            <Link to="/legal/terms" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/legal/terms" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.footer.terms}
             </Link>
-            <Link to="/legal/disclaimer" className="hover:text-[var(--ink)] transition-colors">
+            <Link to="/legal/disclaimer" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
               {t.footer.disclaimer}
             </Link>
           </div>
