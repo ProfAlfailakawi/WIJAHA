@@ -162,7 +162,7 @@ function SamplePreview({ ar }: { ar: boolean }) {
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="wj-plab">{L('ترتيب الجلوس المقترح', 'Suggested seating')}</div>
-              <h3 className="wj-ph">{L('قاعة الاستقبال · 32 ضيفاً', 'Reception hall · 32 guests')}</h3>
+              <h3 className="wj-ph">{L('قاعة الاستقبال · 26 ضيفاً', 'Reception hall · 26 guests')}</h3>
             </div>
             <Badge />
           </div>
