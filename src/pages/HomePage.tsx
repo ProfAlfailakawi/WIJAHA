@@ -2,13 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, Armchair, Award, BadgeCheck, Briefcase, Building2, CalendarDays, CheckCircle2,
-  ClipboardCheck, FolderOpen, Gift, Globe2, GraduationCap, Handshake, Landmark, Lightbulb, Lock, Mail, MapPin,
+  ClipboardCheck, FolderOpen, Gift, GraduationCap, Handshake, Landmark, Lightbulb, Lock, Mail, MapPin,
   PenLine, Plane, Search, ShieldCheck, Sparkles, Target, User, Users, UtensilsCrossed, type LucideIcon,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { BRAND } from '../config/brand';
 import { AppShell } from '../components/layout/AppShell';
-import { WijahaEmblem } from '../components/ui/Primitives';
 import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import { previewUnderstanding, type PreviewIcon } from '../lib/understanding-preview';
@@ -104,6 +103,122 @@ const MiniSeal = () => (
   </svg>
 );
 
+/* ---------- Sample result preview under the hero ----------
+ * An illustrative example of what one question produces (clearly labelled as an example, not user data). */
+function SeatTable({ label, vip = false }: { label: string; vip?: boolean }) {
+  const n = vip ? 10 : 8;
+  const size = vip ? 120 : 100;
+  const r = vip ? 74 : 64;
+  return (
+    <div className={`wj-tb ${vip ? 'wj-tb-vip' : ''}`} style={{ width: size, height: size }}>
+      <span>{label}</span>
+      {Array.from({ length: n }, (_, i) => {
+        const a = (i / n) * Math.PI * 2;
+        return <i key={i} className={vip && i % 3 === 0 ? 'wj-seat-hi' : undefined} style={{ left: `calc(50% + ${Math.round(r * Math.cos(a))}px - 7px)`, top: `calc(50% + ${Math.round(r * Math.sin(a))}px - 7px)` }} />;
+      })}
+    </div>
+  );
+}
+
+function ReadinessGauge({ value }: { value: number }) {
+  // 270° arc gauge with a tick ring.
+  const R = 78, C = 105, start = 135, sweep = 270;
+  const pt = (deg: number, rad: number) => [C + rad * Math.cos((deg * Math.PI) / 180), C + rad * Math.sin((deg * Math.PI) / 180)];
+  const arc = (to: number) => {
+    const [x0, y0] = pt(start, R); const [x1, y1] = pt(start + to, R);
+    return `M${x0} ${y0} A${R} ${R} 0 ${to > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+  };
+  const end = pt(start + (sweep * value) / 100, R);
+  return (
+    <svg viewBox="0 0 210 210" className="w-[190px] h-[190px]" aria-hidden="true">
+      {Array.from({ length: 41 }, (_, i) => {
+        const d = start + (sweep * i) / 40; const [a, b] = pt(d, 92); const [c, e] = pt(d, i % 5 ? 96 : 100);
+        return <line key={i} x1={a} y1={b} x2={c} y2={e} stroke="#B9AD8E" strokeWidth={i % 5 ? 1 : 1.6} />;
+      })}
+      <path d={arc(sweep)} fill="none" stroke="#EBE3D1" strokeWidth="4" strokeLinecap="round" />
+      <path d={arc((sweep * value) / 100)} fill="none" stroke="#C9A24D" strokeWidth="4" strokeLinecap="round" />
+      <circle cx={end[0]} cy={end[1]} r="9" fill="#C9A24D" fillOpacity=".25" />
+      <circle cx={end[0]} cy={end[1]} r="4.5" fill="#C9A24D" />
+    </svg>
+  );
+}
+
+function SamplePreview({ ar }: { ar: boolean }) {
+  const L = (a: string, e: string) => (ar ? a : e);
+  const checklist: Array<[boolean, string]> = [
+    [true, L('بطاقات الأسماء بالعربية والبولندية', 'Name cards in Arabic and Polish')],
+    [true, L('العلمان على الطاولة الرئيسية', 'Both flags on the head table')],
+    [true, L('مترجم مؤكَّد', 'Interpreter confirmed')],
+    [false, L('الهدية الرسمية · قيد التغليف', 'Official gift · being wrapped')],
+    [false, L('كلمة الترحيب · مسودة للمراجعة', 'Welcome speech · draft for review')],
+    [false, L('مسار الوصول من المطار', 'Arrival route from the airport')],
+  ];
+  const phases = [L('الدعوات', 'Invites'), L('التأكيد', 'RSVP'), L('التجهيز', 'Setup'), L('البروفة', 'Rehearsal'), L('الحفل', 'Event')];
+  const Badge = () => <span className="wj-sample-badge">{L('مثال توضيحي', 'Example')}</span>;
+  return (
+    <section className="wj-preview relative z-10 px-4 sm:px-6 -mt-20 sm:-mt-24" aria-label={L('مثال على النتيجة: وفد أكاديمي من بولندا', 'Example result: an academic delegation from Poland')}>
+      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr] gap-4 sm:gap-5">
+        <Link to="/seating" className="wj-pcard md:col-span-2 lg:col-span-1 flex flex-col">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="wj-plab">{L('ترتيب الجلوس المقترح', 'Suggested seating')}</div>
+              <h3 className="wj-ph">{L('قاعة الاستقبال · 32 ضيفاً', 'Reception hall · 32 guests')}</h3>
+            </div>
+            <Badge />
+          </div>
+          <div className="wj-room mt-4 flex-1">
+            <SeatTable label={L('الوفد', 'Delegation')} />
+            <SeatTable label={L('الرئيسية', 'Head table')} vip />
+            <SeatTable label={L('الأساتذة', 'Faculty')} />
+          </div>
+        </Link>
+
+        <div className="wj-pcard flex flex-col">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="wj-plab">{L('قائمة التجهيز', 'Preparation checklist')}</div>
+              <h3 className="wj-ph tabular-nums">{L('3 من 6 جاهزة', '3 of 6 ready')}</h3>
+            </div>
+            <Badge />
+          </div>
+          <ul className="mt-3">
+            {checklist.map(([done, label]) => (
+              <li key={label} className="wj-ck">
+                <span className={`wj-box ${done ? 'wj-box-done' : ''}`} aria-hidden="true">{done ? '✓' : ''}</span>
+                <span>{label}</span>
+                <span className="sr-only">{done ? L('(منجز)', '(done)') : L('(متبقٍ)', '(pending)')}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="wj-tip mt-auto">
+            <Lightbulb className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {L('البروتوكول: يجلس رئيس الوفد يمين المضيف', 'Protocol: the head of delegation sits to the host’s right')}
+          </p>
+        </div>
+
+        <div className="wj-pcard flex flex-col">
+          <div className="flex items-start justify-between gap-3">
+            <div className="wj-plab">{L('جاهزية المناسبة', 'Event readiness')}</div>
+            <Badge />
+          </div>
+          <div className="relative mx-auto mt-1">
+            <ReadinessGauge value={50} />
+            <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
+              <span className="text-5xl font-light text-[#16224A] dark:text-white tabular-nums leading-none">50</span>
+              <span className="text-base text-[#8A7A50] mt-1">%</span>
+            </div>
+          </div>
+          <ol className="wj-phases mt-auto" aria-label={L('مراحل المناسبة', 'Event phases')}>
+            {phases.map((ph, i) => (
+              <li key={ph} className={i < 2 ? 'on' : i === 2 ? 'cur' : ''} aria-current={i === 2 ? 'step' : undefined}>{ph}</li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function HomePage() {
   const { locale, dir, t } = useI18n();
   const { state } = useAuth();
@@ -181,38 +296,24 @@ export function HomePage() {
   return (
     <AppShell minimalHome>
       {/* ============ HERO ============ */}
-      <section className="v2-hero px-4 sm:px-6 pt-12 sm:pt-16 pb-16 sm:pb-20">
+      <section className="v2-hero wj-hero-v3 px-4 sm:px-6 pt-10 sm:pt-12 pb-28 sm:pb-32">
         <Pattern />
         <HeroHall ref={heroHall} chips={understood} rtl={dir === 'rtl'} />
-        {/* floating icon orbs (desktop) */}
-        <div className="hidden lg:block" aria-hidden="true">
-          {([[Handshake, '8%', '18%', 84, 0], [UtensilsCrossed, '14%', '62%', 64, 1.2], [Globe2, '84%', '16%', 72, 0.6], [Gift, '88%', '58%', 88, 1.8], [Armchair, '74%', '80%', 56, 2.4], [Mail, '22%', '86%', 52, 3]] as Array<[LucideIcon, string, string, number, number]>).map(([I, left, top, s, d], i) => (
-            <span key={i} className="v2-orb v2-float" style={{ left, top, width: s, height: s, animationDelay: `${d}s` }}>
-              <I style={{ width: s * 0.42, height: s * 0.42 }} strokeWidth={1.5} />
-            </span>
-          ))}
-        </div>
-
         <div className="relative w-full max-w-3xl mx-auto text-center">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#E8C882]/40 bg-white/5 text-[#EBCB8B] text-sm">
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#C9A24D]/45 bg-white/[.04] text-[#E6CC8A] text-[13px]">
             <Sparkles className="w-4 h-4" aria-hidden="true" />
             {L('منصة البروتوكول والمراسم الذكية', 'The smart protocol & ceremony platform')}
           </span>
 
-          <div className="mt-6 flex items-center justify-center gap-3 text-[#EBCB8B]">
-            <WijahaEmblem className="w-10 h-10" />
-            <span className="font-ceremonial-ar text-5xl sm:text-6xl font-bold text-white leading-none">{ar ? BRAND.nameAr : BRAND.nameEn}</span>
-          </div>
-
-          <h1 className="mt-6 text-3xl sm:text-5xl leading-[1.35] sm:leading-[1.3] text-white">
+          <h1 className="mt-5 font-ceremonial-ar text-4xl sm:text-6xl lg:text-[66px] font-bold leading-[1.3] sm:leading-[1.2] text-white">
             {L('اكتب مناسبتك،', 'Describe your occasion,')}{' '}
             <span className="text-[#F0CD85]">{L('ونجهّز لك الباقي', 'we prepare the rest')}</span>
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-white/75 max-w-xl mx-auto">
+          <p className="mt-4 text-base sm:text-lg text-white/70 max-w-xl mx-auto">
             {L('خطة جاهزة، وترتيب جلوس، وقائمة تجهيز، وتدريب لفريقك — من سؤال واحد.', 'A ready plan, seating, checklist and team training — from one question.')}
           </p>
 
-          <form onSubmit={(e) => { e.preventDefault(); submitSearch(query); }} className="mt-9 text-start">
+          <form onSubmit={(e) => { e.preventDefault(); submitSearch(query); }} className="mt-7 text-start">
             <div className="v2-search p-2.5 flex items-end gap-2">
               <Search className="hidden sm:block w-6 h-6 ms-3 mb-4 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
               <label htmlFor="wijaha-home-search" className="sr-only">{ar ? BRAND.promiseAr : BRAND.promiseEn}</label>
@@ -253,7 +354,7 @@ export function HomePage() {
                       const I = exampleIcons[i % exampleIcons.length];
                       return (
                         <button key={i} type="button" onClick={() => { setQuery(ex.query); submitSearch(ex.query); }}
-                          className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-sm text-white transition-colors cursor-pointer">
+                          className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-sm text-white transition-colors cursor-pointer">
                           <I className="w-4 h-4 text-[#EBCB8B]" aria-hidden="true" />
                           {ex.label}
                         </button>
@@ -275,6 +376,9 @@ export function HomePage() {
           )}
         </div>
       </section>
+
+      {/* ============ SAMPLE RESULT PREVIEW (overlaps the hero) ============ */}
+      <SamplePreview ar={ar} />
 
       {/* ============ HOW IT WORKS ============ */}
       <section className="px-4 sm:px-6 py-16 sm:py-20">

@@ -1,5 +1,8 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Hall3D, type Hall3DHandle } from '../three/Hall3D';
+import React, { Suspense, forwardRef, lazy, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import type { Hall3DHandle } from '../three/Hall3D';
+
+/* three.js is heavy: load it only when the rich hall will actually run, so it never blocks first paint. */
+const Hall3D = lazy(() => import('../three/Hall3D').then((m) => ({ default: m.Hall3D })));
 import type { CameraPreset, HallSeat } from '../three/hall-scene.ts';
 import { planLayout, ROOM, type LayoutKind, type Plan } from '../../shared/visuals/seating.ts';
 import type { PreviewChip, PreviewIcon } from '../../lib/understanding-preview';
@@ -98,6 +101,7 @@ export const HeroHall = forwardRef<HeroHallHandle, { chips: PreviewChip[]; rtl: 
   return (
     <div className="wj-hero-hall" aria-hidden="true" data-testid="hero-hall" data-mode={rich && !failed ? '3d' : 'static'} data-layout={shape.layout} data-count={plan.seats.length}>
       {rich && !failed ? (
+        <Suspense fallback={<StaticHall plan={plan} />}>
         <Hall3D
           ref={hall}
           plan={plan}
@@ -112,6 +116,7 @@ export const HeroHall = forwardRef<HeroHallHandle, { chips: PreviewChip[]; rtl: 
           ariaLabel=""
           className="absolute inset-0"
         />
+        </Suspense>
       ) : (
         <StaticHall plan={plan} />
       )}
