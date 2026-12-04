@@ -167,16 +167,6 @@ export function LiveMajlis({
             {ar ? 'اسحب كل ضيف إلى مقعد في المجلس، أو المسه ثم المس المقعد. يتوهّج المقعد المناسب لمقامه، ونخبرك بالسبب.' : 'Drag each guest onto a seat, or tap the guest then the seat. The seat that fits their rank glows, and we tell you why.'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer disabled:opacity-50" onClick={() => { setPlaced({}); setNote(null); setPicked(''); }} disabled={Object.keys(placed).length === 0} data-testid="majlis-reset">
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />{ar ? 'ابدأ من جديد' : 'Start over'}
-          </button>
-          {onApply && (
-            <button type="button" className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--primary)] bg-[var(--primary)] px-3.5 text-sm font-bold text-[var(--bg)] hover:opacity-90 cursor-pointer disabled:opacity-50" onClick={onApply} disabled={!done} data-testid="majlis-apply">
-              <Wand2 className="w-4 h-4" aria-hidden="true" />{ar ? 'اعتمد هذا الترتيب في المخطط' : 'Use this order in the plan'}
-            </button>
-          )}
-        </div>
       </div>
 
       <div className="wj-majlis-stage rounded-2xl border border-[var(--line)] bg-[var(--bg)] overflow-hidden">
@@ -184,7 +174,7 @@ export function LiveMajlis({
           <VisualDefs p={p} />
           <rect x="10" y="10" width={ROOM.w - 20} height={ROOM.h - 20} rx="22" fill={`url(#${p}-floor)`} stroke="var(--ink-3)" strokeWidth="2" />
           {plan.furniture.map((f, i) => <FurnitureView key={i} f={f} p={p} />)}
-          <text x={ROOM.w / 2} y="62" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--gold-ink, var(--gold))">{ar ? 'صدر المجلس' : 'Head of the majlis'}</text>
+          <text x={ROOM.w / 2} y="62" textAnchor="middle" fontSize="19" fontWeight="700" fill="var(--gold-ink, var(--gold))">{ar ? 'صدر المجلس' : 'Head of the majlis'}</text>
           <Door x={plan.door.x} y={ROOM.h - 10} w={plan.door.w} label={ar ? 'المدخل' : 'Entrance'} locale={ar ? 'ar' : 'en'} />
 
           {seats.map((s) => {
@@ -193,7 +183,7 @@ export function LiveMajlis({
             const isTarget = target?.rank === s.rank;
             const free = s.rank > 1 && !gid;
             const onSide = s.x < 160 || s.x > 640;
-            const label = s.rank === 1 ? shortName(hostName || (ar ? 'المضيف' : 'Host'), 10) : g ? shortName(g.name, 10) : '';
+            const label = s.rank === 1 ? shortName(hostName || (ar ? 'المضيف' : 'Host'), 8) : g ? shortName(g.name, 8) : '';
             return (
               <g
                 key={s.rank}
@@ -205,9 +195,9 @@ export function LiveMajlis({
                 style={{ cursor: free && activeGuest ? 'pointer' : undefined }}
               >
                 <circle cx={s.x} cy={s.y} r="34" fill="transparent" />
-                <rect x={s.x - 22} y={s.y - 22} width="44" height="44" rx="12" fill="var(--vz-cushion, #e9dcbd)" stroke="var(--vz-sofa-line, #c9b383)" strokeWidth="1.2" />
-                {isTarget && <circle cx={s.x} cy={s.y} r="27" className="wj-majlis-glow" />}
-                {hover === s.rank && !isTarget && <circle cx={s.x} cy={s.y} r="27" fill="none" stroke="var(--ink-3)" strokeWidth="2.5" strokeDasharray="4 4" />}
+                <rect x={s.x - 25} y={s.y - 25} width="50" height="50" rx="13" fill="var(--vz-cushion, #e9dcbd)" stroke="var(--vz-sofa-line, #c9b383)" strokeWidth="1.2" />
+                {isTarget && <circle cx={s.x} cy={s.y} r="31" className="wj-majlis-glow" />}
+                {hover === s.rank && !isTarget && <circle cx={s.x} cy={s.y} r="31" fill="none" stroke="var(--ink-3)" strokeWidth="2.5" strokeDasharray="4 4" />}
                 {gid ? (
                   <motion.g
                     key={`${s.rank}-${gid}`}
@@ -216,17 +206,17 @@ export function LiveMajlis({
                     transition={{ type: 'spring', stiffness: 260, damping: 18 }}
                     style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                   >
-                    <PersonDisc x={s.x} y={s.y} rank={s.rank} tone={s.rank === 1 ? 'host' : s.rank === 2 ? 'chief' : 'guest'} p={p} r={17} />
+                    <PersonDisc x={s.x} y={s.y} rank={s.rank} tone={s.rank === 1 ? 'host' : s.rank === 2 ? 'chief' : 'guest'} p={p} r={20} />
                   </motion.g>
                 ) : (
-                  <text x={s.x} y={s.y + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-3)" style={{ fontVariantNumeric: 'tabular-nums' }}>{s.rank}</text>
+                  <text x={s.x} y={s.y + 7} textAnchor="middle" fontSize="19" fontWeight="700" fill="var(--ink-3)" style={{ fontVariantNumeric: 'tabular-nums' }}>{s.rank}</text>
                 )}
                 {label && (
                   <text
-                    x={onSide ? (s.x < 400 ? s.x + 28 : s.x - 28) : s.x}
-                    y={onSide ? s.y + 4 : s.y + 40}
+                    x={onSide ? (s.x < 400 ? s.x + 32 : s.x - 32) : s.x}
+                    y={onSide ? s.y + 6 : s.y + 46}
                     textAnchor={onSide ? ((s.x < 400) === ar ? 'end' : 'start') : 'middle'}
-                    fontSize="12.5" fontWeight="700" fill="var(--ink)" stroke="var(--bg)" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round"
+                    fontSize="18" fontWeight="700" fill="var(--ink)" stroke="var(--bg)" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round"
                   >
                     {label}
                   </text>
@@ -276,6 +266,17 @@ export function LiveMajlis({
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="flex flex-wrap gap-2 pt-1 border-t border-[var(--line)]">
+        <button type="button" className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer disabled:opacity-50" onClick={() => { setPlaced({}); setNote(null); setPicked(''); }} disabled={Object.keys(placed).length === 0} data-testid="majlis-reset">
+          <RotateCcw className="w-4 h-4" aria-hidden="true" />{ar ? 'ابدأ من جديد' : 'Start over'}
+        </button>
+        {onApply && (
+          <button type="button" className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--primary)] bg-[var(--primary)] px-3.5 text-sm font-bold text-[var(--bg)] hover:opacity-90 cursor-pointer disabled:opacity-50" onClick={onApply} disabled={!done} data-testid="majlis-apply">
+            <Wand2 className="w-4 h-4" aria-hidden="true" />{ar ? 'اعتمد هذا الترتيب في المخطط' : 'Use this order in the plan'}
+          </button>
+        )}
       </div>
 
       {drag?.moved && activeGuest && (
