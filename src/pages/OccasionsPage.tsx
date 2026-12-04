@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarPlus, Copy, Download, Mail, Radar, TriangleAlert } from 'lucide-react';
+import { SectionTabs } from '../components/layout/SectionTabs';
 import { AppShell } from '../components/layout/AppShell';
 import { Dialog } from '../components/ui/Primitives';
 import { downloadBlob } from '../components/visuals/export.ts';
@@ -115,7 +116,16 @@ export function OccasionsPage() {
           </p>
         </header>
 
-        <section aria-labelledby="partners-h" className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5">
+        <SectionTabs
+          label={ar ? 'أقسام الرادار' : 'Radar sections'}
+          items={[
+            { id: 'sec-partners', label: ar ? 'شركائي' : 'My partners' },
+            ...(next.length > 0 ? [{ id: 'sec-next', label: ar ? 'الأقرب' : 'Next up' }] : []),
+            ...groups.map(([month], i) => ({ id: `sec-month-${i}`, label: month })),
+          ]}
+        />
+
+        <section id="sec-partners" aria-labelledby="partners-h" className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <h2 id="partners-h" className="text-lg font-bold text-[var(--ink)]">{ar ? 'شركائي' : 'My partners'}</h2>
             <div className="flex flex-wrap gap-2">
@@ -146,7 +156,7 @@ export function OccasionsPage() {
         <PartnersGlobe items={items} partners={partners} today={today} ar={ar} />
 
         {next.length > 0 && (
-          <section aria-labelledby="next-h" className="space-y-3">
+          <section id="sec-next" aria-labelledby="next-h" className="space-y-3">
             <h2 id="next-h" className="text-lg font-bold text-[var(--ink)]">{ar ? 'الأقرب إليك' : 'Coming up next'}</h2>
             <div className="grid gap-3 md:grid-cols-3">
               {next.map((u, i) => {
@@ -177,8 +187,8 @@ export function OccasionsPage() {
         <section aria-labelledby="all-h" className="space-y-6">
           <h2 id="all-h" className="text-lg font-bold text-[var(--ink)]">{ar ? 'كل المناسبات القادمة' : 'All upcoming occasions'}</h2>
           {groups.length === 0 && <p className="text-sm text-[var(--ink-3)]">{ar ? 'لا مناسبات ضمن هذا الاختيار.' : 'No occasions for this selection.'}</p>}
-          {groups.map(([month, list]) => (
-            <div key={month}>
+          {groups.map(([month, list], gi) => (
+            <div key={month} id={`sec-month-${gi}`}>
               <h3 className="text-sm font-bold text-[var(--gold-ink)] mb-2">{month}</h3>
               <ul className="space-y-2">
                 {list.map((u, i) => {

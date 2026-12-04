@@ -7,6 +7,7 @@ import { SeatingFloorplan, LAYOUT_NAMES, type FloorSeat } from '../components/vi
 import { tr } from '../components/visuals/svg-kit.tsx';
 import { Hall3D, type Hall3DHandle } from '../components/three/Hall3D';
 import { GuestsEnter } from '../components/visuals/GuestsEnter';
+import { LiveMajlis } from '../components/visuals/LiveMajlis';
 import type { CameraPreset, HallSeat } from '../components/three/hall-scene.ts';
 import { useI18n } from '../lib/i18n';
 import { MAX_GUESTS, parseGuestFile, parseGuestText } from '../shared/visuals/guest-import.ts';
@@ -25,13 +26,13 @@ interface Saved {
 }
 
 const SAMPLE_AR: Guest[] = [
-  { id: 'g1', name: 'ضيف ١', title: 'مدير إدارة' },
-  { id: 'g2', name: 'ضيف ٢', title: 'مستشار' },
-  { id: 'g3', name: 'ضيف ٣', title: 'سفير' },
-  { id: 'g4', name: 'ضيف ٤', title: 'وزير الصناعة' },
-  { id: 'g5', name: 'ضيف ٥', title: 'رئيس جامعة' },
-  { id: 'g6', name: 'ضيف ٦', title: 'الرئيس التنفيذي' },
-  { id: 'g7', name: 'ضيف ٧', title: 'وكيل وزارة' },
+  { id: 'g1', name: 'ضيف 1', title: 'مدير إدارة' },
+  { id: 'g2', name: 'ضيف 2', title: 'مستشار' },
+  { id: 'g3', name: 'ضيف 3', title: 'سفير' },
+  { id: 'g4', name: 'ضيف 4', title: 'وزير الصناعة' },
+  { id: 'g5', name: 'ضيف 5', title: 'رئيس جامعة' },
+  { id: 'g6', name: 'ضيف 6', title: 'الرئيس التنفيذي' },
+  { id: 'g7', name: 'ضيف 7', title: 'وكيل وزارة' },
 ];
 const SAMPLE_EN: Guest[] = [
   { id: 'g1', name: 'Guest 1', title: 'Department Manager' },
@@ -209,11 +210,26 @@ export function SeatingStudioPage() {
           </p>
         </header>
 
+        <LiveMajlis
+          guests={guests}
+          hostName={hostName}
+          ar={ar}
+          maxGuests={MAX_SEATS.majlis - 1}
+          onApply={() => {
+            setLayout('majlis');
+            setAuto(true);
+            setOrder([]);
+            setPlayKey((n) => n + 1);
+            setStatus(tr(locale, 'اعتُمد ترتيب المجلس الحي في المخطط.', 'The live majlis order is now the plan.'));
+            document.getElementById('plan-h')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+          }}
+        />
+
         <div className="grid gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] items-start">
           {/* ---------------- inputs */}
           <div className="space-y-6">
             <section className={card} aria-labelledby="guests-h">
-              <h2 id="guests-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '١. الضيوف' : '1. Guests'}</h2>
+              <h2 id="guests-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '1. الضيوف' : '1. Guests'}</h2>
               <p className="text-xs text-[var(--ink-3)] mt-1 leading-relaxed">
                 {ar ? 'عمودان: الاسم ثم المنصب. يقبل Excel وCSV أو لصقاً مباشراً.' : 'Two columns: name then title. Accepts Excel, CSV or a direct paste.'}
               </p>
@@ -281,7 +297,7 @@ export function SeatingStudioPage() {
             </section>
 
             <section className={card} aria-labelledby="room-h">
-              <h2 id="room-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '٢. المضيف والقاعة' : '2. Host and room'}</h2>
+              <h2 id="room-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '2. المضيف والقاعة' : '2. Host and room'}</h2>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 <input className={field} value={hostName} onChange={(e) => setHostName(e.target.value.slice(0, 60))} placeholder={ar ? 'اسم المضيف' : 'Host name'} aria-label={ar ? 'اسم المضيف' : 'Host name'} />
                 <input className={field} value={hostTitle} onChange={(e) => setHostTitle(e.target.value.slice(0, 80))} placeholder={ar ? 'منصب المضيف' : 'Host title'} aria-label={ar ? 'منصب المضيف' : 'Host title'} />
@@ -309,7 +325,7 @@ export function SeatingStudioPage() {
           <div className="space-y-6 lg:sticky lg:top-20">
             <section className={card} aria-labelledby="plan-h">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h2 id="plan-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '٣. المخطط' : '3. The plan'}</h2>
+                <h2 id="plan-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '3. المخطط' : '3. The plan'}</h2>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={btn} onClick={() => setPlayKey((n) => n + 1)} data-testid="studio-play">
                     <Play className="w-4 h-4" aria-hidden="true" />
@@ -425,7 +441,7 @@ export function SeatingStudioPage() {
         <section className={card} aria-labelledby="cards-h">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
-              <h2 id="cards-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '٤. بطاقات الأسماء' : '4. Name cards'}</h2>
+              <h2 id="cards-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '4. بطاقات الأسماء' : '4. Name cards'}</h2>
               <p className="text-xs text-[var(--ink-3)] mt-1 leading-relaxed max-w-2xl">
                 {ar ? 'ثمان بطاقات في كل صفحة A4، تُطوى من المنتصف فيُقرأ الاسم من الجهتين. تُقص على الخط المتقطع.' : 'Eight cards per A4 page, folded in the middle so the name reads from both sides. Cut along the dashed line.'}
               </p>

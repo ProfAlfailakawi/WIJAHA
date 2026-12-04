@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../lib/auth-client';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, FileWarning, Layers, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Compass, FileWarning, Layers, ShieldCheck } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { AppShell } from '../components/layout/AppShell';
 import {
@@ -219,8 +219,8 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
     <AppShell>
       <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
 {kind !== 'privacy' && (
-        <div className="rounded-xl border border-[var(--warning)]/40 bg-[var(--surface-2)] p-4 flex items-center gap-3 text-xs font-semibold text-[var(--warning)]">
-          <FileWarning className="w-4 h-4 shrink-0" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--ink-3)]">
+          <FileWarning className="w-3.5 h-3.5 shrink-0 text-[var(--gold-ink)]" aria-hidden="true" />
           <span>
             {locale === 'ar'
               ? 'مسودة — تتطلب مراجعة قانونية معتمدة قبل الإطلاق التجاري'
@@ -378,7 +378,12 @@ export function NotFoundPage() {
   return (
     <AppShell>
       <div className="max-w-xl w-full mx-auto px-4 py-20 text-center space-y-6">
-        <CheckCircle2 className="w-8 h-8 text-[var(--gold)] mx-auto opacity-70" />
+        <div className="relative mx-auto w-40 h-40" aria-hidden="true">
+          <div className="absolute inset-0 rounded-full border border-[var(--line)] bg-[var(--surface)]" />
+          <div className="absolute inset-3 rounded-full border border-dashed border-[var(--gold)]/60" />
+          <Compass className="absolute inset-0 m-auto w-14 h-14 text-[var(--gold-ink)]" strokeWidth={1.4} />
+          <span className="absolute -bottom-2 inset-x-0 mx-auto w-fit rounded-full bg-[var(--primary)] text-[var(--bg)] px-3 py-1 text-sm font-bold tabular-nums" dir="ltr">404</span>
+        </div>
         <h1 className="text-2xl font-bold text-[var(--ink)]">{t.notFound.title}</h1>
         <p className="text-sm text-[var(--ink-2)]">{t.notFound.subtitle}</p>
         <form
@@ -401,6 +406,10 @@ export function NotFoundPage() {
             <SendIcon className="w-4 h-4" />
           </Button>
         </form>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link to="/" className="min-h-[44px] inline-flex items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)]">{dir === 'rtl' ? 'العودة إلى الرئيسية' : 'Back to home'}</Link>
+          <Link to="/tools" className="min-h-[44px] inline-flex items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)]">{dir === 'rtl' ? 'تصفّح الأدوات' : 'Browse tools'}</Link>
+        </div>
       </div>
     </AppShell>
   );

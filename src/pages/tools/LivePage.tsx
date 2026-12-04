@@ -112,7 +112,7 @@ export function LivePage() {
 
         <section className={`${card} space-y-4`} aria-live="polite" data-testid="live-status">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[var(--ink-2)]">{ar ? 'الوقت الآن' : 'Now'}: <strong className="text-[var(--ink)]">{clock.format(now)}</strong></p>
+            <p className="text-sm text-[var(--ink-2)]">{ar ? 'الوقت الآن' : 'Now'}: <strong className="wj-time text-[var(--ink)]">{clock.format(now)}</strong></p>
             {delayTotal !== 0 && (
               <p className="text-sm font-semibold text-[var(--c-gold)]" data-testid="live-delay">
                 {ar ? `تأخير متراكم: ${delayTotal} دقيقة` : `Accumulated delay: ${delayTotal} min`}
@@ -124,8 +124,7 @@ export function LivePage() {
           </div>
           {status.phase === 'before' && status.next && (
             <div>
-              <p className="text-[var(--ink-2)]">{ar ? 'تبدأ الفعالية بعد' : 'Starts in'}</p>
-              <p className="text-5xl sm:text-7xl font-extrabold tabular-nums text-[var(--ink)]" dir="ltr" data-testid="live-countdown">{formatCountdown(status.secondsToNext ?? 0)}</p>
+              <p className="text-[var(--ink-2)]">{ar ? 'تبدأ الفعالية بعد' : 'Starts in'} <strong className="wj-time text-[var(--ink)] text-lg" dir="ltr" data-testid="live-countdown">{formatCountdown(status.secondsToNext ?? 0)}</strong></p>
               <p className="mt-2 text-[var(--ink-2)]">{ar ? 'أول خطوة:' : 'First step:'} <strong className="text-[var(--ink)]">{title(status.next)}</strong></p>
             </div>
           )}
@@ -141,7 +140,7 @@ export function LivePage() {
           {status.phase === 'between' && status.next && (
             <div>
               <p className="text-[var(--ink-2)]">{ar ? 'التالي بعد' : 'Next in'}</p>
-              <p className="text-5xl font-extrabold tabular-nums text-[var(--ink)]" dir="ltr">{formatCountdown(status.secondsToNext ?? 0)}</p>
+              <p className="wj-time text-2xl font-extrabold text-[var(--ink)]" dir="ltr">{formatCountdown(status.secondsToNext ?? 0)}</p>
               <p className="text-[var(--ink)] font-semibold">{title(status.next)}</p>
             </div>
           )}
@@ -177,7 +176,7 @@ export function LivePage() {
               const state = status.current?.index === s.index ? 'now' : s.end <= now ? 'done' : 'todo';
               return (
                 <li key={s.index} className={`flex items-start gap-3 rounded-xl border p-3 ${state === 'now' ? 'border-[var(--gold)] bg-[var(--surface-2)]' : 'border-[var(--line)]'} ${state === 'done' ? 'opacity-60' : ''}`}>
-                  <span className="tabular-nums font-bold text-[var(--ink)] min-w-[3.5rem]" dir="ltr">{clock.format(s.start)}</span>
+                  <span className="wj-time font-bold text-[var(--ink)] shrink-0 min-w-[4.5rem]">{clock.format(s.start)}</span>
                   <span className="text-[var(--ink)]">{title(s)}{state === 'done' ? (ar ? ' ✓' : ' ✓') : ''}</span>
                 </li>
               );

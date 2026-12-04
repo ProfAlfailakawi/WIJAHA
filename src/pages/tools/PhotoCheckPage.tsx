@@ -45,6 +45,7 @@ export function PhotoCheckPage() {
   const [pins, setPins] = useState<Pin[]>([]);
   const [pinFor, setPinFor] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [fileName, setFileName] = useState('');
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   const items = CHECKLISTS[kind];
@@ -145,9 +146,10 @@ export function PhotoCheckPage() {
               </button>
             ))}
           </div>
-          <label className="block text-sm font-semibold text-[var(--ink)]">
-            {ar ? 'اختر صورة' : 'Choose an image'}
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-[var(--ink)]" onChange={(e) => void onFile(e.target.files?.[0])} data-testid="photo-file" />
+          <label className="wj-filepick">
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { setFileName(e.target.files?.[0]?.name ?? ''); void onFile(e.target.files?.[0]); }} data-testid="photo-file" />
+            <span className="wj-filepick-btn"><Camera className="w-4 h-4" aria-hidden="true" />{ar ? 'اختر صورة' : 'Choose an image'}</span>
+            <span className="wj-filepick-name">{fileName || (ar ? 'لم تُختر صورة بعد' : 'No image chosen yet')}</span>
           </label>
           {error && <p role="alert" className="text-[var(--c-rose)] font-semibold">{error}</p>}
         </section>

@@ -7,6 +7,9 @@ import {
   FolderKanban,
   Globe,
   GraduationCap,
+  House,
+  LayoutGrid,
+  Armchair,
   LogOut,
   Menu,
   Moon,
@@ -147,7 +150,7 @@ export function SignInModal() {
               <label className="block text-xs font-medium text-[var(--ink-2)]">
                 {t.auth.magicEmailLabel}
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="email"
                   required
@@ -155,9 +158,9 @@ export function SignInModal() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@organization.org"
                   dir="ltr"
-                  className="flex-1 min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm text-[var(--ink)]"
+                  className="flex-1 min-w-0 w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm text-[var(--ink)]"
                 />
-                <Button type="submit" variant="secondary" loading={busy}>
+                <Button type="submit" variant="secondary" loading={busy} className="w-full sm:w-auto shrink-0">
                   {t.auth.magicSendBtn}
                 </Button>
               </div>
@@ -172,7 +175,7 @@ export function SignInModal() {
                   </span>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   required
@@ -180,9 +183,9 @@ export function SignInModal() {
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="123456"
                   dir="ltr"
-                  className="flex-1 min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm tracking-widest tabular-nums text-[var(--ink)]"
+                  className="flex-1 min-w-0 w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm tracking-widest tabular-nums text-[var(--ink)]"
                 />
-                <Button type="submit" variant="primary" loading={busy}>
+                <Button type="submit" variant="primary" loading={busy} className="w-full sm:w-auto shrink-0">
                   {t.auth.magicVerifyBtn}
                 </Button>
               </div>
@@ -409,7 +412,7 @@ export function AppShell({
                 variant={minimalHome ? 'ghost' : 'secondary'}
                 size="sm"
                 onClick={() => openSignInModal()}
-                className="hidden md:inline-flex"
+                className="inline-flex"
               >
                 {t.nav.signIn}
               </Button>
@@ -451,20 +454,7 @@ export function AppShell({
                   <span>{t.nav.signOut}</span>
                 </button>
               </div>
-            ) : (
-              <div className="pb-3 mb-2 border-b border-[var(--line)]">
-                <Button
-                  variant="primary"
-                  className="w-full"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    openSignInModal();
-                  }}
-                >
-                  {t.nav.signIn}
-                </Button>
-              </div>
-            )}
+            ) : null}
 
             {[
               ...(state.authenticated
@@ -474,18 +464,19 @@ export function AppShell({
                     { to: '/org', label: t.nav.organization, icon: Building2 },
                   ]
                 : []),
-              { to: '/practice', label: t.nav.practice },
+              { to: '/practice', label: t.nav.practice, duoOnly: true },
               { to: '/visuals', label: t.nav.visuals },
-              { to: '/seating', label: t.nav.seating },
+              { to: '/seating', label: t.nav.seating, duoOnly: true },
               { to: '/occasions', label: t.nav.occasions },
-              { to: '/tools', label: t.nav.tools },
+              { to: '/tools', label: t.nav.tools, duoOnly: true },
               { to: '/check', label: t.nav.checkPlan },
               { to: '/experts', label: t.nav.experts },
               ...(commerceVisible() ? [{ to: '/pricing', label: t.nav.pricing }] : []),
               ...(isAdminActor ? [{ to: '/admin', label: t.nav.admin, icon: ShieldCheck }] : []),
-            ].map((item) => (
+            ].map((item: { to: string; label: string; duoOnly?: boolean }) => (
               <button
                 key={item.to}
+                data-duo-only={item.duoOnly ? '' : undefined}
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
@@ -576,7 +567,7 @@ export function AppShell({
               {t.footer.disclaimer}
             </Link>
           </div>
-          <p className="text-[11px] text-[var(--ink-3)] text-center sm:text-end">
+          <p className="wj-brand-note text-[11px] text-[var(--ink-3)] opacity-80 text-center sm:text-end">
             {locale === 'ar'
               ? `${BRAND.nameAr} · ${BRAND.trademarkStatusNoticeAr}`
               : `${BRAND.nameEn} · ${BRAND.trademarkStatusNoticeEn}`}
@@ -636,6 +627,37 @@ export function AppShell({
           <Plus className="w-6 h-6" aria-hidden="true" />
         </Link>
       </div>
+
+      {/* Phones (not the iPhone Duo, which has its own dock): a native-style tab bar. */}
+      <nav className="wj-tabbar no-print" aria-label={locale === 'ar' ? 'التبويبات الرئيسية' : 'Main tabs'}>
+        {[
+          { to: '/', label: locale === 'ar' ? 'الرئيسية' : 'Home', icon: House, exact: true },
+          { to: '/seating', label: locale === 'ar' ? 'الجلوس' : 'Seating', icon: Armchair },
+          { to: '/tools', label: t.nav.tools, icon: LayoutGrid },
+          { to: '/practice', label: t.nav.practice, icon: GraduationCap },
+        ].map((item) => {
+          const active = item.exact ? location.pathname === '/' : location.pathname.startsWith(item.to);
+          const Icon = item.icon;
+          return (
+            <Link key={item.to} to={item.to} aria-current={active ? 'page' : undefined} className="wj-tab" onClick={() => setMobileMenuOpen(false)}>
+              <Icon className="w-[22px] h-[22px]" aria-hidden="true" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          className="wj-tab"
+          aria-expanded={mobileMenuOpen}
+          onClick={() => {
+            setMobileMenuOpen((v) => !v);
+            window.scrollTo({ top: 0 });
+          }}
+        >
+          {mobileMenuOpen ? <X className="w-[22px] h-[22px]" aria-hidden="true" /> : <Menu className="w-[22px] h-[22px]" aria-hidden="true" />}
+          <span>{locale === 'ar' ? 'المزيد' : 'More'}</span>
+        </button>
+      </nav>
 
       <SignInModal />
     </div>

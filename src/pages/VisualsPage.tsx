@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Armchair, Camera, Download, Flag, GalleryVerticalEnd, ImageDown, Minus, Play, Plus, Route, Share2, Sparkles, Utensils } from 'lucide-react';
+import { SectionTabs } from '../components/layout/SectionTabs';
 import { AppShell } from '../components/layout/AppShell';
 import { downloadPng, downloadSvg, shareOrDownloadPng } from '../components/visuals/export.ts';
 import { PlaceSetting } from '../components/visuals/PlaceSetting';
@@ -149,7 +150,7 @@ export function VisualsPage() {
   // 5. Share card
   const [accent, setAccent] = useState<CardAccent>('gold');
   const [kicker, setKicker] = useState(ar ? 'قبل زيارة مجلس خليجي' : 'Before a Gulf majlis visit');
-  const [title, setTitle] = useState(ar ? '٥ أشياء لا تنساها قبل زيارة مجلس' : '5 things to remember before a majlis visit');
+  const [title, setTitle] = useState(ar ? '5 أشياء لا تنساها قبل زيارة مجلس' : '5 things to remember before a majlis visit');
   const [pointsText, setPointsText] = useState(
     ar
       ? 'سلّم على الجميع بدءاً بالأكبر مقاماً\nخذ فنجان القهوة بيدك اليمنى، وهزّه برفق للاكتفاء\nلا تُظهر باطن قدمك، ولا تجلس قبل أن يُشار إليك\nابدأ بالحديث العام وأجّل العمل بصبر\nمرور البخور إشارة إلى قرب انتهاء الجلسة'
@@ -185,17 +186,7 @@ export function VisualsPage() {
           </p>
         </header>
 
-        <nav aria-label={ar ? 'أقسام المكتبة' : 'Library sections'} className="sticky top-16 z-20 -mx-4 sm:mx-0 px-4 sm:px-0 py-2 bg-[var(--bg)]/90 backdrop-blur border-b border-[var(--line)] sm:border-0 sm:rounded-2xl">
-          <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {sections.map((s) => (
-              <li key={s.id} className="shrink-0">
-                <a href={`#${s.id}`} className="inline-flex items-center min-h-[40px] rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink-2)] hover:text-[var(--ink)]">
-                  {s.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <SectionTabs items={sections} label={ar ? 'أقسام المكتبة' : 'Library sections'} />
 
         {/* 1. Seating ------------------------------------------------------------------ */}
         <Section id="seating" icon={Armchair} title={ar ? 'مخططات الجلوس بالأسبقية' : 'Seating plans by precedence'} desc={ar ? 'اختر نوع القاعة وعدد الضيوف، وشاهد كل ضيف يأخذ مقعده بالترتيب الصحيح.' : 'Pick the room and guest count, and watch every guest take the right seat in order.'}>

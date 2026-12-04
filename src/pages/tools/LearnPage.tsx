@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Download } from 'lucide-react';
+import { SectionTabs } from '../../components/layout/SectionTabs';
 import { AppShell } from '../../components/layout/AppShell';
 import { downloadPng } from '../../components/visuals/export.ts';
 import { tr } from '../../components/visuals/svg-kit.tsx';
@@ -78,6 +79,11 @@ export function LearnPage() {
           sub={ar ? 'ستة محاور قصيرة ثم اختبار من 15 سؤالاً يصحَّح على الخادم. عند النجاح تحصل على شهادة برمز تحقق يستطيع أي شخص فحصه.' : 'Six short modules, then a 15-question exam graded on the server. On a pass you get a certificate with a code anyone can verify.'}
         />
 
+        <SectionTabs
+          label={ar ? 'أقسام المسار' : 'Path sections'}
+          items={[...MODULES.map((m) => ({ id: m.id, label: tr(locale, m.ar, m.en) })), { id: 'sec-exam', label: ar ? 'الاختبار' : 'Exam' }]}
+        />
+
         <section aria-labelledby="mods-h" className="space-y-4">
           <h2 id="mods-h" className="text-2xl font-bold text-[var(--ink)]">{ar ? 'المحاور' : 'Modules'}</h2>
           <div className="grid md:grid-cols-2 gap-4">
@@ -94,7 +100,7 @@ export function LearnPage() {
           </div>
         </section>
 
-        <section aria-labelledby="exam-h" className={`${card} space-y-5`}>
+        <section id="sec-exam" aria-labelledby="exam-h" className={`${card} space-y-5`}>
           <h2 id="exam-h" className="text-2xl font-bold text-[var(--ink)]">{ar ? `الاختبار (النجاح ${PASS_MARK} من ${EXAM.length})` : `Exam (pass: ${PASS_MARK} of ${EXAM.length})`}</h2>
           <label className="block text-sm font-semibold text-[var(--ink)]">
             {ar ? 'الاسم كما سيظهر على الشهادة' : 'Name as it should appear on the certificate'}
