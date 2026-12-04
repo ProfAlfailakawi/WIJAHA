@@ -149,7 +149,7 @@ export function VisualsPage() {
   // 5. Share card
   const [accent, setAccent] = useState<CardAccent>('gold');
   const [kicker, setKicker] = useState(ar ? 'قبل زيارة مجلس خليجي' : 'Before a Gulf majlis visit');
-  const [title, setTitle] = useState(ar ? '٥ أشياء لا تنساها قبل زيارة مجلس' : '5 things to remember before a majlis visit');
+  const [title, setTitle] = useState(ar ? '5 أشياء لا تنساها قبل زيارة مجلس' : '5 things to remember before a majlis visit');
   const [pointsText, setPointsText] = useState(
     ar
       ? 'سلّم على الجميع بدءاً بالأكبر مقاماً\nخذ فنجان القهوة بيدك اليمنى، وهزّه برفق للاكتفاء\nلا تُظهر باطن قدمك، ولا تجلس قبل أن يُشار إليك\nابدأ بالحديث العام وأجّل العمل بصبر\nمرور البخور إشارة إلى قرب انتهاء الجلسة'

@@ -36,7 +36,7 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
   await p.evaluate(() => localStorage.clear());
   await p.reload({ waitUntil: 'networkidle' });
   let o = await order(p);
-  log('sample list is sorted by precedence (minister right after the host)', o[0] === 'المضيف' && /٤/.test(o[1]) && /٣/.test(o[2]), o.slice(0, 4).join(' | '));
+  log('sample list is sorted by precedence (minister right after the host)', o[0] === 'المضيف' && /4/.test(o[1]) && /3/.test(o[2]), o.slice(0, 4).join(' | '));
 
   // paste import
   await p.locator('textarea[aria-label="الصق قائمة الضيوف"]').fill('الاسم\tالمنصب\nضيف ص1\tمدير\nضيف ص2\tوزير\nضيف ص3\tسفير');

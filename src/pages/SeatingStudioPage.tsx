@@ -25,13 +25,13 @@ interface Saved {
 }
 
 const SAMPLE_AR: Guest[] = [
-  { id: 'g1', name: 'ضيف ١', title: 'مدير إدارة' },
-  { id: 'g2', name: 'ضيف ٢', title: 'مستشار' },
-  { id: 'g3', name: 'ضيف ٣', title: 'سفير' },
-  { id: 'g4', name: 'ضيف ٤', title: 'وزير الصناعة' },
-  { id: 'g5', name: 'ضيف ٥', title: 'رئيس جامعة' },
-  { id: 'g6', name: 'ضيف ٦', title: 'الرئيس التنفيذي' },
-  { id: 'g7', name: 'ضيف ٧', title: 'وكيل وزارة' },
+  { id: 'g1', name: 'ضيف 1', title: 'مدير إدارة' },
+  { id: 'g2', name: 'ضيف 2', title: 'مستشار' },
+  { id: 'g3', name: 'ضيف 3', title: 'سفير' },
+  { id: 'g4', name: 'ضيف 4', title: 'وزير الصناعة' },
+  { id: 'g5', name: 'ضيف 5', title: 'رئيس جامعة' },
+  { id: 'g6', name: 'ضيف 6', title: 'الرئيس التنفيذي' },
+  { id: 'g7', name: 'ضيف 7', title: 'وكيل وزارة' },
 ];
 const SAMPLE_EN: Guest[] = [
   { id: 'g1', name: 'Guest 1', title: 'Department Manager' },
@@ -213,7 +213,7 @@ export function SeatingStudioPage() {
           {/* ---------------- inputs */}
           <div className="space-y-6">
             <section className={card} aria-labelledby="guests-h">
-              <h2 id="guests-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '١. الضيوف' : '1. Guests'}</h2>
+              <h2 id="guests-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '1. الضيوف' : '1. Guests'}</h2>
               <p className="text-xs text-[var(--ink-3)] mt-1 leading-relaxed">
                 {ar ? 'عمودان: الاسم ثم المنصب. يقبل Excel وCSV أو لصقاً مباشراً.' : 'Two columns: name then title. Accepts Excel, CSV or a direct paste.'}
               </p>
@@ -281,7 +281,7 @@ export function SeatingStudioPage() {
             </section>
 
             <section className={card} aria-labelledby="room-h">
-              <h2 id="room-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '٢. المضيف والقاعة' : '2. Host and room'}</h2>
+              <h2 id="room-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '2. المضيف والقاعة' : '2. Host and room'}</h2>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 <input className={field} value={hostName} onChange={(e) => setHostName(e.target.value.slice(0, 60))} placeholder={ar ? 'اسم المضيف' : 'Host name'} aria-label={ar ? 'اسم المضيف' : 'Host name'} />
                 <input className={field} value={hostTitle} onChange={(e) => setHostTitle(e.target.value.slice(0, 80))} placeholder={ar ? 'منصب المضيف' : 'Host title'} aria-label={ar ? 'منصب المضيف' : 'Host title'} />
@@ -309,7 +309,7 @@ export function SeatingStudioPage() {
           <div className="space-y-6 lg:sticky lg:top-20">
             <section className={card} aria-labelledby="plan-h">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h2 id="plan-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '٣. المخطط' : '3. The plan'}</h2>
+                <h2 id="plan-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '3. المخطط' : '3. The plan'}</h2>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={btn} onClick={() => setPlayKey((n) => n + 1)} data-testid="studio-play">
                     <Play className="w-4 h-4" aria-hidden="true" />
@@ -390,7 +390,7 @@ export function SeatingStudioPage() {
                       <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold tabular-nums ${p.rank === 1 ? 'bg-[#0f1b33] text-[#f6e7c1]' : p.rank === 2 ? 'bg-[#cfae6a] text-[#14213d]' : 'bg-[var(--surface)] border border-[var(--ink-3)] text-[var(--ink)]'}`}>{p.rank}</span>
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-[var(--ink)] truncate">{p.name}</span>
-                        <span className="block text-xs text-[var(--ink-3)] truncate">{p.title || (ar ? 'بلا منصب' : 'No title')}{p.id !== 'host' && ` 9 ${ar ? 'الفئة' : 'tier'} ${titleTier(p.title)}`}</span>
+                        <span className="block text-xs text-[var(--ink-3)] truncate">{p.title || (ar ? 'بلا منصب' : 'No title')}{p.id !== 'host' && ` · ${ar ? 'الفئة' : 'tier'} ${titleTier(p.title)}`}</span>
                       </span>
                     </button>
                     {p.id !== 'host' && (
@@ -425,7 +425,7 @@ export function SeatingStudioPage() {
         <section className={card} aria-labelledby="cards-h">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
-              <h2 id="cards-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '٤. بطاقات الأسماء' : '4. Name cards'}</h2>
+              <h2 id="cards-h" className="text-lg font-bold text-[var(--ink)]">{ar ? '4. بطاقات الأسماء' : '4. Name cards'}</h2>
               <p className="text-xs text-[var(--ink-3)] mt-1 leading-relaxed max-w-2xl">
                 {ar ? 'ثمان بطاقات في كل صفحة A4، تُطوى من المنتصف فيُقرأ الاسم من الجهتين. تُقص على الخط المتقطع.' : 'Eight cards per A4 page, folded in the middle so the name reads from both sides. Cut along the dashed line.'}
               </p>
