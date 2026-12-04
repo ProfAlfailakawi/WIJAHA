@@ -418,3 +418,16 @@ select { appearance: none; -webkit-appearance: none; padding-inline-end: 2.25rem
 @media (min-width: 768px) { .wj-plan-featured { transform: translateY(-8px); } }
 .wj-plan-badge { display: inline-flex; align-items: center; min-height: 26px; padding: 0 .75rem; border-radius: 999px;
   background: var(--primary); color: var(--bg); font-size: .75rem; font-weight: 700; }
+
+/* Sticky section tabs on long pages (occasions radar, learning path, visual library). */
+.wj-sectiontabs { position: sticky; top: 4rem; z-index: 20; margin-inline: -1rem; padding: .5rem 1rem;
+  background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line); }
+@media (min-width: 640px) { .wj-sectiontabs { margin-inline: 0; border: 1px solid var(--line); border-radius: 999px; padding: .375rem; } }
+.wj-sectiontabs ul { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; }
+.wj-sectiontabs ul::-webkit-scrollbar { display: none; }
+.wj-sectiontabs li { flex: none; }
+.wj-sectiontabs a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 1rem; border-radius: 999px; white-space: nowrap;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: .875rem; font-weight: 600; transition: background-color .15s, color .15s; }
+.wj-sectiontabs a[aria-current="true"] { background: var(--primary); border-color: var(--primary); color: var(--bg); }
+html[data-device="duo"] .wj-sectiontabs { top: calc(3.25rem + var(--duo-sa-t, 0px)); }
