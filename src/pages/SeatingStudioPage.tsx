@@ -390,7 +390,7 @@ export function SeatingStudioPage() {
                       <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold tabular-nums ${p.rank === 1 ? 'bg-[#0f1b33] text-[#f6e7c1]' : p.rank === 2 ? 'bg-[#cfae6a] text-[#14213d]' : 'bg-[var(--surface)] border border-[var(--ink-3)] text-[var(--ink)]'}`}>{p.rank}</span>
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-[var(--ink)] truncate">{p.name}</span>
-                        <span className="block text-xs text-[var(--ink-3)] truncate">{p.title || (ar ? 'بلا منصب' : 'No title')}{p.id !== 'host' && ` · ${ar ? 'الفئة' : 'tier'} ${titleTier(p.title)}`}</span>
+                        <span className="block text-xs text-[var(--ink-3)] truncate">{p.title || (ar ? 'بلا منصب' : 'No title')}{p.id !== 'host' && ` 9 ${ar ? 'الفئة' : 'tier'} ${titleTier(p.title)}`}</span>
                       </span>
                     </button>
                     {p.id !== 'host' && (

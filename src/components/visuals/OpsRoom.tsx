@@ -96,7 +96,7 @@ export function OpsRoom({ steps, status, now, emergency, ar, title }: { steps: S
           shown.push(x);
           return (
             <li key={s.index} style={{ left: `${x}%` }}>
-              <span dir="ltr">{clock.format(s.start)}</span>
+              <span className="wj-time">{clock.format(s.start)}</span>
             </li>
           );
           });
