@@ -316,3 +316,26 @@ a.wj-pcard:focus-visible { outline: 3px solid #C9A24D; outline-offset: 3px; }
 .dark .wj-phases li.on, .dark .wj-phases li.cur { color: #F3EEE3; }
 .dark .wj-phases li.cur { border-color: #E6C378; }
 @media (max-width: 479px) { .wj-room { transform-origin: center; padding: 20px 0; } .wj-room > .wj-tb { scale: .72; margin: 0 -14px; } }
+
+/* Native file pickers: match the site's soft pill buttons instead of the raw browser control. */
+input[type="file"] {
+  max-width: 100%;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+input[type="file"]::file-selector-button {
+  margin-inline-end: 0.75rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+input[type="file"]::file-selector-button:hover {
+  border-color: var(--ink-3);
+}
