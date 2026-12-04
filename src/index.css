@@ -435,3 +435,23 @@ html[data-device="duo"] .wj-sectiontabs { top: calc(3.25rem + var(--duo-sa-t, 0p
 /* Seating visuals follow the theme (cushions and sofas were cream on the dark page). */
 :root { --vz-sofa-a: #f8f1e1; --vz-sofa-b: #e1d3b4; --vz-sofa-line: #c9b383; --vz-cushion: #e9dcbd; }
 .dark { --vz-sofa-a: #2a3a60; --vz-sofa-b: #1b2847; --vz-sofa-line: #4b5d8a; --vz-cushion: #33466f; }
+
+/* «المجلس الحي» on the seating studio. */
+.wj-majlis-stage { touch-action: pan-y; }
+.wj-majlis-glow { fill: color-mix(in srgb, var(--gold) 22%, transparent); stroke: var(--gold); stroke-width: 3.5;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--gold) 80%, transparent)); animation: wj-majlis-pulse 1.4s ease-in-out infinite;
+  transform-box: fill-box; transform-origin: center; }
+@keyframes wj-majlis-pulse { 50% { transform: scale(1.12); opacity: .7; } }
+.wj-majlis-chip { min-height: 52px; min-width: 120px; display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  gap: 1px; padding: .35rem .9rem; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; text-align: start;
+  box-shadow: 0 6px 14px -12px rgba(15, 27, 51, .6); transition: border-color .15s, background-color .15s, opacity .15s; }
+.wj-majlis-chip:hover { border-color: var(--gold); }
+.wj-majlis-chip.is-picked { border: 2px solid var(--gold); background: var(--surface-2); }
+.wj-majlis-chip.is-dragging { opacity: .35; }
+.wj-majlis-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.wj-majlis-chip-name { font-size: .875rem; font-weight: 700; line-height: 1.3; }
+.wj-majlis-chip-title { font-size: .75rem; color: var(--ink-3); line-height: 1.3; }
+.wj-majlis-ghost { position: fixed; z-index: 60; transform: translate(-50%, -130%); pointer-events: none; padding: .45rem .9rem; border-radius: 999px;
+  background: var(--primary); color: var(--bg); font-size: .875rem; font-weight: 700; white-space: nowrap; box-shadow: 0 12px 26px -10px rgba(15, 27, 51, .55); }
+@media (prefers-reduced-motion: reduce) { .wj-majlis-glow { animation: none; } }

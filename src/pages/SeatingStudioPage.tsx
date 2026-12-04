@@ -7,6 +7,7 @@ import { SeatingFloorplan, LAYOUT_NAMES, type FloorSeat } from '../components/vi
 import { tr } from '../components/visuals/svg-kit.tsx';
 import { Hall3D, type Hall3DHandle } from '../components/three/Hall3D';
 import { GuestsEnter } from '../components/visuals/GuestsEnter';
+import { LiveMajlis } from '../components/visuals/LiveMajlis';
 import type { CameraPreset, HallSeat } from '../components/three/hall-scene.ts';
 import { useI18n } from '../lib/i18n';
 import { MAX_GUESTS, parseGuestFile, parseGuestText } from '../shared/visuals/guest-import.ts';
@@ -208,6 +209,21 @@ export function SeatingStudioPage() {
             {ar ? 'القائمة تبقى في متصفحك ولا تُرسَل إلى أي خادم.' : 'The list stays in your browser and is never sent to a server.'}
           </p>
         </header>
+
+        <LiveMajlis
+          guests={guests}
+          hostName={hostName}
+          ar={ar}
+          maxGuests={MAX_SEATS.majlis - 1}
+          onApply={() => {
+            setLayout('majlis');
+            setAuto(true);
+            setOrder([]);
+            setPlayKey((n) => n + 1);
+            setStatus(tr(locale, 'اعتُمد ترتيب المجلس الحي في المخطط.', 'The live majlis order is now the plan.'));
+            document.getElementById('plan-h')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+          }}
+        />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] items-start">
           {/* ---------------- inputs */}
