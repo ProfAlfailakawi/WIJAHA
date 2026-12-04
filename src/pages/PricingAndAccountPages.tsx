@@ -204,11 +204,14 @@ export function PricingPage() {
                   key={p.id}
                   className={`rounded-2xl border p-5 flex flex-col justify-between gap-6 ${
                     p.id === 'team'
-                      ? 'border-[var(--gold)] bg-[var(--surface)] shadow-xs'
+                      ? 'wj-plan-featured relative border-2 border-[var(--gold)] bg-[var(--surface)]'
                       : 'border-[var(--line)] bg-[var(--surface)]'
                   }`}
                 >
                   <div className="space-y-4">
+                    {p.id === 'team' && (
+                      <span className="wj-plan-badge">{locale === 'ar' ? 'الأنسب للفرق' : 'Best for teams'}</span>
+                    )}
                     <div>
                       <h2 className="text-lg font-bold text-[var(--ink)]">
                         {locale === 'ar' ? p.nameAr : p.nameEn}
