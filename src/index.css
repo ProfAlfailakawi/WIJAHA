@@ -431,3 +431,7 @@ select { appearance: none; -webkit-appearance: none; padding-inline-end: 2.25rem
   border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: .875rem; font-weight: 600; transition: background-color .15s, color .15s; }
 .wj-sectiontabs a[aria-current="true"] { background: var(--primary); border-color: var(--primary); color: var(--bg); }
 html[data-device="duo"] .wj-sectiontabs { top: calc(3.25rem + var(--duo-sa-t, 0px)); }
+
+/* Seating visuals follow the theme (cushions and sofas were cream on the dark page). */
+:root { --vz-sofa-a: #f8f1e1; --vz-sofa-b: #e1d3b4; --vz-sofa-line: #c9b383; --vz-cushion: #e9dcbd; }
+.dark { --vz-sofa-a: #2a3a60; --vz-sofa-b: #1b2847; --vz-sofa-line: #4b5d8a; --vz-cushion: #33466f; }

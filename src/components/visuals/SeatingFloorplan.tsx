@@ -1,7 +1,7 @@
 import React, { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { fromPercent, planLayout, ROOM, type LayoutKind } from '../../shared/visuals/seating.ts';
-import { Chair, Door, FurnitureView, PersonDisc, Room, svgDir, tr, useSvgIds, VisualDefs, type Tone } from './svg-kit.tsx';
+import { anchorFor, Chair, Door, FurnitureView, PersonDisc, Room, svgDir, tr, useSvgIds, VisualDefs, type Tone } from './svg-kit.tsx';
 
 export interface FloorSeat {
   id: string;
@@ -214,18 +214,26 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
           >
             <title>{`${seat.rank ?? ''} · ${seat.label}${seat.role ? ` (${seat.role})` : ''}`}</title>
             {layout === 'majlis' ? (
-              <rect x={x - 21} y={y - 21} width="42" height="42" rx="12" fill="#e9dcbd" stroke="#c9b383" strokeWidth="1.2" transform={`rotate(${facingFor(seat) - 90} ${x} ${y})`} />
+              <rect x={x - 21} y={y - 21} width="42" height="42" rx="12" fill="var(--vz-cushion, #e9dcbd)" stroke="var(--vz-sofa-line, #c9b383)" strokeWidth="1.2" transform={`rotate(${facingFor(seat) - 90} ${x} ${y})`} />
             ) : (
               <Chair x={x} y={y} facing={facingFor(seat)} tone={tone} p={p} />
             )}
             {warnIds.includes(seat.id) && <circle cx={x} cy={y} r="25" fill="none" stroke="#d97706" strokeWidth="3" />}
             {drag?.moved && drag.target === seat.id && <circle cx={x} cy={y} r="27" fill="none" stroke="var(--gold)" strokeWidth="3.5" />}
             <PersonDisc x={x} y={y} rank={seat.rank ?? '•'} tone={tone} selected={selected} p={p} r={layout === 'majlis' ? 16 : 14} />
-            {showNames && (
-              <text x={x} y={y + 38} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--ink)" stroke="var(--bg)" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">
+            {showNames && (() => {
+              // Majlis side walls: seats sit 62 apart vertically, so a label under the seat ran into the next
+              // seat. Put it beside the seat, towards the room, instead.
+              const side = layout === 'majlis' && (x < 160 || x > 640) ? (x < 160 ? 'left' : 'right') : null;
+              const lx = side === 'left' ? x + 27 : side === 'right' ? x - 27 : x;
+              const ly = side ? y + 4 : y + 38;
+              const anchor = side ? anchorFor(locale, side) : 'middle';
+              return (
+              <text x={lx} y={ly} textAnchor={anchor} fontSize="11.5" fontWeight="700" fill="var(--ink)" stroke="var(--bg)" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">
                 {shortName(seat.label, 12)}
               </text>
-            )}
+              );
+            })()}
           </motion.g>
         );
       })}

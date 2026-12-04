@@ -26,8 +26,8 @@ export function VisualDefs({ p }: { p: string }) {
         <stop offset="1" stopColor="#5b3716" />
       </linearGradient>
       <linearGradient id={`${p}-sofa`} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#f8f1e1" />
-        <stop offset="1" stopColor="#e1d3b4" />
+        <stop offset="0" stopColor="var(--vz-sofa-a, #f8f1e1)" />
+        <stop offset="1" stopColor="var(--vz-sofa-b, #e1d3b4)" />
       </linearGradient>
       <linearGradient id={`${p}-stage`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#22345f" />
@@ -153,7 +153,7 @@ export function FurnitureView({ f, p }: { f: Furniture; p: string }) {
       if (f.tone === 'sofa') {
         return (
           <g filter={`url(#${p}-soft)`}>
-            <rect x={f.x} y={f.y} width={f.w} height={f.h} rx={f.r} fill={`url(#${p}-sofa)`} stroke="#c9b383" strokeWidth="1.4" />
+            <rect x={f.x} y={f.y} width={f.w} height={f.h} rx={f.r} fill={`url(#${p}-sofa)`} stroke="var(--vz-sofa-line, #c9b383)" strokeWidth="1.4" />
             <rect x={f.x + 6} y={f.y + 6} width={f.w - 12} height={f.h - 12} rx={f.r - 4} fill="none" stroke="#e2c07a" strokeWidth="1.1" opacity="0.9" />
           </g>
         );
