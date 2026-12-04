@@ -374,3 +374,13 @@ input[type="file"]::file-selector-button:hover {
 }
 .wj-tab[aria-current="page"] svg { color: var(--gold-ink); }
 .wj-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Tools hub: each tool keeps its own hue (icon tile, top accent, faint oversized motif). */
+.wj-toolcard { border-top: 3px solid var(--tool); background: linear-gradient(160deg, color-mix(in srgb, var(--tool) 9%, var(--surface)) 0%, var(--surface) 55%); }
+.wj-toolcard-icon { width: 48px; height: 48px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--tool) 80%, #fff), var(--tool)); box-shadow: 0 8px 18px -10px var(--tool); }
+.wj-toolcard-motif { position: absolute; inset-inline-end: -18px; bottom: -18px; width: 112px; height: 112px; color: var(--tool); opacity: .09; pointer-events: none; }
+.wj-toolcard h2, .wj-toolcard p { position: relative; }
+.dark .wj-toolcard { background: linear-gradient(160deg, color-mix(in srgb, var(--tool) 18%, var(--surface)) 0%, var(--surface) 60%); }
+.dark .wj-toolcard-motif { opacity: .16; }
+@media (prefers-reduced-motion: reduce) { .wj-toolcard { transition: none; } .wj-toolcard:hover { transform: none; } }
