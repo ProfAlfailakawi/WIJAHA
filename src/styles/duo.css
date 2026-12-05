@@ -68,6 +68,10 @@ html[data-device="duo"] .wj-dialog input { min-width: 0; }
 /* ONE bottom row: the result page's own sticky button would be a second row, and the same
    primary action already sits in the page's action list. */
 html[data-device="duo"] .wj-result-cta { display: none; }
+/* The result's action bar sits in the page on the iPhone Duo: the dock is the only fixed row. */
+html[data-device="duo"] .wj-result-actions { position: static; transform: none; margin-top: 8px; border-radius: 16px; border: 1px solid var(--line);
+  box-shadow: none; padding: 6px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-device="duo"] .wj-result { padding-bottom: 24px; }
 
 /* Dock pieces: look only; placement is per posture below. */
 html[data-device="duo"] .wj-duo-title { display: none; }

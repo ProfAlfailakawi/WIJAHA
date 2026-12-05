@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -47,6 +47,8 @@ interface BlockRendererProps {
   onUpdateBlock?: (index: number, next: ResultBlock) => void;
   onInspectRule?: (ruleId: string) => void;
   projectId?: string;
+  /** Checklist only: reports ticked / total items as the reader ticks them. */
+  onProgress?: (done: number, total: number) => void;
 }
 
 export function ResultBlockRenderer({
@@ -56,6 +58,7 @@ export function ResultBlockRenderer({
   onUpdateBlock,
   onInspectRule,
   projectId,
+  onProgress,
 }: BlockRendererProps) {
   switch (block.type) {
     case 'answer':
@@ -74,6 +77,7 @@ export function ResultBlockRenderer({
           editable={editable}
           onChange={(next) => onUpdateBlock?.(blockIndex, next)}
           onInspectRule={onInspectRule}
+          onProgress={onProgress}
         />
       );
     case 'timeline':
@@ -191,11 +195,13 @@ function ChecklistBlockView({
   editable,
   onChange,
   onInspectRule,
+  onProgress,
 }: {
   block: ChecklistBlock;
   editable: boolean;
   onChange: (next: ChecklistBlock) => void;
   onInspectRule?: (ruleId: string) => void;
+  onProgress?: (done: number, total: number) => void;
 }) {
   const { t, locale } = useI18n();
   const reducedMotion = useReducedMotion();
@@ -226,6 +232,7 @@ function ChecklistBlockView({
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
     return { total, done, pct, criticalTotal, criticalDone };
   }, [block, editable, localChecked]);
+  useEffect(() => { onProgress?.(stats.done, stats.total); }, [onProgress, stats.done, stats.total]);
 
   const toggleItem = (gi: number, ii: number, key: string, current: boolean) => {
     if (editable) {

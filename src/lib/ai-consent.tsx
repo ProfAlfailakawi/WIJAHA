@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { Building2, FileText, ShieldCheck, Target } from 'lucide-react';
 import { Button, Dialog } from '../components/ui/Primitives';
 import { useI18n } from './i18n';
 import {
@@ -122,22 +122,42 @@ export function AiConsentProvider({ children }: { children: React.ReactNode }) {
       {children}
       <Dialog open={pending !== null} onClose={() => finish(false)} title={c.title}>
         <div dir={dir} className="space-y-4 text-sm leading-relaxed text-[var(--ink-2)]" data-testid="ai-consent-dialog">
-          <p className="flex items-start gap-2 text-[var(--ink)]">
-            <ShieldCheck className="w-5 h-5 shrink-0 text-[var(--accent,currentColor)]" aria-hidden="true" />
-            <span>{c.intro}</span>
-          </p>
-          <div>
-            <h3 className="font-bold text-[var(--ink)]">{c.whatLabel}</h3>
-            <p>{c.what}</p>
-          </div>
-          <div>
-            <h3 className="font-bold text-[var(--ink)]">{c.whoLabel}</h3>
-            <p data-testid="ai-consent-recipient">{recipientName}</p>
-          </div>
-          <div>
-            <h3 className="font-bold text-[var(--ink)]">{c.whyLabel}</h3>
-            <p>{c.why}</p>
-          </div>
+          {/* Three lines with icons (what, to whom, why); the full wording stays one tap away under «Details». */}
+          <ul className="space-y-3">
+            <li className="flex items-start gap-3">
+              <span className="wj-consent-ico"><FileText className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" /></span>
+              <span><strong className="block text-[var(--ink)]">{c.whatLabel}</strong>{c.whatShort}</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="wj-consent-ico"><Building2 className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" /></span>
+              <span><strong className="block text-[var(--ink)]">{c.whoLabel}</strong><span data-testid="ai-consent-recipient">{recipientName}</span></span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="wj-consent-ico"><Target className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" /></span>
+              <span><strong className="block text-[var(--ink)]">{c.whyLabel}</strong>{c.whyShort}</span>
+            </li>
+          </ul>
+          <details className="wj-consent-details">
+            <summary className="min-h-[44px] flex items-center gap-2 cursor-pointer text-[var(--ink)] font-bold">
+              <ShieldCheck className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />
+              {c.details}
+            </summary>
+            <div className="space-y-3 pt-2">
+              <p>{c.intro}</p>
+              <div>
+                <h3 className="font-bold text-[var(--ink)]">{c.whatLabel}</h3>
+                <p>{c.what}</p>
+              </div>
+              <div>
+                <h3 className="font-bold text-[var(--ink)]">{c.whoLabel}</h3>
+                <p>{recipientName}</p>
+              </div>
+              <div>
+                <h3 className="font-bold text-[var(--ink)]">{c.whyLabel}</h3>
+                <p>{c.why}</p>
+              </div>
+            </div>
+          </details>
           <Link
             to="/legal/privacy"
             onClick={() => finish(false)}
@@ -145,7 +165,7 @@ export function AiConsentProvider({ children }: { children: React.ReactNode }) {
           >
             {c.privacyLink}
           </Link>
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-wrap gap-3 pt-1">
             <Button variant="primary" onClick={() => finish(true)} data-testid="ai-consent-accept">
               {c.accept}
             </Button>
