@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarPlus, CheckCircle2, Circle, ClipboardList, Copy } from 'lucide-react';
+import {
+  Armchair, CalendarDays, Check, Circle, Copy, Mail, Radio,
+} from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
+import { Sheet } from '../../components/ui/Sheet';
+import { DateTimeField } from '../../components/ui/Pickers';
 import { downloadBlob } from '../../components/visuals/export.ts';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
@@ -44,6 +48,7 @@ export function EventPage() {
   const lang = ar ? 'ar' : 'en';
   const [ev, setEv] = useState<EventFile>(load);
   const [copied, setCopied] = useState(false);
+  const [invOpen, setInvOpen] = useState(false);
   const partners = useMemo(readPartners, []);
   const guests = useMemo(readGuests, []);
 
@@ -73,14 +78,9 @@ export function EventPage() {
   return (
     <AppShell>
       <Page>
-        <ToolHero
-          icon={<ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />}
-          kicker={ar ? 'ملف الفعالية' : 'Event file'}
-          title={ar ? 'أدخل فعاليتك مرة واحدة' : 'Enter your event once'}
-          sub={ar ? 'من بياناتك تتولّد الدعوة وملف التقويم وجدول يوم الفعالية، ويفحص ملفك التعارض مع أيام شركائك الوطنية والدينية وجاهزية التجهيز.' : 'From your details come the invitation, the calendar file and the event-day run sheet, plus a check for clashes with partners’ national and religious days and a readiness list.'}
-        />
+        <ToolHero title={ar ? 'أدخل فعاليتك مرة واحدة' : 'Enter your event once'} />
 
-        <div className="grid lg:grid-cols-2 gap-6 items-start">
+        <div className="wj-tool-grid">
           <section className={`${card} grid gap-4 sm:grid-cols-2`} aria-label={ar ? 'بيانات الفعالية' : 'Event details'}>
             <div className="sm:col-span-2"><Field k="name" label={ar ? 'اسم الفعالية' : 'Event name'} ph={ar ? 'حفل استقبال وفد…' : 'Reception for the delegation…'} /></div>
             <label className="block text-sm font-bold text-[var(--ink)]">
@@ -89,22 +89,22 @@ export function EventPage() {
                 {TEMPLATES.map((t) => <option key={t.id} value={t.id}>{tr(locale, t.ar, t.en)}</option>)}
               </select>
             </label>
-            <Field k="start" type="datetime-local" label={ar ? 'التاريخ والوقت' : 'Date and time'} />
+            <DateTimeField value={ev.start} onChange={(v) => setEv((x) => ({ ...x, start: v }))} label={ar ? 'التاريخ والوقت' : 'Date and time'} ar={ar} testId="ev-start" />
             <div className="sm:col-span-2"><Field k="venue" label={ar ? 'المكان' : 'Venue'} /></div>
             <Field k="hostTitle" label={ar ? 'لقب المضيف' : 'Host title'} ph={ar ? 'سعادة' : 'H.E.'} />
             <Field k="hostName" label={ar ? 'اسم المضيف' : 'Host name'} />
             <Field k="dress" label={ar ? 'الزي' : 'Dress code'} />
             <Field k="rsvp" label={ar ? 'تأكيد الحضور (بريد/رقم)' : 'RSVP (email/phone)'} />
-            <p className="sm:col-span-2 text-sm text-[var(--ink-2)]">{ar ? 'تُحفظ بياناتك في متصفحك فقط.' : 'Your details are stored only in your browser.'}</p>
+            <p className="sm:col-span-2 text-sm text-[var(--ink-3)]">{ar ? 'يُحفظ في متصفحك فقط.' : 'Saved in your browser only.'}</p>
           </section>
 
-          <div className="space-y-6">
+          <aside className="space-y-6">
             <section className={`${card} space-y-3`} aria-labelledby="ready-h">
               <h2 id="ready-h" className="text-xl font-bold text-[var(--ink)]">{ar ? `الجاهزية: ${done} من ${items.length}` : `Readiness: ${done} of ${items.length}`}</h2>
               <ul className="space-y-1.5" data-testid="ev-ready">
                 {items.map((i) => (
                   <li key={i.id} className="flex items-start gap-2 text-[var(--ink)]" data-ok={i.ok}>
-                    {i.ok ? <CheckCircle2 className="w-5 h-5 text-[var(--success)] shrink-0" aria-label={ar ? 'تم' : 'Done'} /> : <Circle className="w-5 h-5 text-[var(--ink-3)] shrink-0" aria-label={ar ? 'لم يتم' : 'Not done'} />}
+                    {i.ok ? <Check className="w-5 h-5 text-[var(--success)] shrink-0" aria-label={ar ? 'تم' : 'Done'} /> : <Circle className="w-5 h-5 text-[var(--ink-3)] shrink-0" aria-label={ar ? 'لم يتم' : 'Not done'} />}
                     <span>{tr(locale, i.ar, i.en)}</span>
                   </li>
                 ))}
@@ -125,33 +125,39 @@ export function EventPage() {
               )}
             </section>
 
-            <section className={`${card} space-y-3`} aria-labelledby="inv-h">
-              <h2 id="inv-h" className="text-xl font-bold text-[var(--ink)]">{ar ? 'نص الدعوة' : 'Invitation text'}</h2>
-              <pre className="whitespace-pre-wrap rounded-2xl bg-[var(--surface-2)] p-4 text-[var(--ink)] leading-8 font-[inherit]" data-testid="ev-invitation">{text}</pre>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={btn} onClick={() => { void navigator.clipboard?.writeText(text).then(() => setCopied(true)); }} data-testid="ev-copy">
-                  <Copy className="w-4 h-4" aria-hidden="true" />
-                  {copied ? (ar ? 'نُسخ' : 'Copied') : ar ? 'انسخ النص' : 'Copy text'}
-                </button>
-                <button type="button" className={btn} disabled={!ics} onClick={() => ics && downloadBlob(new Blob([ics], { type: 'text/calendar;charset=utf-8' }), 'wijaha-event.ics')} data-testid="ev-ics">
-                  <CalendarPlus className="w-4 h-4" aria-hidden="true" />
-                  {ar ? 'ملف التقويم .ics' : 'Calendar .ics'}
-                </button>
-              </div>
-              <p className="text-sm text-[var(--ink-2)]">{ar ? 'التاريخ الهجري تقريبي؛ تحقق منه قبل الطباعة.' : 'The Hijri date is approximate; verify it before printing.'}</p>
+            <section className={`${card} flex flex-wrap gap-2`} aria-label={ar ? 'المخرجات' : 'Outputs'}>
+              <Link to={liveLink} className={btnPrimary} data-testid="ev-live">
+                <Radio className="w-5 h-5" aria-hidden="true" />
+                {ar ? 'جدول اليوم' : 'Live run sheet'}
+              </Link>
+              <button type="button" className={btn} onClick={() => setInvOpen(true)} data-testid="ev-inv-open">
+                <Mail className="w-5 h-5" aria-hidden="true" />
+                {ar ? 'الدعوة' : 'Invitation'}
+              </button>
+              <Link to="/seating" className={btn} aria-label={ar ? `مولّد الجلوس (${guests} ضيف)` : `Seating studio (${guests} guests)`}>
+                <Armchair className="w-5 h-5" aria-hidden="true" />
+                {ar ? 'الجلوس' : 'Seating'}
+              </Link>
             </section>
-
-            <section className={`${card} space-y-3`} aria-labelledby="next-h">
-              <h2 id="next-h" className="text-xl font-bold text-[var(--ink)]">{ar ? 'الخطوة التالية' : 'Next steps'}</h2>
-              <div className="flex flex-wrap gap-2">
-                <Link to={liveLink} className={btnPrimary} data-testid="ev-live">{ar ? 'افتح جدول اليوم الحي' : 'Open the live run sheet'}</Link>
-                <Link to="/seating" className={btn}>{ar ? `مولّد الجلوس (${guests} ضيف)` : `Seating studio (${guests} guests)`}</Link>
-                <Link to="/occasions" className={btn}>{ar ? 'رادار المناسبات' : 'Occasions radar'}</Link>
-                <Link to="/photo-check" className={btn}>{ar ? 'افحص الدعوة المطبوعة' : 'Check the printed invitation'}</Link>
-              </div>
-            </section>
-          </div>
+          </aside>
         </div>
+
+        <Sheet open={invOpen} onClose={() => setInvOpen(false)} title={ar ? 'نص الدعوة' : 'Invitation text'} id="ev-inv">
+          <div className="space-y-4">
+            <pre className="whitespace-pre-wrap rounded-2xl bg-[var(--surface-2)] p-4 text-[var(--ink)] leading-8 font-[inherit]" data-testid="ev-invitation">{text}</pre>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btn} onClick={() => { void navigator.clipboard?.writeText(text).then(() => setCopied(true)); }} data-testid="ev-copy">
+                <Copy className="w-5 h-5" aria-hidden="true" />
+                {copied ? (ar ? 'نُسخ' : 'Copied') : ar ? 'انسخ' : 'Copy'}
+              </button>
+              <button type="button" className={btn} disabled={!ics} onClick={() => ics && downloadBlob(new Blob([ics], { type: 'text/calendar;charset=utf-8' }), 'wijaha-event.ics')} data-testid="ev-ics">
+                <CalendarDays className="w-5 h-5" aria-hidden="true" />
+                {ar ? 'للتقويم' : 'Calendar'}
+              </button>
+            </div>
+            <p className="text-sm text-[var(--ink-3)]">{ar ? 'التاريخ الهجري تقريبي.' : 'The Hijri date is approximate.'}</p>
+          </div>
+        </Sheet>
       </Page>
     </AppShell>
   );

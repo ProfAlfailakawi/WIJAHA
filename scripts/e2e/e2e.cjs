@@ -130,8 +130,7 @@ async function pageChecks(ctx, path, label, opts = {}) {
   const reportText = finished ? await page.innerText('body') : '';
   log('practice scenario playable to a report', finished && /%|الكفاءات|C\d/.test(reportText), `steps=${steps} url=${page.url().replace(BASE, '')}`);
   if (finished) {
-    await page.waitForSelector('[data-testid="sim-3d"] [data-testid="posture"][data-ready="true"]', { timeout: 90000 }).catch(() => null);
-    log('the simulation report shows the 3D posture figure', (await page.locator('[data-testid="sim-3d"] [data-testid="posture-canvas"]').count()) === 1);
+    log('the simulation report links to the posture page', (await page.locator('[data-testid="sim-posture-link"]').count()) === 1);
   }
   if (OUT) await page.screenshot({ path: `${OUT}/practice-end.png` });
   if (finished) await pageChecks(desktop, page.url().replace(BASE, ''), 'desktop practice report a11y', {});

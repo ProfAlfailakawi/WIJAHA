@@ -1,7 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Gem } from 'lucide-react';
+import {
+  Camera, Info, ListOrdered,
+} from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
+import { Sheet } from '../../components/ui/Sheet';
 import { ShowcaseViewer, type ShowcaseHandle } from '../../components/three/ShowcaseViewer';
 import { downloadBlob } from '../../components/visuals/export.ts';
 import type { ShowcaseKind } from '../../components/three/showcase.ts';
@@ -28,18 +31,14 @@ export function ShowcasePage() {
   const [kind, setKind] = useState<ShowcaseKind>('table');
   const [unsupported, setUnsupported] = useState(false);
   const ref = useRef<ShowcaseHandle>(null);
+  const [panel, setPanel] = useState<'none' | 'points' | 'build'>('none');
   const s = SCENES[kind];
 
   return (
     <AppShell>
       <Page>
-        <ToolHero
-          icon={<Gem className="w-3.5 h-3.5" aria-hidden="true" />}
-          kicker={ar ? 'المعرض ثلاثي الأبعاد' : '3D showcase'}
-          title={ar ? 'الطاولة والمنصة كما هي في الواقع' : 'The table and the podium, as in real life'}
-          sub={ar ? 'دوّر المشهد بإصبعك وقرّب لترى التفاصيل: ترتيب الأدوات والكؤوس، وارتفاع الأعلام وموضع المنصة.' : 'Rotate and zoom to see the details: cutlery and glass layout, flag height and podium placement.'}
-        />
-        <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6 items-start">
+        <ToolHero title={ar ? 'الطاولة والمنصة كما هي في الواقع' : 'The table and the podium, as in real life'} />
+        <div className="wj-tool-grid">
           <section className={`${card} space-y-3`}>
             <div className="flex flex-wrap gap-2" role="group" aria-label={ar ? 'المشهد' : 'Scene'}>
               {(['table', 'podium'] as ShowcaseKind[]).map((k) => (
@@ -54,20 +53,37 @@ export function ShowcasePage() {
               <ShowcaseViewer key={kind} ref={ref} kind={kind} ariaLabel={ar ? 'مشهد ثلاثي الأبعاد' : '3D scene'} onUnsupported={() => setUnsupported(true)} />
             )}
             <button type="button" className={btn} disabled={unsupported} onClick={() => void ref.current?.snapshot().then((b) => downloadBlob(b, `wijaha-${kind}-3d.png`))} data-testid="showcase-png">
-              <Camera className="w-4 h-4" aria-hidden="true" />
+              <Camera className="w-5 h-5" aria-hidden="true" />
               {ar ? 'حفظ لقطة PNG' : 'Save PNG snapshot'}
             </button>
           </section>
-          <section className={`${card} space-y-3`} aria-live="polite">
-            <h2 className="text-2xl font-bold text-[var(--ink)]">{ar ? s.ar : s.en}</h2>
-            <ul className="list-disc ps-5 space-y-2 text-[var(--ink)] leading-relaxed">
-              {(ar ? s.pointsAr : s.pointsEn).map((p) => <li key={p}>{p}</li>)}
-            </ul>
-            <p className="text-sm text-[var(--ink-2)]">{ar ? 'مبسّط للتوضيح. الأعراف تختلف بين الجهات؛ المحتوى مسودة تنتظر مراجعة خبير.' : 'Simplified for illustration. Customs vary between organisations; the content is a draft awaiting expert review.'}</p>
-            <Link to="/visuals" className={btn}>{ar ? 'المرئيات الثنائية القابلة للتصدير' : 'Exportable 2D visuals'}</Link>
-          </section>
+          <aside className={`${card} space-y-4`} aria-live="polite">
+            <h2 className="text-xl font-bold text-[var(--ink)]">{ar ? s.ar : s.en}</h2>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btn} onClick={() => setPanel('points')} data-testid="showcase-points">
+                <Info className="w-5 h-5" aria-hidden="true" />
+                {ar ? 'القواعد' : 'Rules'}
+              </button>
+              <button type="button" className={btn} onClick={() => setPanel('build')} data-testid="showcase-build">
+                <ListOrdered className="w-5 h-5" aria-hidden="true" />
+                {ar ? 'خطوة بخطوة' : 'Step by step'}
+              </button>
+              <Link to="/visuals" className={btn}>
+                <Camera className="w-5 h-5" aria-hidden="true" />
+                {ar ? 'المرئيات' : 'Visuals'}
+              </Link>
+            </div>
+          </aside>
         </div>
-        <TableBuild ar={ar} />
+        <Sheet open={panel === 'points'} onClose={() => setPanel('none')} title={ar ? s.ar : s.en} id="sc-points">
+          <ul className="list-disc ps-5 space-y-2 text-[var(--ink)] leading-relaxed">
+            {(ar ? s.pointsAr : s.pointsEn).map((p) => <li key={p}>{p}</li>)}
+          </ul>
+          <p className="mt-4 text-sm text-[var(--ink-3)]">{ar ? 'مبسّط للتوضيح؛ مسودة تنتظر مراجعة خبير.' : 'Simplified; a draft awaiting expert review.'}</p>
+        </Sheet>
+        <Sheet open={panel === 'build'} onClose={() => setPanel('none')} title={ar ? 'خطوة بخطوة' : 'Step by step'} id="sc-build">
+          <TableBuild ar={ar} />
+        </Sheet>
       </Page>
     </AppShell>
   );

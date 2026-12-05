@@ -26,26 +26,31 @@ async function pngInfo(buf) {
     }
     log(`[${locale}] page lang/dir`, true, await p.evaluate(() => document.documentElement.lang + '|' + document.documentElement.dir));
 
-    // Exports: PNG + SVG from every section
-    const pngs = p.locator('[data-testid="export-png"]');
-    const n = await pngs.count();
-    for (let i = 0; i < n; i++) {
-      const btn = pngs.nth(i);
-      await btn.scrollIntoViewIfNeeded();
+    // Exports: PNG + SVG from every visual (each opens full screen from the gallery)
+    const openVis = async (id) => { await p.click(`[data-testid="vis-open-${id}"]`); await p.waitForTimeout(300); };
+    const closeVis = async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(200); };
+    const ids = ['seating', 'reception', 'table', 'podium', 'card'];
+    for (let i = 0; i < ids.length; i++) {
+      await openVis(ids[i]);
+      const btn = p.locator(`#${ids[i]} [data-testid="export-png"]`);
       const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }).catch(() => null), btn.click()]);
-      if (!dl) { log(`[${locale}] export png #${i + 1}`, false, 'no download'); continue; }
+      if (!dl) { log(`[${locale}] export png #${i + 1}`, false, 'no download'); await closeVis(); continue; }
       const path = await dl.path();
       const info = await pngInfo(fs.readFileSync(path));
       log(`[${locale}] export png #${i + 1} (${dl.suggestedFilename()})`, info.sig && info.w >= 800 && info.size > 8000, `${info.w}x${info.h} ${info.size}B`);
       if (i === 0 && locale === 'ar') fs.copyFileSync(path, require('path').join(require('os').tmpdir(), 'wijaha-export-sample.png'));
+      await closeVis();
     }
-    const svgBtn = p.locator('[data-testid="export-svg"]').first();
+    await openVis('seating');
+    const svgBtn = p.locator('#seating [data-testid="export-svg"]');
     const [sd] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), svgBtn.click()]);
     const svgText = fs.readFileSync(await sd.path(), 'utf8');
     log(`[${locale}] export svg is standalone (no var(), has xmlns)`, svgText.includes('xmlns=') && !svgText.includes('var(--'));
+    await closeVis();
 
     if (locale === 'ar') {
       // Seating animation + layout switch
+      await openVis('seating');
       await p.locator('[data-testid="seat-play"]').click();
       await p.waitForTimeout(2500);
       for (const name of ['مائدة مستديرة', 'مباحثات ثنائية', 'حرف U', 'قاعة مسرح']) {
@@ -53,28 +58,34 @@ async function pngInfo(buf) {
         await p.waitForTimeout(400);
       }
       log('[ar] seating layouts switch without errors', errs.length === 0, errs.join('|'));
-
-      // Reception path: play and see the step advance
-      await p.locator('#reception').scrollIntoViewIfNeeded();
-      await p.locator('#reception button[aria-label="تشغيل"]').click();
-      await p.waitForTimeout(6500);
-      const step = await p.locator('#reception p:has-text("المحطة")').innerText();
-      log('[ar] reception path advances while playing', !/المحطة\s*1\s*\/\s*8/.test(step.replace(/\s+/g, ' ')) || /2|3/.test(step), step.replace(/\s+/g, ' '));
-
-      // Place setting: jump to course 4
-      await p.locator('#table [role="tab"]').nth(3).click();
-      const cap = await p.locator('#table h3').first().innerText();
-      log('[ar] place setting course selection', /الرئيسي/.test(cap), cap);
-
-      // Podium scenes
-      for (const name of ['منصة كلمة', 'الصورة التذكارية']) { await p.locator('#podium').getByRole('tab', { name }).click(); await p.waitForTimeout(300); }
-      log('[ar] podium scenes switch', errs.length === 0, errs.join('|'));
-
       // Rule dialog (needs the API; the dev server has none, so only check the dialog opens)
       await p.locator('#seating button').filter({ hasText: /^R-(ARAB|DEMO)-/ }).first().click();
       await p.waitForTimeout(600);
       log('[ar] rule chip opens a dialog', (await p.locator('[role="dialog"]').count()) > 0);
       await p.keyboard.press('Escape');
+      await closeVis();
+
+      // Reception path: play and see the step advance
+      await openVis('reception');
+      await p.locator('#reception button[aria-label="تشغيل"]').click();
+      await p.waitForTimeout(6500);
+      const step = await p.locator('#reception p:has-text("المحطة")').innerText();
+      log('[ar] reception path advances while playing', !/المحطة\s*1\s*\/\s*8/.test(step.replace(/\s+/g, ' ')) || /2|3/.test(step), step.replace(/\s+/g, ' '));
+
+      await closeVis();
+      // Place setting: jump to course 4
+      await openVis('table');
+      await p.locator('#table [role="tab"]').nth(3).click();
+      const cap = await p.locator('#table h3').first().innerText();
+      log('[ar] place setting course selection', /الرئيسي/.test(cap), cap);
+
+      await closeVis();
+      // Podium scenes
+      await openVis('podium');
+      for (const name of ['منصة كلمة', 'الصورة التذكارية']) { await p.locator('#podium').getByRole('tab', { name }).click(); await p.waitForTimeout(300); }
+      log('[ar] podium scenes switch', errs.length === 0, errs.join('|'));
+
+      await closeVis();
     }
 
     // Scroll-triggered entrance animations: visit every part of the page first, so nothing is still fading in when axe measures contrast.
@@ -88,7 +99,7 @@ async function pngInfo(buf) {
     log(`[${locale}] no horizontal overflow`, !overflow);
     log(`[${locale}] no console errors`, errs.filter((e) => !/api\/|Failed to load resource/.test(e)).length === 0, errs.slice(0, 3).join(' | '));
     if (locale === 'en') {
-      await p.locator('#card').scrollIntoViewIfNeeded();
+      await openVis('card');
       await p.waitForTimeout(800);
       await p.locator('#card').screenshot({ path: require('path').join(process.env.SHOTS || require('os').tmpdir(), 'wijaha-card-en.png') });
     }

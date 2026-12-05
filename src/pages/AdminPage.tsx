@@ -1,15 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
-  BarChart3,
-  BookOpen,
-  CheckCircle2,
-  ClipboardList,
-  FlaskConical,
-  Inbox,
-  Play,
-  ShieldAlert,
-  ShieldCheck,
+  BarChart3, BookOpen, Check, ClipboardList, FolderOpen, Play, ShieldCheck, Sparkles, TriangleAlert,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import {
@@ -362,13 +353,13 @@ export function AdminPage() {
     {
       id: 'requests',
       label: t.admin.tabs.requests,
-      icon: Inbox,
+      icon: FolderOpen,
       visible: role === 'platform_admin' || role === 'senior_reviewer' || role === 'expert',
     },
     {
       id: 'evals',
       label: t.admin.tabs.evals,
-      icon: FlaskConical,
+      icon: Sparkles,
       visible: role === 'platform_admin' || role === 'senior_reviewer',
     },
     {
@@ -431,7 +422,7 @@ export function AdminPage() {
           </section>
         ) : forbidden ? (
           <EmptyState
-            icon={<ShieldAlert className="w-5 h-5" />}
+            icon={<TriangleAlert className="w-5 h-5" />}
             title={
               locale === 'ar'
                 ? 'الوصول مقتصر على مسؤولي الحوكمة والمراجعين'
@@ -472,7 +463,7 @@ export function AdminPage() {
                         : 'bg-[var(--surface)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--ink)]'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon className="w-5 h-5" />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -518,7 +509,7 @@ export function AdminPage() {
                   {detectedConflicts.length > 0 && (
                     <div className="rounded-lg border border-[var(--warning)]/45 bg-[var(--surface-2)] p-3.5 text-xs space-y-1">
                       <p className="font-bold text-[var(--warning)] flex items-center gap-1.5">
-                        <AlertTriangle className="w-4 h-4" />
+                        <TriangleAlert className="w-5 h-5" />
                         <span>
                           {locale === 'ar'
                             ? 'تنبيه تشابه دلالي مع قواعد قائمة:'
@@ -662,7 +653,7 @@ export function AdminPage() {
                             size="sm"
                             onClick={() => void handleRuleStatus(r.id, 'approved')}
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <Check className="w-5 h-5" />
                             <span>{locale === 'ar' ? 'اعتماد' : 'Approve'}</span>
                           </Button>
                           <Button
@@ -764,7 +755,7 @@ export function AdminPage() {
                     </p>
                   </div>
                   <Button variant="primary" loading={runningEvals} onClick={() => void handleRunEvals()}>
-                    <Play className="w-4 h-4" />
+                    <Play className="w-5 h-5" />
                     <span>{locale === 'ar' ? 'تشغيل 60 اختباراً الآن' : 'Run 60 Evals Now'}</span>
                   </Button>
                 </div>

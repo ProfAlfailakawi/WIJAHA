@@ -1,23 +1,7 @@
 import React, { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import {
-  Armchair,
-  Building2,
-  Camera,
-  Car,
-  Coffee,
-  DoorOpen,
-  Flame,
-  Gift,
-  Handshake,
-  MessagesSquare,
-  Pause,
-  Play,
-  Plane,
-  SkipBack,
-  SkipForward,
-  Users,
-  Utensils,
+  Armchair, Building2, Camera, DoorOpen, Gift, Handshake, MessagesSquare, Pause, Plane, Play, RotateCcw, SkipForward, TriangleAlert, Users, Utensils,
 } from 'lucide-react';
 import { anchorFor, svgDir, tr, useSvgIds, VisualDefs } from './svg-kit.tsx';
 
@@ -35,20 +19,20 @@ interface Station {
 }
 
 const MAJLIS: Station[] = [
-  { x: 86, y: 352, icon: Car, titleAr: 'الوصول إلى الباب', titleEn: 'Arrival at the gate', detailAr: 'تصل في الموعد المحدد حتى لو تأخر المضيف، فالتأخر أو التبكير يُربكان البرنامج.', detailEn: 'Arrive on time even if the host runs late; early or late arrivals disrupt the programme.', rules: ['R-ARAB-026'] },
+  { x: 86, y: 352, icon: Plane, titleAr: 'الوصول إلى الباب', titleEn: 'Arrival at the gate', detailAr: 'تصل في الموعد المحدد حتى لو تأخر المضيف، فالتأخر أو التبكير يُربكان البرنامج.', detailEn: 'Arrive on time even if the host runs late; early or late arrivals disrupt the programme.', rules: ['R-ARAB-026'] },
   { x: 226, y: 286, icon: DoorOpen, titleAr: 'الاستقبال عند الباب', titleEn: 'Welcome at the door', detailAr: 'يقف المضيف لاستقبالك. السلام ثم الترحيب والسؤال عن الأحوال، ولا حديث عمل قبل ذلك.', detailEn: 'The host stands to welcome you. Salaam, greetings and well-being first; no business yet.', rules: ['R-ARAB-001', 'R-ARAB-025'] },
   { x: 372, y: 214, icon: Handshake, titleAr: 'السلام على الجميع', titleEn: 'Greeting everyone', detailAr: 'تسلّم على الحاضرين واحداً واحداً بدءاً بالأكبر مقاماً أو بحسب عرف المجلس، ويقف الحاضرون للأكبر سناً.', detailEn: 'Greet each person in turn, starting with the most senior or per local custom; people stand for elders.', rules: ['R-ARAB-023'] },
   { x: 548, y: 150, icon: Armchair, titleAr: 'الجلوس حيث يُشار إليك', titleEn: 'Sit where you are shown', detailAr: 'ضيف الشرف قرب صدر المجلس إلى يمين المضيف. لا تجلس قبل أن يُشار إليك.', detailEn: "The guest of honor sits near the head of the majlis on the host's right. Wait to be shown your seat.", rules: ['R-ARAB-023', 'R-ARAB-024'] },
-  { x: 640, y: 262, icon: Coffee, titleAr: 'القهوة والتمر', titleEn: 'Coffee and dates', detailAr: 'تأخذ الفنجان بيدك اليمنى وتقبل الأول على الأقل، وللاكتفاء تهزّ الفنجان برفق وتعيده.', detailEn: 'Take the cup with your right hand, accept at least the first, and shake it gently to say enough.', rules: ['R-ARAB-005', 'R-ARAB-003'] },
+  { x: 640, y: 262, icon: Utensils, titleAr: 'القهوة والتمر', titleEn: 'Coffee and dates', detailAr: 'تأخذ الفنجان بيدك اليمنى وتقبل الأول على الأقل، وللاكتفاء تهزّ الفنجان برفق وتعيده.', detailEn: 'Take the cup with your right hand, accept at least the first, and shake it gently to say enough.', rules: ['R-ARAB-005', 'R-ARAB-003'] },
   { x: 548, y: 342, icon: MessagesSquare, titleAr: 'الحديث بعد الضيافة', titleEn: 'Conversation after hospitality', detailAr: 'تُبنى الثقة أولاً. يبدأ موضوع الزيارة بعد القهوة والحديث العام وبصبر.', detailEn: 'Trust comes first. The purpose of the visit comes after coffee and general conversation, patiently.', rules: ['R-ARAB-025'] },
   { x: 378, y: 366, icon: Utensils, titleAr: 'مائدة الضيافة', titleEn: 'The hospitality meal', detailAr: 'أطباق كبيرة مشتركة والمضيف يضع أفضل القطع أمامك. تعتذر عن المزيد بوضع يدك على صدرك.', detailEn: 'Large shared platters; the host places the best portions before you. Decline more with a hand on your heart.', rules: ['R-ARAB-028'] },
-  { x: 214, y: 376, icon: Flame, titleAr: 'البخور والوداع', titleEn: 'Incense and farewell', detailAr: 'مرور البخور إشارة إلى قرب انتهاء الجلسة. تقبله ثم تستأذن بالانصراف مع شكر المضيف.', detailEn: 'Incense passing signals the gathering is ending. Accept it, then take leave, thanking the host.', rules: ['R-ARAB-027'] },
+  { x: 214, y: 376, icon: TriangleAlert, titleAr: 'البخور والوداع', titleEn: 'Incense and farewell', detailAr: 'مرور البخور إشارة إلى قرب انتهاء الجلسة. تقبله ثم تستأذن بالانصراف مع شكر المضيف.', detailEn: 'Incense passing signals the gathering is ending. Accept it, then take leave, thanking the host.', rules: ['R-ARAB-027'] },
 ];
 
 const DELEGATION: Station[] = [
   { x: 84, y: 90, icon: Plane, titleAr: 'الوصول وصالة الاستقبال', titleEn: 'Arrival and lounge', detailAr: 'منسّق المراسم ينتظر الوفد عند الباب بقائمة الأسماء كاملة وبألقابها الصحيحة.', detailEn: 'The protocol coordinator meets the delegation at the door with the full list of names and correct titles.', rules: ['R-ARAB-017', 'R-ARAB-032'] },
   { x: 214, y: 172, icon: Handshake, titleAr: 'الترحيب الرسمي', titleEn: 'Formal welcome', detailAr: 'تحية رسمية قصيرة وتعريف بالمرافق وإبلاغ الوفد بالبرنامج دون إطالة.', detailEn: 'A short formal greeting, an introduction to the liaison, and a brief outline of the programme.', rules: ['R-ARAB-001', 'R-ARAB-032'] },
-  { x: 372, y: 98, icon: Car, titleAr: 'الانتقال', titleEn: 'Transfer', detailAr: 'السيارات مرتبة بحسب الأسبقية، ومرافق من الجهة المضيفة مع كل سيارة.', detailEn: 'Vehicles are ordered by precedence, with a host-side liaison in each car.', rules: ['R-ARAB-032'] },
+  { x: 372, y: 98, icon: Plane, titleAr: 'الانتقال', titleEn: 'Transfer', detailAr: 'السيارات مرتبة بحسب الأسبقية، ومرافق من الجهة المضيفة مع كل سيارة.', detailEn: 'Vehicles are ordered by precedence, with a host-side liaison in each car.', rules: ['R-ARAB-032'] },
   { x: 548, y: 142, icon: Building2, titleAr: 'الوصول إلى مقر الاجتماع', titleEn: 'Arrival at the venue', detailAr: 'ضيافة خفيفة ومصلّى مهيأ واستراحة قصيرة قبل الاجتماع.', detailEn: 'Light refreshments, a prepared prayer room and a short rest before the meeting.', rules: ['R-ARAB-007', 'R-ARAB-032'] },
   { x: 650, y: 252, icon: Users, titleAr: 'الاجتماع الرسمي', titleEn: 'The official meeting', detailAr: 'جلوس بحسب الأسبقية: المضيف أمام المدخل وضيف الشرف إلى يمينه.', detailEn: "Seating by precedence: the host faces the entrance, the chief guest on his right.", rules: ['R-ARAB-024'] },
   { x: 524, y: 350, icon: Utensils, titleAr: 'المأدبة', titleEn: 'The banquet', detailAr: 'مخطط الجلوس يُعتمد من مكتب المراسم، والقيود الغذائية تُحسم مسبقاً.', detailEn: 'The seating plan is approved by the protocol office and dietary needs are settled in advance.', rules: ['R-ARAB-024', 'R-ARAB-012'] },
@@ -295,7 +279,7 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
 
         <div className="flex sm:flex-col items-center gap-2" role="group" aria-label={tr(locale, 'التحكم بالمسار', 'Path controls')}>
           <button type="button" onClick={() => { setPlaying(false); moveTo(idx - 1); }} disabled={idx === 0} className="w-11 h-11 rounded-full border border-[var(--line)] bg-[var(--surface)] flex items-center justify-center disabled:opacity-40 cursor-pointer" aria-label={tr(locale, 'السابق', 'Previous')}>
-            <SkipBack className="w-4 h-4" />
+            <RotateCcw className="w-5 h-5" />
           </button>
           <button
             type="button"
@@ -309,7 +293,7 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
             {playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
           </button>
           <button type="button" onClick={() => { setPlaying(false); moveTo(idx + 1); }} disabled={idx >= stations.length - 1} className="w-11 h-11 rounded-full border border-[var(--line)] bg-[var(--surface)] flex items-center justify-center disabled:opacity-40 cursor-pointer" aria-label={tr(locale, 'التالي', 'Next')}>
-            <SkipForward className="w-4 h-4" />
+            <SkipForward className="w-5 h-5" />
           </button>
         </div>
       </div>

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { unzipSync, strFromU8 } from 'fflate';
-import { Building2, Search, Trash2 } from 'lucide-react';
+import { Search, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
+import { FilePick } from '../../components/ui/Pickers';
 import { useI18n } from '../../lib/i18n';
 import { chunkManual, MAX_MANUAL_CHARS, searchManual } from '../../shared/tools/org-manual.ts';
 import { btn, btnPrimary, card, input, Page, ToolHero } from './ui';
@@ -77,19 +78,11 @@ export function OrgProtocolPage() {
 
   return (
     <AppShell>
-      <Page>
-        <ToolHero
-          icon={<Building2 className="w-3.5 h-3.5" aria-hidden="true" />}
-          kicker={ar ? 'بروتوكول مؤسستي' : 'My organisation’s protocol'}
-          title={ar ? 'اسأل دليل مؤسستك' : 'Ask your own manual'}
-          sub={ar ? 'ضع دليل بروتوكول جهتك (Word أو نص)، ثم اسأل بلغتك؛ تظهر لك الفقرات ذات الصلة من دليلك أنت. الدليل يبقى في متصفحك ولا يُرسل لأي جهة.' : 'Load your organisation’s protocol manual (Word or text), then ask in plain language; the relevant passages from your own manual appear. It stays in your browser and is sent nowhere.'}
-        />
+      <Page narrow>
+        <ToolHero title={ar ? 'اسأل دليل مؤسستك' : 'Ask your own manual'} />
 
         <section className={`${card} space-y-4`}>
-          <label className="block text-sm font-bold text-[var(--ink)]">
-            {ar ? 'ارفع الدليل (.docx / .txt / .md)' : 'Upload the manual (.docx / .txt / .md)'}
-            <input type="file" accept=".docx,.txt,.md,text/plain" className="mt-1 block text-[var(--ink)]" onChange={(e) => void onFile(e.target.files?.[0])} data-testid="org-file" />
-          </label>
+          <FilePick accept=".docx,.txt,.md,text/plain" label={ar ? 'ارفع الدليل' : 'Upload the manual'} emptyText=".docx · .txt · .md" fileName={name && name !== 'pasted' ? name : ''} onFile={(f) => void onFile(f)} testId="org-file" />
           <label className="block text-sm font-bold text-[var(--ink)]">
             {ar ? 'أو الصق النص هنا' : 'Or paste the text here'}
             <textarea className={`${input} mt-1 min-h-[140px] py-2`} value={manual} onChange={(e) => save(e.target.value.slice(0, MAX_MANUAL_CHARS), name || 'pasted')} data-testid="org-text" />
@@ -99,7 +92,7 @@ export function OrgProtocolPage() {
             <span data-testid="org-count">{ar ? `${chunks.length} فقرة محفوظة${name ? ` من «${name}»` : ''}` : `${chunks.length} passages${name ? ` from “${name}”` : ''}`}</span>
             {manual && (
               <button type="button" className={btn} onClick={() => { save('', ''); try { localStorage.removeItem(KEY); } catch { /* ignore */ } setAsked(''); }} data-testid="org-clear">
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                <Trash2 className="w-5 h-5" aria-hidden="true" />
                 {ar ? 'احذف الدليل من جهازي' : 'Delete the manual from my device'}
               </button>
             )}
@@ -113,7 +106,7 @@ export function OrgProtocolPage() {
               <input className={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? 'مثال: ما سياسة الهدايا؟' : 'e.g. What is the gift policy?'} data-testid="org-q" />
             </label>
             <button type="submit" className={btnPrimary} disabled={chunks.length === 0 || !q.trim()} data-testid="org-ask">
-              <Search className="w-4 h-4" aria-hidden="true" />
+              <Search className="w-5 h-5" aria-hidden="true" />
               {ar ? 'ابحث في دليلي' : 'Search my manual'}
             </button>
           </form>
