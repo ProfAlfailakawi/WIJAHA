@@ -36,30 +36,13 @@ html[data-device="duo"] .wj-duo-bar[data-dm-ready] .wj-duo-tab {
 }
 html[data-device="duo"] .wj-duo-bar[data-dm-ready] .wj-duo-tab[aria-current="page"] { background: transparent; }
 html[data-device="duo"] .wj-duo-bar[data-dm-ready] .wj-duo-tab.dm-press { transform: scale(0.9); transition-duration: 0.09s; transition-timing-function: ease-out; }
-html[data-device="duo"] .wj-duo-bar[data-dm-ready] .wj-duo-tab[aria-current="page"] svg { animation: dm-pop 0.38s cubic-bezier(0.32, 0.72, 0, 1); }
-@keyframes dm-pop { 0% { transform: scale(0.84); } 55% { transform: scale(1.07); } 100% { transform: none; } }
 html[data-device="duo"] .wj-duo-bar[data-dm-ready] .wj-duo-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-/* «+» beside the capsule: the same press */
-html[data-device="duo"] .wj-duo-new { -webkit-tap-highlight-color: transparent; transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1); }
-html[data-device="duo"] .wj-duo-new:active { transform: scale(0.9); transition-duration: 0.09s; transition-timing-function: ease-out; }
 /* the keyboard: the capsule steps aside and comes back when it closes */
 html[data-device="duo"] .wj-duo-bar.dm-kb { transform: translateY(calc(100% + 28px)); opacity: 0; pointer-events: none; }
 
-/* Phone: the header menu button presses. */
-@media (hover: none) and (max-width: 500px) {
-  html:not([data-device="duo"]) .wj-menu-btn { -webkit-tap-highlight-color: transparent; transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease; }
-  html:not([data-device="duo"]) .wj-menu-btn:active { transform: scale(0.9); transition-duration: 0.09s; transition-timing-function: ease-out; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  html[data-device="duo"] .wj-duo-bar[data-dm-ready],
-  html[data-device="duo"] .wj-duo-bar > .dm-ind,
-  html[data-device="duo"] .wj-duo-bar[data-dm-ready] .wj-duo-tab,
-  html[data-device="duo"] .wj-duo-new,
-  html .wj-menu-btn { transition: none; }
-  html[data-device="duo"] .wj-duo-bar[data-dm-ready] .wj-duo-tab.dm-press,
-  html[data-device="duo"] .wj-duo-new:active,
-  html:not([data-device="duo"]) .wj-menu-btn:active { transform: scale(0.96); }
+  html[data-device="duo"] .wj-duo-bar[data-dm-ready],html[data-device="duo"] .wj-duo-bar > .dm-ind,html[data-device="duo"] .wj-duo-bar[data-dm-ready] .wj-duo-tab { transition: none; }
+  html[data-device="duo"] .wj-duo-bar[data-dm-ready] .wj-duo-tab.dm-press { transform: scale(0.96); }
   html[data-device="duo"] .wj-duo-bar[data-dm-ready] .wj-duo-tab[aria-current="page"] svg { animation: none; }
 }
 @media (prefers-contrast: more) {

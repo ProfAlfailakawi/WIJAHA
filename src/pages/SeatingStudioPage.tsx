@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, FileSpreadsheet, ImageDown, Play, Plus, Ellipsis, Printer, ShieldCheck, SlidersHorizontal, Trash2, TriangleAlert, Wand2, X } from 'lucide-react';
+import {
+  ArrowDown, ArrowUp, Download, Ellipsis, FileText, Play, Plus, Printer, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert, X,
+} from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { Sheet } from '../components/ui/Sheet';
 import { downloadBlob, downloadPng } from '../components/visuals/export.ts';
@@ -177,23 +179,23 @@ export function SeatingStudioPage() {
       <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
         <header className="wj-page-head justify-between flex-wrap">
           <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{ar ? 'مولّد الجلوس' : 'Seating studio'}</h1>
-          <span className="inline-flex items-center gap-2 text-sm text-[var(--ink-3)]"><ShieldCheck className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />{ar ? 'محلي في متصفحك' : 'Local to your browser'}</span>
+          <span className="inline-flex items-center gap-2 text-sm text-[var(--ink-3)]"><ShieldCheck className="w-5 h-5" aria-hidden="true" />{ar ? 'محلي في متصفحك' : 'Local to your browser'}</span>
         </header>
 
         <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={ar ? 'أدوات المخطط' : 'Plan tools'}>
           <button type="button" className={btnPrimary} onClick={() => setTools('guests')} data-testid="studio-tools" aria-haspopup="dialog">
-            <SlidersHorizontal className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+            <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
             {ar ? `الضيوف (${guests.length})` : `Guests (${guests.length})`}
           </button>
           <button type="button" className={btn} onClick={() => setPlayKey((n) => n + 1)} data-testid="studio-play" aria-label={ar ? 'شغّل' : 'Play'}>
-            <Play className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+            <Play className="w-5 h-5" aria-hidden="true" />
           </button>
           <button type="button" className={btn} onClick={() => { setAuto(true); setOrder([]); setStatus(tr(locale, 'أُعيد الترتيب المقترح بحسب المنصب.', 'Suggested order by title restored.')); }} disabled={auto} data-testid="studio-auto">
-            <Wand2 className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+            <Sparkles className="w-5 h-5" aria-hidden="true" />
             {ar ? 'المقترح' : 'Suggested'}
           </button>
           <button type="button" className={btn} onClick={() => setTools('order')} data-testid="studio-more" aria-haspopup="dialog" aria-label={ar ? 'الترتيب والتصدير والبطاقات' : 'Order, export and cards'}>
-            <Ellipsis className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+            <Ellipsis className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -209,7 +211,7 @@ export function SeatingStudioPage() {
           <h2 id="plan-h" className="sr-only">{ar ? 'المخطط' : 'The plan'}</h2>
               {hidden > 0 && (
                 <p className="text-sm text-[var(--fx-wood)] flex items-start gap-1.5" role="alert">
-                  <TriangleAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <TriangleAlert className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                   {ar ? `لم يتّسع المخطط لـ ${hidden} من الضيوف الأخيرين في الترتيب.` : `${hidden} guest(s) at the end of the order do not fit in this room.`}
                 </p>
               )}
@@ -219,7 +221,7 @@ export function SeatingStudioPage() {
               {violations.length > 0 && (
                 <div className="rounded-2xl border border-[var(--fx-gold-deep)]/50 bg-[var(--fx-ivory)] text-[var(--fx-wood)] p-3.5 space-y-2" role="alert" data-testid="studio-warnings">
                   <p className="text-sm font-bold flex items-center gap-2">
-                    <TriangleAlert className="w-4 h-4" aria-hidden="true" />
+                    <TriangleAlert className="w-5 h-5" aria-hidden="true" />
                     {ar ? 'تنبيهات الأسبقية' : 'Precedence warnings'}
                   </p>
                   <ul className="space-y-1.5">
@@ -273,7 +275,7 @@ export function SeatingStudioPage() {
                   {ar ? 'استيراد من النص' : 'Import text'}
                 </button>
                 <button type="button" className={btn} onClick={() => fileRef.current?.click()}>
-                  <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
+                  <FileText className="w-5 h-5" aria-hidden="true" />
                   {ar ? 'رفع ملف' : 'Upload file'}
                 </button>
                 <input
@@ -306,18 +308,18 @@ export function SeatingStudioPage() {
                     <input className={field} value={g.name} onChange={(e) => updateGuest(g.id, { name: e.target.value.slice(0, 60) })} placeholder={ar ? `الاسم ${i + 1}` : `Name ${i + 1}`} aria-label={ar ? `اسم الضيف ${i + 1}` : `Guest ${i + 1} name`} />
                     <input className={field} value={g.title} onChange={(e) => updateGuest(g.id, { title: e.target.value.slice(0, 80) })} placeholder={ar ? 'المنصب' : 'Title'} aria-label={ar ? `منصب الضيف ${i + 1}` : `Guest ${i + 1} title`} />
                     <button type="button" onClick={() => setGuests((gs) => gs.filter((x) => x.id !== g.id))} className="w-11 h-11 rounded-xl border border-[var(--line)] flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer" aria-label={ar ? `احذف الضيف ${i + 1}` : `Remove guest ${i + 1}`}>
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-5 h-5" />
                     </button>
                   </li>
                 ))}
               </ul>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className={btn} onClick={addGuest} disabled={guests.length >= MAX_GUESTS}>
-                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <Plus className="w-5 h-5" aria-hidden="true" />
                   {ar ? 'أضف ضيفاً' : 'Add guest'}
                 </button>
                 <button type="button" className={btn} onClick={() => { setGuests([]); setOrder([]); setAuto(true); }} disabled={guests.length === 0}>
-                  <X className="w-4 h-4" aria-hidden="true" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                   {ar ? 'مسح الكل' : 'Clear all'}
                 </button>
               </div>
@@ -337,10 +339,10 @@ export function SeatingStudioPage() {
           <div hidden={tools !== 'order'} className="space-y-4">
             <div className="flex flex-wrap gap-2">
             <button type="button" className={btn} onClick={() => planRef.current && void downloadPng(planRef.current, 'wijaha-seating-plan')} data-testid="studio-png" aria-label={ar ? 'حمّل المخطط PNG' : 'Download plan PNG'}>
-            <ImageDown className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />PNG
+            <Download className="w-5 h-5" aria-hidden="true" />PNG
             </button>
             <button type="button" className={btn} onClick={downloadCsv} data-testid="studio-csv" aria-label={ar ? 'الترتيب CSV' : 'Order CSV'}>
-            <FileSpreadsheet className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />CSV
+            <FileText className="w-5 h-5" aria-hidden="true" />CSV
             </button>
             </div>
               <ol className="space-y-2" aria-label={ar ? 'ترتيب الجلوس' : 'Seating order'}>
@@ -356,10 +358,10 @@ export function SeatingStudioPage() {
                     {p.id !== 'host' && (
                       <span className="flex gap-1 shrink-0">
                         <button type="button" onClick={() => move(p.id, -1)} disabled={i <= 1} className="w-10 h-10 rounded-lg border border-[var(--line)] flex items-center justify-center disabled:opacity-30 cursor-pointer" aria-label={ar ? `قدّم ${p.name}` : `Move ${p.name} earlier`}>
-                          <ArrowUp className="w-4 h-4" />
+                          <ArrowUp className="w-5 h-5" />
                         </button>
                         <button type="button" onClick={() => move(p.id, 1)} disabled={i >= people.length - 1} className="w-10 h-10 rounded-lg border border-[var(--line)] flex items-center justify-center disabled:opacity-30 cursor-pointer" aria-label={ar ? `أخّر ${p.name}` : `Move ${p.name} later`}>
-                          <ArrowDown className="w-4 h-4" />
+                          <ArrowDown className="w-5 h-5" />
                         </button>
                       </span>
                     )}
@@ -398,7 +400,7 @@ export function SeatingStudioPage() {
             <div className="flex flex-wrap gap-2">
               {Array.from({ length: pages }, (_, i) => (
                 <button key={i} type="button" className={btn} onClick={() => pageRefs.current[i] && void downloadPng(pageRefs.current[i]!, `wijaha-name-cards-${i + 1}`, 2)} data-testid="cards-png">
-                  <Printer className="w-4 h-4" aria-hidden="true" />
+                  <Printer className="w-5 h-5" aria-hidden="true" />
                   {ar ? `صفحة ${i + 1} PNG` : `Page ${i + 1} PNG`}
                 </button>
               ))}

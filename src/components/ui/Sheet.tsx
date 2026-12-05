@@ -52,7 +52,7 @@ export function Sheet({
           <span className="wj-sheet-grip" aria-hidden="true" />
           <h2 id={titleId} className="text-lg text-[var(--ink)]">{title}</h2>
           <button type="button" onClick={onClose} aria-label={t.auth.close} className="wj-icon-btn">
-            <X className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" />
+            <X className="w-6 h-6" aria-hidden="true" />
           </button>
         </div>
         <div className="wj-sheet-body">{children}</div>

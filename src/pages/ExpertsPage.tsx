@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, CheckCircle2, Clock, Sparkles, UserCheck } from 'lucide-react';
+import {
+  BadgeCheck, Check, Clock, Share2, Sparkles,
+} from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import {
   Button,
@@ -118,7 +120,7 @@ export function ExpertsListPage() {
                       <span className="wj-tag wj-tag-clamp">{locale === 'ar' ? ex.titleAr : ex.titleEn}</span>
                     </span>
                   </span>
-                  <ArrowUpRight className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" strokeWidth={1.5} aria-hidden="true" />
+                  <Share2 className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -130,7 +132,7 @@ export function ExpertsListPage() {
               return (
                 <li key={srv.id}>
                   <Link to={`/request/${srv.id}`} className="wj-item" data-testid={`service-${srv.id}`}>
-                    <span className="wj-item-icon"><Sparkles className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" /></span>
+                    <span className="wj-item-icon"><Sparkles className="w-6 h-6" aria-hidden="true" /></span>
                     <span className="wj-item-body">
                       <span className="wj-item-title">{locale === 'ar' ? srv.titleAr : srv.titleEn}</span>
                       <span className="wj-item-badges">
@@ -139,10 +141,10 @@ export function ExpertsListPage() {
                             {srv.pricingType === 'fixed' && srv.priceAmountKwd ? L(`${srv.priceAmountKwd} د.ك`, `${srv.priceAmountKwd} KWD`) : t.pricing.quote}
                           </span>
                         )}
-                        {time && <span className="wj-tag wj-tag-clamp"><Clock className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />{time}</span>}
+                        {time && <span className="wj-tag wj-tag-clamp"><Clock className="w-5 h-5" aria-hidden="true" />{time}</span>}
                       </span>
                     </span>
-                    <ArrowUpRight className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" strokeWidth={1.5} aria-hidden="true" />
+                    <Share2 className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" aria-hidden="true" />
                   </Link>
                 </li>
               );
@@ -358,7 +360,7 @@ export function ServiceRequestPage() {
       <div className="max-w-2xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         <header className="space-y-1.5">
           <p className="text-xs font-bold text-[var(--gold-ink)] flex items-center gap-1.5">
-            <UserCheck className="w-4 h-4" />
+            <BadgeCheck className="w-5 h-5" />
             <span>{t.experts.requestFormTitle}</span>
           </p>
           <h1 className="text-2xl font-bold text-[var(--ink)]">
@@ -372,7 +374,7 @@ export function ServiceRequestPage() {
 
         {ticketId ? (
           <div className="rounded-2xl border border-[var(--gold)] bg-[var(--surface)] p-8 text-center space-y-4">
-            <CheckCircle2 className="w-10 h-10 text-[var(--success)] mx-auto" />
+            <Check className="w-10 h-10 text-[var(--success)] mx-auto" />
             <h2 className="text-lg font-bold text-[var(--ink)]">{t.experts.requestSuccess}</h2>
             <p className="text-xl font-mono font-bold text-[var(--gold-ink)] tabular-nums" dir="ltr">
               {ticketId}
@@ -389,7 +391,7 @@ export function ServiceRequestPage() {
             {submitError && <ErrorBanner message={submitError} />}
             {service?.pricingType === 'fixed' && commerceVisible() && (
               <div className="rounded-lg bg-[var(--surface-2)] p-3.5 text-xs text-[var(--ink-2)] flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[var(--gold-ink)] shrink-0" />
+                <Sparkles className="w-5 h-5 text-[var(--gold-ink)] shrink-0" />
                 <span>
                   {t.experts.fixedPayNotice} ({service.priceAmountKwd} KWD)
                 </span>

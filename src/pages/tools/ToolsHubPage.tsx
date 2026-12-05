@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
-  Armchair, Award, Building2, Camera, ClipboardCheck, ClipboardList, Gem, Mic, PersonStanding, Radar, Radio, Shapes, ShieldCheck,
+  Armchair, Award, Building2, Camera, Check, ClipboardList, Gem, Mic, PersonStanding, Radar, Radio, Shapes, ShieldCheck,
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { useI18n } from '../../lib/i18n';
@@ -19,7 +19,7 @@ const TOOLS = [
   { to: '/org-protocol', icon: Building2, ar: 'بروتوكول المؤسسة', en: 'Org protocol' },
   { to: '/occasions', icon: Radar, ar: 'رادار المناسبات', en: 'Occasions' },
   { to: '/learn', icon: Award, ar: 'التعلّم', en: 'Learning' },
-  { to: '/check', icon: ClipboardCheck, ar: 'فحص الخطة', en: 'Plan check' },
+  { to: '/check', icon: Check, ar: 'فحص الخطة', en: 'Plan check' },
   { to: '/review', icon: ShieldCheck, ar: 'حالة المراجعة', en: 'Review status' },
 ];
 
@@ -34,7 +34,7 @@ export function ToolsHubPage() {
           {TOOLS.map(({ to, icon: Icon, ar: a, en }) => (
             <li key={to}>
               <Link to={to} className="wj-toolcard" data-testid={`tool-${to.slice(1)}`}>
-                <span className="wj-toolcard-icon" aria-hidden="true"><Icon className="w-6 h-6" strokeWidth={1.5} /></span>
+                <span className="wj-toolcard-icon" aria-hidden="true"><Icon className="w-6 h-6" /></span>
                 <span className="wj-toolcard-name">{ar ? a : en}</span>
               </Link>
             </li>

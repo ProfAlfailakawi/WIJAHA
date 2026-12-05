@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CalendarPlus, Copy, Download, Mail, MoonStar, TriangleAlert } from 'lucide-react';
+import {
+  CalendarDays, Copy, Download, Mail, Moon, TriangleAlert,
+} from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { Dialog } from '../components/ui/Primitives';
 import { downloadBlob } from '../components/visuals/export.ts';
@@ -119,7 +121,7 @@ export function OccasionsPage() {
                 <button type="button" className="wj-chip wj-chip-btn wj-chip-toggle" aria-pressed={partners.length === COVERED.length} onClick={() => setPartners(COVERED)}>{ar ? 'الكل' : 'All'}</button>
                 <label className="wj-chip wj-chip-btn">
                   <input type="checkbox" checked={religious} onChange={(e) => setReligious(e.target.checked)} className="accent-[var(--gold)] w-5 h-5" aria-label={ar ? 'المناسبات الدينية' : 'Religious occasions'} />
-                  <MoonStar className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />
+                  <Moon className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
                   {ar ? 'دينية' : 'Religious'}
                 </label>
               </div>
@@ -162,14 +164,14 @@ export function OccasionsPage() {
           </div>
 
           <aside className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6 space-y-4" aria-label={ar ? 'التقويم' : 'Calendar'}>
-            <p className="text-sm text-[var(--ink-2)] inline-flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />{ar ? `${items.length} مناسبة في 12 شهراً` : `${items.length} occasions in 12 months`}</p>
+            <p className="text-sm text-[var(--ink-2)] inline-flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />{ar ? `${items.length} مناسبة في 12 شهراً` : `${items.length} occasions in 12 months`}</p>
             <ul className="flex flex-wrap gap-3 text-sm text-[var(--ink-2)]" aria-label={ar ? 'الألوان' : 'Legend'}>
               {Object.entries(KIND_STYLE).map(([key, k]) => (
                 <li key={key} className="inline-flex items-center gap-2"><span className="w-3 h-3 rounded-full" style={{ background: k.color }} aria-hidden="true" />{tr(locale, k.ar, k.en)}</li>
               ))}
             </ul>
             <button type="button" className={btn} onClick={() => downloadIcs(items, 'wijaha-occasions.ics')} disabled={items.length === 0} data-testid="ics-all">
-              <Download className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+              <Download className="w-5 h-5" aria-hidden="true" />
               {ar ? 'حمّل التقويم' : 'Download calendar'}
             </button>
           </aside>
@@ -190,7 +192,7 @@ export function OccasionsPage() {
               <p className="text-3xl font-bold tabular-nums text-[var(--ink)]">{whenLabel(sel.daysUntil, ar)}</p>
               <p className="text-sm text-[var(--ink-2)]">{fmt.format(sel.date)}{sel.approx && ` · ${ar ? `تقريبي (${sel.hijriLabel} هـ)` : `approx. (${sel.hijriLabel} AH)`}`}</p>
               {fallsOnWeekend(sel.country, sel.date) && (
-                <p className="text-sm text-[var(--fx-wood)] flex items-start gap-2"><TriangleAlert className="w-5 h-5 shrink-0" strokeWidth={1.5} aria-hidden="true" />{ar ? 'يوافق عطلتهم الأسبوعية؛ قد تُنقل العطلة.' : 'Falls on their weekend; the holiday may be moved.'}</p>
+                <p className="text-sm text-[var(--fx-wood)] flex items-start gap-2"><TriangleAlert className="w-5 h-5 shrink-0" aria-hidden="true" />{ar ? 'يوافق عطلتهم الأسبوعية؛ قد تُنقل العطلة.' : 'Falls on their weekend; the holiday may be moved.'}</p>
               )}
               <p className="text-[var(--ink)] leading-relaxed">{adviceFor(sel, ar)}</p>
               {note && <p className="text-sm text-[var(--ink-3)] leading-relaxed">{note}</p>}
@@ -209,12 +211,12 @@ export function OccasionsPage() {
               <div className="flex flex-wrap gap-2">
                 {draft && (
                   <button type="button" className={btn} onClick={() => { const u = sel; setSelected(null); openDraft(u); }} data-testid="draft-btn">
-                    <Mail className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                    <Mail className="w-5 h-5" aria-hidden="true" />
                     {ar ? 'تهنئة' : 'Greeting'}
                   </button>
                 )}
                 <button type="button" className={btn} onClick={() => downloadIcs([sel], `wijaha-${sel.def.id}.ics`)}>
-                  <CalendarPlus className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                  <CalendarDays className="w-5 h-5" aria-hidden="true" />
                   {ar ? 'للتقويم' : 'Calendar'}
                 </button>
               </div>
@@ -240,7 +242,7 @@ export function OccasionsPage() {
               }
             }}
           >
-            <Copy className="w-4 h-4" aria-hidden="true" />
+            <Copy className="w-5 h-5" aria-hidden="true" />
             {copied ? (ar ? 'تم النسخ' : 'Copied') : ar ? 'انسخ النص' : 'Copy text'}
           </button>
         </div>

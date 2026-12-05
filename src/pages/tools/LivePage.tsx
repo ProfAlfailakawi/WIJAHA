@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link2, ListOrdered, Maximize2, TriangleAlert } from 'lucide-react';
+import {
+  ListOrdered, Maximize2, Share2, TriangleAlert,
+} from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
 import { Dialog } from '../../components/ui/Primitives';
 import { Sheet } from '../../components/ui/Sheet';
+import { DateTimeField } from '../../components/ui/Pickers';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
 import { OpsRoom } from '../../components/visuals/OpsRoom';
@@ -123,7 +126,7 @@ export function LivePage() {
                 ))}
                 <button type="button" className={btn} onClick={() => delay(-5)} aria-label={ar ? 'تقديم 5 دقائق' : 'Advance 5 min'}><span dir="ltr">−5</span></button>
                 <button type="button" className={`${btn} ms-auto !border-[var(--danger)] !text-[var(--danger)]`} onClick={() => setSheet('em')} data-testid="live-em-open">
-                  <TriangleAlert className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                  <TriangleAlert className="w-5 h-5" aria-hidden="true" />
                   {ar ? 'طوارئ' : 'Emergency'}
                 </button>
               </div>
@@ -141,21 +144,18 @@ export function LivePage() {
                 ))}
               </select>
             </label>
-            <label className="block text-sm font-bold text-[var(--ink)]">
-              {ar ? 'وقت البدء' : 'Start time'}
-              <input type="datetime-local" className={`${input} mt-2`} value={startStr} onChange={(e) => setStartStr(e.target.value)} data-testid="live-start" />
-            </label>
+            <DateTimeField value={startStr} onChange={setStartStr} label={ar ? 'وقت البدء' : 'Start time'} ar={ar} testId="live-start" />
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btn} onClick={() => setSheet('run')} data-testid="live-run-open">
-                <ListOrdered className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                <ListOrdered className="w-5 h-5" aria-hidden="true" />
                 {ar ? 'الجدول' : 'Run sheet'}
               </button>
               <button type="button" className={btn} onClick={shareLink} data-testid="live-share" aria-label={ar ? 'انسخ رابط الجدول للفريق' : 'Copy schedule link for the team'}>
-                <Link2 className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                <Share2 className="w-5 h-5" aria-hidden="true" />
                 {linkCopied ? (ar ? 'نُسخ' : 'Copied') : ar ? 'رابط' : 'Link'}
               </button>
               <button type="button" className={btn} onClick={fullscreen} data-testid="live-fullscreen" aria-label={ar ? 'ملء الشاشة وإبقاؤها مضاءة' : 'Fullscreen and keep screen on'}>
-                <Maximize2 className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                <Maximize2 className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
           </aside>

@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Download, ImageDown, Minus, Play, Plus, Share2 } from 'lucide-react';
+import {
+  Download, Minus, Play, Plus, Share2,
+} from 'lucide-react';
 import { Sheet } from '../components/ui/Sheet';
 import { AppShell } from '../components/layout/AppShell';
 import { downloadPng, downloadSvg, shareOrDownloadPng } from '../components/visuals/export.ts';
@@ -84,16 +86,16 @@ function ExportBar({ getSvg, name, locale, share = false, scale = 2 }: { getSvg:
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tr(locale, 'تصدير', 'Export')}>
       <button type="button" className={btn} disabled={busy} onClick={() => run((s) => downloadPng(s, name, scale))} data-testid="export-png">
-        <ImageDown className="w-4 h-4" aria-hidden="true" />
+        <Download className="w-5 h-5" aria-hidden="true" />
         {tr(locale, 'حمّل PNG', 'Download PNG')}
       </button>
       <button type="button" className={btn} disabled={busy} onClick={() => run((s) => downloadSvg(s, name))} data-testid="export-svg">
-        <Download className="w-4 h-4" aria-hidden="true" />
+        <Download className="w-5 h-5" aria-hidden="true" />
         SVG
       </button>
       {share && canShare && (
         <button type="button" className={btn} disabled={busy} onClick={() => run((s) => shareOrDownloadPng(s, name, name, scale))}>
-          <Share2 className="w-4 h-4" aria-hidden="true" />
+          <Share2 className="w-5 h-5" aria-hidden="true" />
           {tr(locale, 'مشاركة', 'Share')}
         </button>
       )}
@@ -159,10 +161,8 @@ const THUMBS: Record<string, React.ReactNode> = {
   ),
 };
 
-const chip = (active: boolean) =>
-  `min-h-[40px] rounded-full border px-4 text-sm font-bold cursor-pointer transition-colors ${
-    active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)] hover:text-[var(--ink)]'
-  }`;
+/** The one chip style (phase 6-b); its state is read from aria-selected / aria-checked. */
+const chip = (_active: boolean) => 'wj-chip wj-chip-toggle';
 
 export function VisualsPage() {
   const { locale } = useI18n();
@@ -266,17 +266,17 @@ export function VisualsPage() {
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <div className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--bg)] p-1" role="group" aria-label={ar ? 'عدد الضيوف' : 'Guest count'}>
               <button type="button" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-[var(--surface-2)] cursor-pointer disabled:opacity-40" disabled={count <= MIN_SEATS} onClick={() => setCount((c) => Math.max(MIN_SEATS, c - 1))} aria-label={ar ? 'أنقص' : 'Fewer'}>
-                <Minus className="w-4 h-4" />
+                <Minus className="w-5 h-5" />
               </button>
               <span className="min-w-[88px] text-center text-sm font-bold tabular-nums text-[var(--ink)]" aria-live="polite">
                 {count} {ar ? 'ضيفاً' : 'guests'}
               </span>
               <button type="button" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-[var(--surface-2)] cursor-pointer disabled:opacity-40" disabled={count >= max} onClick={() => setCount((c) => Math.min(max, c + 1))} aria-label={ar ? 'أزِد' : 'More'}>
-                <Plus className="w-4 h-4" />
+                <Plus className="w-5 h-5" />
               </button>
             </div>
             <button type="button" onClick={() => setPlayKey((n) => n + 1)} className="min-h-[44px] inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[var(--bg)] cursor-pointer" data-testid="seat-play">
-              <Play className="w-4 h-4" aria-hidden="true" />
+              <Play className="w-5 h-5" aria-hidden="true" />
               {ar ? 'شغّل الجلوس' : 'Play seating'}
             </button>
           </div>

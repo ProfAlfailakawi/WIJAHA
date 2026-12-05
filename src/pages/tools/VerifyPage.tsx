@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { BadgeCheck, ShieldX } from 'lucide-react';
+import {
+  BadgeCheck, X,
+} from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { useI18n } from '../../lib/i18n';
 import { btnPrimary, card, input, Page, ToolHero } from './ui';
@@ -50,7 +52,7 @@ export function VerifyPage() {
             </div>
           )}
           {state && typeof state === 'object' && !state.valid && (
-            <p className="flex items-center gap-2 text-xl font-bold text-[var(--danger)]" data-testid="verify-invalid"><ShieldX className="w-6 h-6" aria-hidden="true" />{ar ? 'رمز غير صالح' : 'Invalid code'}</p>
+            <p className="flex items-center gap-2 text-xl font-bold text-[var(--danger)]" data-testid="verify-invalid"><X className="w-6 h-6" aria-hidden="true" />{ar ? 'رمز غير صالح' : 'Invalid code'}</p>
           )}
           <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) nav(`/verify/${encodeURIComponent(typed.trim())}`); }} className="flex flex-wrap gap-2">
             <label className="flex-1 min-w-[220px] text-sm font-bold text-[var(--ink)]">

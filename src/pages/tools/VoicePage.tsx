@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Send, Volume2 } from 'lucide-react';
+import {
+  Mail, Mic, MicOff, Volume2,
+} from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
@@ -141,7 +143,7 @@ export function VoicePage() {
               <h2 className="text-lg font-bold text-[var(--ink)]">{tr(locale, persona.nameAr, persona.nameEn)}</h2>
               <div className="flex gap-2">
                 <button type="button" className={btn} onClick={() => setMute((m) => !m)} aria-pressed={mute}>
-                  <Volume2 className="w-4 h-4" aria-hidden="true" />
+                  <Volume2 className="w-5 h-5" aria-hidden="true" />
                   {mute ? (ar ? 'الصوت مكتوم' : 'Muted') : ar ? 'كتم الصوت' : 'Mute'}
                 </button>
                 <button type="button" className={btn} onClick={() => setPersona(null)}>{ar ? 'تغيير الضيف' : 'Change guest'}</button>
@@ -163,7 +165,7 @@ export function VoicePage() {
               <div className="space-y-3">
                 <p className="rounded-2xl bg-[var(--surface-2)] p-3 text-[var(--ink)]" data-testid="voice-guest-line"><strong>{ar ? 'الضيف: ' : 'Guest: '}</strong>{guestLine}</p>
                 <button type="button" className={btn} onClick={() => speak(guestLine)}>
-                  <Volume2 className="w-4 h-4" aria-hidden="true" />
+                  <Volume2 className="w-5 h-5" aria-hidden="true" />
                   {ar ? 'أعد الاستماع' : 'Hear again'}
                 </button>
                 <label className="block text-sm font-bold text-[var(--ink)]">
@@ -173,12 +175,12 @@ export function VoicePage() {
                 <div className="flex flex-wrap gap-2">
                   {canListen && (
                     <button type="button" className={btn} onClick={listen} aria-pressed={listening}>
-                      {listening ? <MicOff className="w-4 h-4" aria-hidden="true" /> : <Mic className="w-4 h-4" aria-hidden="true" />}
+                      {listening ? <MicOff className="w-5 h-5" aria-hidden="true" /> : <Mic className="w-5 h-5" aria-hidden="true" />}
                       {listening ? (ar ? 'إيقاف التسجيل' : 'Stop') : ar ? 'تحدّث' : 'Speak'}
                     </button>
                   )}
                   <button type="button" className={btnPrimary} onClick={submit} disabled={!answer.trim()} data-testid="voice-send">
-                    <Send className="w-4 h-4" aria-hidden="true" />
+                    <Mail className="w-5 h-5" aria-hidden="true" />
                     {ar ? 'أرسل الرد' : 'Send reply'}
                   </button>
                 </div>
