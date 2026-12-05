@@ -120,7 +120,7 @@ export function OccasionsPage() {
                 <button type="button" className="wj-chip wj-chip-btn wj-chip-toggle" aria-pressed={JSON.stringify(partners) === JSON.stringify(GULF)} onClick={() => setPartners(GULF)}>{ar ? 'الخليج' : 'Gulf'}</button>
                 <button type="button" className="wj-chip wj-chip-btn wj-chip-toggle" aria-pressed={partners.length === COVERED.length} onClick={() => setPartners(COVERED)}>{ar ? 'الكل' : 'All'}</button>
                 <label className="wj-chip wj-chip-btn">
-                  <input type="checkbox" checked={religious} onChange={(e) => setReligious(e.target.checked)} className="accent-[var(--gold)] w-5 h-5" aria-label={ar ? 'المناسبات الدينية' : 'Religious occasions'} />
+                  <input type="checkbox" checked={religious} onChange={(e) => setReligious(e.target.checked)} className="accent-[var(--gold)] w-6 h-6" aria-label={ar ? 'المناسبات الدينية' : 'Religious occasions'} />
                   <Moon className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
                   {ar ? 'دينية' : 'Religious'}
                 </label>
