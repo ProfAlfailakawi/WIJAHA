@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import './design/signature.css'; // «توقيع وجاهة»: keep last
 import { installDuoMarkers } from './lib/duo-markers';
 import { installDockMotion } from './lib/dockMotion';
 

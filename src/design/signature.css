@@ -1,0 +1,7 @@
+/* «توقيع وجاهة» — last layer (presentation only). */
+/* One surface: the faint ornament lattice behind the home search goes. */
+.wj-home-pattern{display:none!important}
+/* Inside the Apple app the five destinations are a native tab bar / sidebar. */
+html[data-native-shell] .wj-tabbar,
+html[data-native-shell] .wj-duo-bar{display:none!important}
+html[data-native-shell] body:not(#x) .wj-shell{padding-bottom:env(safe-area-inset-bottom,0px)!important}
