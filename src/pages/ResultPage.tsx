@@ -1,26 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Bookmark,
-  BookOpenCheck,
-  Download,
-  FileText,
-  Flag,
-  GraduationCap,
-  Images,
-  Lightbulb,
-  Printer,
-  Route,
-  Share2,
-  SlidersHorizontal,
-  Sparkles,
-  ThumbsDown,
-  ThumbsUp,
-  UserCheck,
-  Utensils,
+  ArrowLeft, ArrowRight, Award, BadgeCheck, BookOpen, Camera, Check, Download, FileText, Flag, FolderOpen, Info, MapPin, Printer, Share2, SlidersHorizontal, Sparkles, TriangleAlert, Utensils, X,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { ExpertBridgeCard, ResultBlockRenderer } from '../components/result-blocks/ResultBlocks';
@@ -441,12 +422,12 @@ export function ResultPage() {
 
   const actionItems: Array<{ id: Action['id'] | 'print' | 'download'; icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; label: string; busy?: boolean }> = result
     ? [
-        { id: 'save_project', icon: Bookmark, label: L('حفظ', 'Save'), busy: savingProject },
+        { id: 'save_project', icon: FolderOpen, label: L('حفظ', 'Save'), busy: savingProject },
         { id: 'share', icon: Share2, label: L('مشاركة', 'Share') },
         { id: 'print', icon: Printer, label: L('طباعة', 'Print') },
         { id: 'download', icon: Download, label: L('تنزيل', 'Download'), busy: exportingFormat !== null },
-        { id: 'practice', icon: GraduationCap, label: L('تدرّب', 'Practise') },
-        { id: 'request_expert', icon: UserCheck, label: L('خبير', 'Expert') },
+        { id: 'practice', icon: Award, label: L('تدرّب', 'Practise') },
+        { id: 'request_expert', icon: BadgeCheck, label: L('خبير', 'Expert') },
       ]
     : [];
 
@@ -513,7 +494,7 @@ export function ResultPage() {
           <section role="status" aria-live="polite" className="space-y-4">
             {queryParam && <h1 className="wj-result-title text-2xl sm:text-3xl text-[var(--ink)] line-clamp-2">{queryParam}</h1>}
             <p className="flex items-center gap-2 text-sm text-[var(--gold-ink)]">
-              <Sparkles className="w-5 h-5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+              <Sparkles className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>{t.result.streaming[streamStage]}</span>
             </p>
             {partialSummary.length > 0 ? (
@@ -534,7 +515,7 @@ export function ResultPage() {
               <div className="wj-chiprow" role="list">
                 {result.trust.sensitivity === 'high' && (
                   <button type="button" role="listitem" className="wj-chip wj-chip-btn wj-chip-alert" onClick={() => setOpenSheet('alert')}>
-                    <AlertTriangle className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                    <TriangleAlert className="w-5 h-5" aria-hidden="true" />
                     {L('حساسية عالية', 'High sensitivity')}
                   </button>
                 )}
@@ -552,12 +533,12 @@ export function ResultPage() {
                     className="wj-chip wj-chip-btn"
                   >
                     <span>{chip.label}</span>
-                    {chip.editable && <SlidersHorizontal className="w-4 h-4 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />}
+                    {chip.editable && <SlidersHorizontal className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />}
                   </button>
                 ))}
                 {result.assumptions.map((assump) => (
                   <button key={assump.id} type="button" role="listitem" className="wj-chip wj-chip-btn" onClick={() => setOpenSheet(`assump:${assump.id}`)}>
-                    <Lightbulb className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />
+                    <Info className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
                     <span>{L('افتراض', 'Assumption')}</span>
                   </button>
                 ))}
@@ -619,19 +600,19 @@ export function ResultPage() {
                   label={L('الأهم الآن', 'Key points')} onOpen={() => setOpenSheet('summary')} />
               )}
               {aids?.path && (
-                <Tile art={<Route className="w-10 h-10" strokeWidth={1.5} />} value="5" sr={L('محطات', 'stops')} label={L('مسار الاستقبال', 'Reception path')} onOpen={() => setOpenSheet('path')} />
+                <Tile art={<MapPin className="w-10 h-10" />} value="5" sr={L('محطات', 'stops')} label={L('مسار الاستقبال', 'Reception path')} onOpen={() => setOpenSheet('path')} />
               )}
               {aids?.table && (
-                <Tile art={<Utensils className="w-10 h-10" strokeWidth={1.5} />} value="4" sr={L('أطباق', 'courses')} label={L('المائدة الرسمية', 'Formal table')} onOpen={() => setOpenSheet('table')} />
+                <Tile art={<Utensils className="w-10 h-10" />} value="4" sr={L('أطباق', 'courses')} label={L('المائدة الرسمية', 'Formal table')} onOpen={() => setOpenSheet('table')} />
               )}
-              <Tile art={<Images className="w-10 h-10" strokeWidth={1.5} />} value="5" sr={L('نقاط', 'points')} label={L('بطاقة مشاركة', 'Share card')} onOpen={() => setOpenSheet('card')} />
+              <Tile art={<Camera className="w-10 h-10" />} value="5" sr={L('نقاط', 'points')} label={L('بطاقة مشاركة', 'Share card')} onOpen={() => setOpenSheet('card')} />
             </div>
 
             {/* 3. Sources as three badges, plus the review status. */}
             <div className="flex flex-wrap items-center gap-2 no-print" aria-label={t.result.trust.sourcesBtn}>
               {(['official', 'customary', 'advisory'] as const).filter((lv) => levelCounts[lv] > 0).map((lv) => (
                 <button key={lv} type="button" className={`wj-badge wj-badge-${lv}`} onClick={() => { setSourceLevel(lv); setHighlightedRuleId(null); setSourcesDrawerOpen(true); }}>
-                  <BookOpenCheck className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                  <BookOpen className="w-5 h-5" aria-hidden="true" />
                   {t.result.levels[lv]} <span className="tabular-nums">{levelCounts[lv]}</span>
                 </button>
               ))}
@@ -664,13 +645,13 @@ export function ResultPage() {
             </form>
             <div className="no-print flex items-center justify-center gap-1">
               <button type="button" className="wj-icon-btn" disabled={feedbackSent} aria-label={t.result.trust.helpfulYes} title={t.result.trust.helpfulYes} onClick={() => void submitFeedback('up')}>
-                <ThumbsUp className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                <Check className="w-5 h-5" aria-hidden="true" />
               </button>
               <button type="button" className="wj-icon-btn" disabled={feedbackSent} aria-label={t.result.trust.helpfulNo} title={t.result.trust.helpfulNo} onClick={() => void submitFeedback('down')}>
-                <ThumbsDown className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
               <button type="button" className="wj-icon-btn" aria-label={t.result.trust.reportError} title={t.result.trust.reportError} onClick={() => setReportModalOpen(true)}>
-                <Flag className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                <Flag className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -696,7 +677,7 @@ export function ResultPage() {
                       );
                     }}
                   >
-                    <Icon className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" />
+                    <Icon className="w-6 h-6" aria-hidden="true" />
                     <span>{a.label}</span>
                   </button>
                 );
@@ -757,11 +738,11 @@ export function ResultPage() {
  <Sheet id="wj-sheet-download" open={openSheet === 'download'} onClose={closeSheet} title={L('تنزيل', 'Download')}>
               <div className="flex flex-wrap gap-3">
                 <Button variant="primary" loading={exportingFormat === 'pdf'} onClick={() => executeResultAction({ id: 'export_pdf', label: t.result.actions.exportPdf })}>
-                  <Download className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                  <Download className="w-5 h-5" aria-hidden="true" />
                   <span>{t.result.actions.exportPdf}</span>
                 </Button>
                 <Button variant="secondary" loading={exportingFormat === 'docx'} onClick={() => executeResultAction({ id: 'export_docx', label: t.result.actions.exportDocx })}>
-                  <FileText className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                  <FileText className="w-5 h-5" aria-hidden="true" />
                   <span>{t.result.actions.exportDocx}</span>
                 </Button>
               </div>

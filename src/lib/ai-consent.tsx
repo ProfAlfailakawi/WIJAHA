@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, FileText, ShieldCheck, Target } from 'lucide-react';
+import {
+  Building2, FileText, Flag, ShieldCheck,
+} from 'lucide-react';
 import { Button, Dialog } from '../components/ui/Primitives';
 import { useI18n } from './i18n';
 import {
@@ -125,21 +127,21 @@ export function AiConsentProvider({ children }: { children: React.ReactNode }) {
           {/* Three lines with icons (what, to whom, why); the full wording stays one tap away under «Details». */}
           <ul className="space-y-3">
             <li className="flex items-start gap-3">
-              <span className="wj-consent-ico"><FileText className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" /></span>
+              <span className="wj-consent-ico"><FileText className="w-5 h-5" aria-hidden="true" /></span>
               <span><strong className="block text-[var(--ink)]">{c.whatLabel}</strong>{c.whatShort}</span>
             </li>
             <li className="flex items-start gap-3">
-              <span className="wj-consent-ico"><Building2 className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" /></span>
+              <span className="wj-consent-ico"><Building2 className="w-5 h-5" aria-hidden="true" /></span>
               <span><strong className="block text-[var(--ink)]">{c.whoLabel}</strong><span data-testid="ai-consent-recipient">{recipientName}</span></span>
             </li>
             <li className="flex items-start gap-3">
-              <span className="wj-consent-ico"><Target className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" /></span>
+              <span className="wj-consent-ico"><Flag className="w-5 h-5" aria-hidden="true" /></span>
               <span><strong className="block text-[var(--ink)]">{c.whyLabel}</strong>{c.whyShort}</span>
             </li>
           </ul>
           <details className="wj-consent-details">
             <summary className="min-h-[44px] flex items-center gap-2 cursor-pointer text-[var(--ink)] font-bold">
-              <ShieldCheck className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />
+              <ShieldCheck className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
               {c.details}
             </summary>
             <div className="space-y-3 pt-2">

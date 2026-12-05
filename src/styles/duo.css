@@ -47,23 +47,15 @@ html[data-device="duo"] .wj-header .wj-display { font-size: 25px; }
 html[data-device="duo"] .wj-main h1 { font-size: 25px; line-height: 1.35; }
 html[data-device="duo"] .wj-main h2 { font-size: 19px; line-height: 1.4; }
 
-/* The drawer scrolls as one block and never runs past the screen. */
-html[data-device="duo"] .wj-drawer {
-  max-height: calc(100dvh - 3.25rem - var(--duo-sa-t) - var(--duo-bar-h) - var(--duo-sa-b));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-html[data-device="duo"] .wj-drawer > * { flex-shrink: 0; }
-
-/* The single bottom row replaces the header's menu button. */
-html[data-device="duo"] .wj-menu-btn { display: none; }
-
 /* Dialogs (sign-in and every other) stay clear of the clock and Safari's bar. */
 html[data-device="duo"] .wj-dialog {
   padding: max(12px, var(--duo-sa-t)) max(12px, var(--duo-sa-r)) max(12px, var(--duo-sa-b)) max(12px, var(--duo-sa-l));
 }
 html[data-device="duo"] .wj-dialog > div { max-height: 100%; padding: 1.1rem; }
 html[data-device="duo"] .wj-dialog input { min-width: 0; }
+/* Sheets keep their head and last row clear of the clock and the home indicator. */
+html[data-device="duo"] .wj-sheet-head { padding-top: max(20px, calc(var(--duo-sa-t) + 8px)); }
+html[data-device="duo"] .wj-sheet-body { padding-bottom: calc(24px + var(--duo-sa-b)); }
 
 /* ONE bottom row: the result page's own sticky button would be a second row, and the same
    primary action already sits in the page's action list. */
@@ -98,18 +90,6 @@ html[data-device="duo"] .wj-duo-tab[aria-current="page"],
 html[data-device="duo"] .wj-duo-tab[aria-expanded="true"] {
   color: var(--ink);
   background: var(--surface-2);
-}
-html[data-device="duo"] .wj-duo-new {
-  flex: 0 0 auto;
-  width: 50px;
-  height: 50px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--gold);
-  color: var(--fx-ivory);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 50%, var(--fx-ivory)), var(--shadow-card);
 }
 
 /* ==========================================================================
@@ -157,7 +137,6 @@ html[data-device="duo"] .wj-duo-new {
     right: auto;
     left: calc((var(--duo-sa-l) - 58px) / 2);
   }
-  html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) .wj-duo-new { order: -1; }
   html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) .wj-duo-bar {
     flex: none;
     flex-direction: column;
@@ -227,8 +206,8 @@ html[data-device="duo"] .wj-duo-new {
     position: fixed;
     z-index: 45;
     bottom: calc(14px + var(--duo-sa-b));
-    left: calc(50% - 191px);
-    width: 320px;
+    left: calc(50% - 170px);
+    width: 340px;
     height: var(--duo-bar-h);
     padding: 0 6px;
     border-radius: 999px;
@@ -237,12 +216,6 @@ html[data-device="duo"] .wj-duo-new {
     box-shadow: var(--shadow-card);
     -webkit-backdrop-filter: blur(18px) saturate(1.5);
     backdrop-filter: blur(18px) saturate(1.5);
-  }
-  html[data-device="duo"][data-shell="app"][data-widget-side="none"] .wj-duo-new {
-    position: fixed;
-    z-index: 45;
-    bottom: calc(19px + var(--duo-sa-b));
-    left: calc(50% + 141px);
   }
   html[data-device="duo"][data-shell="app"][data-widget-side="none"] .wj-shell {
     padding-bottom: calc(var(--duo-bar-h) + 28px + var(--duo-sa-b));
@@ -287,12 +260,6 @@ html[data-device="duo"] .wj-duo-new {
   }
   html[data-device="duo"] .wj-header > div:first-child { padding-inline: 1rem; gap: 0.5rem; }
   html[data-device="duo"] .wj-header nav { display: none; }
-  /* The index opens from the menu in the start pane (the drawer is phone-only by default). */
-  html[data-device="duo"] .wj-drawer {
-    display: block;
-    max-height: calc(100dvh - 3.25rem - var(--duo-sa-t));
-    box-shadow: none;
-  }
   html[data-device="duo"] .wj-duo-dock { display: contents; }
   html[data-device="duo"] .wj-duo-title {
     display: block;
@@ -370,7 +337,7 @@ html[data-device="duo"] .wj-duo-new {
     position: fixed;
     z-index: 45;
     bottom: calc(14px + var(--duo-sa-b));
-    width: 320px;
+    width: 340px;
     height: var(--duo-bar-h);
     padding: 0 6px;
     border-radius: 999px;
@@ -380,15 +347,8 @@ html[data-device="duo"] .wj-duo-new {
     -webkit-backdrop-filter: blur(18px) saturate(1.5);
     backdrop-filter: blur(18px) saturate(1.5);
   }
-  html[data-device="duo"] .wj-duo-new {
-    position: fixed;
-    z-index: 45;
-    bottom: calc(19px + var(--duo-sa-b));
-  }
-  html[dir="rtl"][data-device="duo"] .wj-duo-bar { right: auto; left: calc(var(--duo-pane) / 2 - 191px); }
-  html[dir="rtl"][data-device="duo"] .wj-duo-new { right: auto; left: calc(var(--duo-pane) / 2 + 141px); }
-  html[dir="ltr"][data-device="duo"] .wj-duo-bar { left: auto; right: calc(var(--duo-pane) / 2 - 191px); }
-  html[dir="ltr"][data-device="duo"] .wj-duo-new { left: auto; right: calc(var(--duo-pane) / 2 + 141px); }
+  html[dir="rtl"][data-device="duo"] .wj-duo-bar { right: auto; left: calc(var(--duo-pane) / 2 - 170px); }
+  html[dir="ltr"][data-device="duo"] .wj-duo-bar { left: auto; right: calc(var(--duo-pane) / 2 - 170px); }
 
   html[data-device="duo"] .wj-offline { position: fixed; left: 0; right: 0; top: var(--duo-sa-t); z-index: 60; }
   html[data-device="duo"] .wj-result-cta { display: none; }
@@ -400,8 +360,10 @@ html[data-device="duo"] .wj-duo-new {
   html[dir="rtl"][data-device="duo"] .wj-toast { right: auto; left: calc(16px + var(--duo-sa-l)); }
   html[dir="ltr"][data-device="duo"] .wj-toast { left: auto; right: calc(16px + var(--duo-sa-r)); }
 
-  /* Dialogs open inside the end pane, never across the hinge. */
+  /* Dialogs and sheets open inside the end pane, never across the hinge. */
   html[data-device="duo"] .wj-dialog { justify-content: flex-end; }
+  html[data-device="duo"] .wj-sheet-layer { justify-content: flex-end; align-items: stretch; }
+  html[data-device="duo"] .wj-sheet, html[data-device="duo"] .wj-sheet.wj-sheet-full { width: var(--duo-pane); height: 100%; max-height: none; border-radius: 0; }
   html[data-device="duo"] .wj-dialog > div { width: calc(var(--duo-pane) - 24px); max-width: none; }
 }
 
@@ -444,16 +406,8 @@ html[data-device="duo"][data-shell="app"] .wj-header {
   html[data-device="duo"] .wj-main section.grid[class*="sm:grid-cols-3"] { grid-template-columns: minmax(0, 1fr); }
   html[data-device="duo"] .wj-main [class*="sm:flex-row"] { flex-direction: column; }
   html[data-device="duo"] .wj-main input { min-width: 0; }
-
-  /* App with the clock column: the navigation is a capsule in that column under the clock (as on
-     the outer screen), not a toolbar floating over the bottom of one page. The page pane keeps its
-     full height and fades only at its foot. */
-  html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-new {
-    top: 124px;
-    bottom: auto;
-  }
   html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-bar {
-    top: calc(124px + 50px + 12px);
+    top: 124px;
     bottom: auto;
     width: 58px;
     height: auto;
@@ -461,10 +415,8 @@ html[data-device="duo"][data-shell="app"] .wj-header {
     padding: 5px;
   }
   /* centred in the clock column, whichever side it is on (physical sides, like the rules above) */
-  html[data-device="duo"][data-shell="app"][data-widget-side="right"] :is(.wj-duo-bar, .wj-duo-new) { left: auto; right: calc((var(--duo-sa-r) - 58px) / 2); }
-  html[data-device="duo"][data-shell="app"][data-widget-side="right"] .wj-duo-new { right: calc((var(--duo-sa-r) - 50px) / 2); }
-  html[data-device="duo"][data-shell="app"][data-widget-side="left"] :is(.wj-duo-bar, .wj-duo-new) { right: auto; left: calc((var(--duo-sa-l) - 58px) / 2); }
-  html[data-device="duo"][data-shell="app"][data-widget-side="left"] .wj-duo-new { left: calc((var(--duo-sa-l) - 50px) / 2); }
+  html[data-device="duo"][data-shell="app"][data-widget-side="right"] .wj-duo-bar { left: auto; right: calc((var(--duo-sa-r) - 58px) / 2); }
+  html[data-device="duo"][data-shell="app"][data-widget-side="left"] .wj-duo-bar { right: auto; left: calc((var(--duo-sa-l) - 58px) / 2); }
   html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-tab {
     flex: none;
     width: 46px;
@@ -512,3 +464,6 @@ html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-w
   color: var(--fx-ivory);
   background: color-mix(in srgb, var(--fx-ivory) 16%, transparent);
 }
+
+/* Phase 3: the dock carries the five destinations on the iPhone Duo; the header does not repeat them. */
+html[data-device="duo"] .wj-desk-nav { display: none; }

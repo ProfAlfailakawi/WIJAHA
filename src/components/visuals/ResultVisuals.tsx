@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { ImageDown, Share2 } from 'lucide-react';
+import {
+  Download, Share2,
+} from 'lucide-react';
 import type { WijahaResult } from '../../shared/types';
 import { downloadPng, shareOrDownloadPng } from './export.ts';
 import { PlaceSetting } from './PlaceSetting';
@@ -83,12 +85,12 @@ export function ShareCardPanel({ result, locale }: { result: WijahaResult; local
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         <button type="button" className={btn} disabled={busy} onClick={() => run((s) => downloadPng(s, 'wijaha-card', 1))} data-testid="card-png">
-          <ImageDown className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+          <Download className="w-5 h-5" aria-hidden="true" />
           {tr(locale, 'حمّل PNG', 'Download PNG')}
         </button>
         {canShare && (
           <button type="button" className={btn} disabled={busy} onClick={() => run((s) => shareOrDownloadPng(s, 'wijaha-card', result.title, 1))}>
-            <Share2 className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+            <Share2 className="w-5 h-5" aria-hidden="true" />
             {tr(locale, 'مشاركة', 'Share')}
           </button>
         )}
