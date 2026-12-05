@@ -227,8 +227,8 @@ html[data-device="duo"] .wj-duo-new {
     position: fixed;
     z-index: 45;
     bottom: calc(14px + var(--duo-sa-b));
-    left: calc(50% - 191px);
-    width: 320px;
+    left: calc(50% - 170px);
+    width: 340px;
     height: var(--duo-bar-h);
     padding: 0 6px;
     border-radius: 999px;
@@ -370,7 +370,7 @@ html[data-device="duo"] .wj-duo-new {
     position: fixed;
     z-index: 45;
     bottom: calc(14px + var(--duo-sa-b));
-    width: 320px;
+    width: 340px;
     height: var(--duo-bar-h);
     padding: 0 6px;
     border-radius: 999px;
@@ -385,9 +385,9 @@ html[data-device="duo"] .wj-duo-new {
     z-index: 45;
     bottom: calc(19px + var(--duo-sa-b));
   }
-  html[dir="rtl"][data-device="duo"] .wj-duo-bar { right: auto; left: calc(var(--duo-pane) / 2 - 191px); }
+  html[dir="rtl"][data-device="duo"] .wj-duo-bar { right: auto; left: calc(var(--duo-pane) / 2 - 170px); }
   html[dir="rtl"][data-device="duo"] .wj-duo-new { right: auto; left: calc(var(--duo-pane) / 2 + 141px); }
-  html[dir="ltr"][data-device="duo"] .wj-duo-bar { left: auto; right: calc(var(--duo-pane) / 2 - 191px); }
+  html[dir="ltr"][data-device="duo"] .wj-duo-bar { left: auto; right: calc(var(--duo-pane) / 2 - 170px); }
   html[dir="ltr"][data-device="duo"] .wj-duo-new { left: auto; right: calc(var(--duo-pane) / 2 + 141px); }
 
   html[data-device="duo"] .wj-offline { position: fixed; left: 0; right: 0; top: var(--duo-sa-t); z-index: 60; }
@@ -453,7 +453,7 @@ html[data-device="duo"][data-shell="app"] .wj-header {
     bottom: auto;
   }
   html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-bar {
-    top: calc(124px + 50px + 12px);
+    top: 124px;
     bottom: auto;
     width: 58px;
     height: auto;
@@ -512,3 +512,6 @@ html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-w
   color: var(--fx-ivory);
   background: color-mix(in srgb, var(--fx-ivory) 16%, transparent);
 }
+
+/* Phase 3: the dock carries the five destinations on the iPhone Duo; the header does not repeat them. */
+html[data-device="duo"] .wj-desk-nav { display: none; }

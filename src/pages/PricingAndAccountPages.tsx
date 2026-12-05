@@ -1,11 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  BookOpen,
   Building2,
   Check,
+  ClipboardCheck,
   CreditCard,
   Download,
+  FileText,
+  Info,
+  LayoutDashboard,
   LogOut,
+  Scale,
+  ShieldCheck,
   Trash2,
   UserPlus,
   Users,
@@ -373,6 +380,10 @@ export function AccountPage() {
   const { locale, setLocale, theme, setTheme, t } = useI18n();
   const { state, openSignInModal, signOut, getBearerHeaders, refreshAuth } = useAuth();
   const navigate = useNavigate();
+  const isAdminActor = Boolean(
+    state.actor &&
+      ['platform_admin', 'senior_reviewer', 'protocol_reviewer', 'content_editor', 'expert', 'expert_partner'].includes(state.actor.platformRole),
+  );
 
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [expertEnabled, setExpertEnabled] = useState<boolean>(
@@ -464,6 +475,63 @@ export function AccountPage() {
           )}
         </div>
 
+        {/* Preferences: Language, Theme, Expert Toggle */}
+        <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-normal text-[var(--ink)]">{t.account.language}</span>
+            <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
+              {(['ar', 'en'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => void updatePreference({ locale: l })}
+                  className={`px-3.5 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
+                    locale === l
+                      ? 'bg-[var(--surface)] text-[var(--ink)]'
+                      : 'text-[var(--ink-2)]'
+                  }`}
+                >
+                  {l === 'ar' ? 'العربية' : 'English'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-normal text-[var(--ink)]">{t.account.theme}</span>
+            <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
+              {(['light', 'dark', 'system'] as const).map((th) => (
+                <button
+                  key={th}
+                  type="button"
+                  onClick={() => void updatePreference({ theme: th })}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
+                    theme === th
+                      ? 'bg-[var(--surface)] text-[var(--ink)]'
+                      : 'text-[var(--ink-2)]'
+                  }`}
+                >
+                  {t.account.themes[th]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {state.authenticated && (
+          <label className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--line)] cursor-pointer">
+              <span className="text-sm text-[var(--ink)]">{t.account.expertToggle}</span>
+              <input
+                type="checkbox"
+                checked={expertEnabled}
+                onChange={(e) =>
+                  void updatePreference({ expertSuggestionsEnabled: e.target.checked })
+                }
+                className="w-4 h-4"
+              />
+            </label>
+          )}
+        </section>
+
         <AiConsentSection />
 
         {!state.authenticated ? (
@@ -492,61 +560,6 @@ export function AccountPage() {
                   <span>{t.nav.organization}</span>
                 </Button>
               </Link>
-            </section>
-
-            {/* Preferences: Language, Theme, Expert Toggle */}
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-normal text-[var(--ink)]">{t.account.language}</span>
-                <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
-                  {(['ar', 'en'] as const).map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      onClick={() => void updatePreference({ locale: l })}
-                      className={`px-3.5 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
-                        locale === l
-                          ? 'bg-[var(--surface)] text-[var(--ink)]'
-                          : 'text-[var(--ink-2)]'
-                      }`}
-                    >
-                      {l === 'ar' ? 'العربية' : 'English'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-normal text-[var(--ink)]">{t.account.theme}</span>
-                <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
-                  {(['light', 'dark', 'system'] as const).map((th) => (
-                    <button
-                      key={th}
-                      type="button"
-                      onClick={() => void updatePreference({ theme: th })}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
-                        theme === th
-                          ? 'bg-[var(--surface)] text-[var(--ink)]'
-                          : 'text-[var(--ink-2)]'
-                      }`}
-                    >
-                      {t.account.themes[th]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <label className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--line)] cursor-pointer">
-                <span className="text-sm text-[var(--ink)]">{t.account.expertToggle}</span>
-                <input
-                  type="checkbox"
-                  checked={expertEnabled}
-                  onChange={(e) =>
-                    void updatePreference({ expertSuggestionsEnabled: e.target.checked })
-                  }
-                  className="w-4 h-4"
-                />
-              </label>
             </section>
 
             {/* Monthly Usage Meter & Subscription Control */}
@@ -634,6 +647,26 @@ export function AccountPage() {
             </section>
           </>
         )}
+        {/* Everything that used to live in the «More» menu and the footer. */}
+        <nav aria-label={locale === 'ar' ? 'روابط' : 'Links'} className="wj-linklist">
+          {[
+            ...(state.authenticated ? [{ to: '/org', label: t.nav.organization, icon: Building2 }] : []),
+            { to: '/experts', label: t.nav.experts, icon: Users },
+            { to: '/check', label: t.nav.checkPlan, icon: ClipboardCheck },
+            ...(commerceVisible() ? [{ to: '/pricing', label: t.nav.pricing, icon: CreditCard }] : []),
+            { to: '/about', label: t.footer.about, icon: Info },
+            { to: '/methodology', label: t.footer.methodology, icon: BookOpen },
+            { to: '/legal/privacy', label: t.footer.privacy, icon: ShieldCheck },
+            { to: '/legal/terms', label: t.footer.terms, icon: FileText },
+            { to: '/legal/disclaimer', label: t.footer.disclaimer, icon: Scale },
+            ...(isAdminActor ? [{ to: '/admin', label: t.nav.admin, icon: LayoutDashboard }] : []),
+          ].map(({ to, label, icon: Icon }) => (
+            <Link key={to} to={to} className="wj-linkrow">
+              <Icon className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
+          ))}
+        </nav>
       </div>
       <ToastNotice message={toast} onDismiss={() => setToast(null)} />
     </AppShell>
