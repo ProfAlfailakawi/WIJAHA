@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { useI18n } from '../../lib/i18n';
-import { Page } from './ui';
+import { Page, ToolHero } from './ui';
 
 /** Every studio and tool, as an icon and a title (phase 3: no descriptions). */
 const TOOLS = [
@@ -29,7 +29,7 @@ export function ToolsHubPage() {
   return (
     <AppShell>
       <Page>
-        <h1 className="text-3xl sm:text-4xl text-[var(--ink)]">{ar ? 'الأدوات' : 'Tools'}</h1>
+        <ToolHero title={ar ? 'الأدوات' : 'Tools'} />
         <ul className="wj-toolgrid">
           {TOOLS.map(({ to, icon: Icon, ar: a, en }) => (
             <li key={to}>

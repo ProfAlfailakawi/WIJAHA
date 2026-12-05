@@ -73,7 +73,7 @@ export function AboutPage() {
     <AppShell>
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
         <header>
-          <h1 className="text-3xl sm:text-4xl text-[var(--ink)]">{L('كيف تعمل وجاهة؟', 'How Wijaha works')}</h1>
+          <h1 className="wj-title text-3xl sm:text-4xl text-[var(--ink)]">{L('كيف تعمل وجاهة؟', 'How Wijaha works')}</h1>
         </header>
 
         <Section title={L('مثال النتيجة', 'A sample result')}>
@@ -152,7 +152,7 @@ export function MethodologyPage() {
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 space-y-10">
         <header className="space-y-3">
           <DemoContentNotice text={t.meta.demoBanner} />
-          <h1 className="text-2xl sm:text-4xl font-bold text-[var(--ink)]">
+          <h1 className="wj-title text-2xl sm:text-4xl font-bold text-[var(--ink)]">
             {locale === 'ar' ? 'منهجية المعرفة والتحقق في وجاهة' : 'WIJAHA Knowledge & Verification Methodology'}
           </h1>
           <p className="text-base text-[var(--ink-2)] leading-relaxed">
@@ -256,7 +256,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
         </div>
         )}
 
-        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+        <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">
           {locale === 'ar' ? titles[kind].ar : titles[kind].en}
         </h1>
 
@@ -340,7 +340,7 @@ export function NotFoundPage() {
           <MapPin className="absolute inset-0 m-auto w-14 h-14 text-[var(--gold-ink)]" strokeWidth={1.4} />
           <span className="absolute -bottom-2 inset-x-0 mx-auto w-fit rounded-full bg-[var(--primary)] text-[var(--bg)] px-3 py-1 text-sm font-bold tabular-nums" dir="ltr">404</span>
         </div>
-        <h1 className="text-2xl font-bold text-[var(--ink)]">{t.notFound.title}</h1>
+        <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">{t.notFound.title}</h1>
         <p className="text-sm text-[var(--ink-2)]">{t.notFound.subtitle}</p>
         <form
           onSubmit={(e) => {
