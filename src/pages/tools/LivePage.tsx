@@ -84,7 +84,7 @@ export function LivePage() {
         />
 
         <section className={`${card} grid gap-4 sm:grid-cols-3`} aria-label={ar ? 'الإعداد' : 'Setup'}>
-          <label className="block text-sm font-semibold text-[var(--ink)]">
+          <label className="block text-sm font-bold text-[var(--ink)]">
             {ar ? 'نوع الفعالية' : 'Event type'}
             <select className={`${input} mt-1`} value={templateId} onChange={(e) => setTemplateId(e.target.value)} data-testid="live-template">
               {TEMPLATES.map((t) => (
@@ -92,7 +92,7 @@ export function LivePage() {
               ))}
             </select>
           </label>
-          <label className="block text-sm font-semibold text-[var(--ink)]">
+          <label className="block text-sm font-bold text-[var(--ink)]">
             {ar ? 'وقت بدء الفعالية (لحظة الوصول أو الافتتاح)' : 'Event start (arrival or opening moment)'}
             <input type="datetime-local" className={`${input} mt-1`} value={startStr} onChange={(e) => setStartStr(e.target.value)} data-testid="live-start" />
           </label>
@@ -114,7 +114,7 @@ export function LivePage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-[var(--ink-2)]">{ar ? 'الوقت الآن' : 'Now'}: <strong className="wj-time text-[var(--ink)]">{clock.format(now)}</strong></p>
             {delayTotal !== 0 && (
-              <p className="text-sm font-semibold text-[var(--c-gold)]" data-testid="live-delay">
+              <p className="text-sm font-bold text-[var(--gold-ink)]" data-testid="live-delay">
                 {ar ? `تأخير متراكم: ${delayTotal} دقيقة` : `Accumulated delay: ${delayTotal} min`}
               </p>
             )}
@@ -131,17 +131,17 @@ export function LivePage() {
           {status.phase === 'running' && status.current && (
             <div>
               <p className="text-[var(--ink-2)]">{ar ? 'الآن' : 'Now'}</p>
-              <p className="text-2xl sm:text-4xl font-extrabold text-[var(--ink)]" data-testid="live-current">{title(status.current)}</p>
+              <p className="text-2xl sm:text-4xl font-bold text-[var(--ink)]" data-testid="live-current">{title(status.current)}</p>
               {(ar ? status.current.noteAr : status.current.noteEn) && <p className="mt-1 text-[var(--ink-2)]">{ar ? status.current.noteAr : status.current.noteEn}</p>}
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--c-teal)]" dir="ltr">{formatCountdown(status.secondsLeftInCurrent ?? 0)}</p>
+              <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--success)]" dir="ltr">{formatCountdown(status.secondsLeftInCurrent ?? 0)}</p>
               {status.next && <p className="mt-2 text-[var(--ink-2)]">{ar ? 'التالي:' : 'Next:'} <strong className="text-[var(--ink)]">{title(status.next)}</strong></p>}
             </div>
           )}
           {status.phase === 'between' && status.next && (
             <div>
               <p className="text-[var(--ink-2)]">{ar ? 'التالي بعد' : 'Next in'}</p>
-              <p className="wj-time text-2xl font-extrabold text-[var(--ink)]" dir="ltr">{formatCountdown(status.secondsToNext ?? 0)}</p>
-              <p className="text-[var(--ink)] font-semibold">{title(status.next)}</p>
+              <p className="wj-time text-2xl font-bold text-[var(--ink)]" dir="ltr">{formatCountdown(status.secondsToNext ?? 0)}</p>
+              <p className="text-[var(--ink)] font-bold">{title(status.next)}</p>
             </div>
           )}
           {status.phase === 'done' && <p className="text-xl font-bold text-[var(--ink)]">{ar ? 'انتهى الجدول. شكراً لكم.' : 'The run sheet is complete. Thank you.'}</p>}
@@ -157,7 +157,7 @@ export function LivePage() {
 
         <section aria-labelledby="em-h" className="space-y-3">
           <h2 id="em-h" className="text-xl font-bold text-[var(--ink)] flex items-center gap-2">
-            <TriangleAlert className="w-5 h-5 text-[var(--c-rose)]" aria-hidden="true" />
+            <TriangleAlert className="w-5 h-5 text-[var(--danger)]" aria-hidden="true" />
             {ar ? 'طوارئ: اضغط وستظهر الخطوات' : 'Emergencies: tap for the steps'}
           </h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">

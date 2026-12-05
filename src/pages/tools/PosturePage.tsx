@@ -30,7 +30,7 @@ export function PosturePage() {
         <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6 items-start">
           <section className={`${card} space-y-3`} aria-label={ar ? 'المجسم' : 'Figure'}>
             {unsupported ? (
-              <p role="alert" className="rounded-2xl border border-[var(--c-rose)] p-4 text-[var(--ink)]" data-testid="posture-fallback">
+              <p role="alert" className="rounded-2xl border border-[var(--danger)] p-4 text-[var(--ink)]" data-testid="posture-fallback">
                 {ar ? 'متصفحك أو جهازك لا يدعم العرض ثلاثي الأبعاد (WebGL). اقرأ وصف الوضعية على الجانب.' : 'Your browser or device does not support 3D (WebGL). Read the pose description beside it.'}
               </p>
             ) : (
@@ -54,7 +54,7 @@ export function PosturePage() {
 
           <section className="space-y-4">
             <div className={`${card} space-y-2`} aria-live="polite" data-testid="pose-info">
-              <p className={`inline-flex items-center gap-2 text-sm font-bold ${info.verdict === 'do' ? 'text-[var(--c-teal)]' : 'text-[var(--c-rose)]'}`}>
+              <p className={`inline-flex items-center gap-2 text-sm font-bold ${info.verdict === 'do' ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
                 {info.verdict === 'do' ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <XCircle className="w-4 h-4" aria-hidden="true" />}
                 {info.verdict === 'do' ? (ar ? 'الصحيح' : 'Recommended') : ar ? 'يُتجنَّب' : 'Avoid'}
               </p>
@@ -65,7 +65,7 @@ export function PosturePage() {
               {POSE_INFO.map((p) => (
                 <li key={p.id}>
                   <button type="button" onClick={() => setId(p.id)} aria-pressed={p.id === id} data-testid={`pose-${p.id}`}
-                    className={`w-full min-h-[44px] text-start rounded-xl border px-3.5 py-2 text-sm font-semibold cursor-pointer ${p.id === id ? 'border-[var(--gold)] bg-[var(--surface-2)] text-[var(--ink)]' : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink-2)]'}`}>
+                    className={`w-full min-h-[44px] text-start rounded-xl border px-3.5 py-2 text-sm font-bold cursor-pointer ${p.id === id ? 'border-[var(--gold)] bg-[var(--surface-2)] text-[var(--ink)]' : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink-2)]'}`}>
                     {tr(locale, p.ar, p.en)}
                   </button>
                 </li>

@@ -3,11 +3,12 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ROOM, type Furniture, type Plan } from '../../shared/visuals/seating.ts';
 import { floorTexture, labelTexture, rugTexture, wallTexture } from './textures.ts';
 
+import { FX, FXN } from '../../config/palette';
 /** One metre = 60 plan pixels, so the 800 x 520 room becomes about 13.3 x 8.7 m. */
 const S = 1 / 60;
 const W = ROOM.w * S;
 const D = ROOM.h * S;
-const GOLD = 0xd9b865;
+const GOLD = FXN['gold'];
 
 export interface HallSeat {
   id: string;
@@ -115,8 +116,8 @@ export class HallScene {
     this.renderer.domElement.setAttribute('data-testid', 'hall3d-canvas');
     host.appendChild(this.renderer.domElement);
 
-    this.scene.background = new THREE.Color(0x0e1630);
-    this.scene.fog = new THREE.Fog(0x0e1630, 16, 34);
+    this.scene.background = new THREE.Color(FXN['navy']);
+    this.scene.fog = new THREE.Fog(FXN['navy'], 16, 34);
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -155,8 +156,8 @@ export class HallScene {
 
   // ----------------------------------------------------------------- environment
   private buildLights() {
-    this.scene.add(new THREE.HemisphereLight(0xfff3dc, 0x2a3358, 0.85));
-    const sun = new THREE.DirectionalLight(0xfff0d0, 1.5);
+    this.scene.add(new THREE.HemisphereLight(FXN['sand'], FXN['navy-2'], 0.85));
+    const sun = new THREE.DirectionalLight(FXN['cream'], 1.5);
     sun.position.set(-4, 9, 5);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -167,7 +168,7 @@ export class HallScene {
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.02;
     this.scene.add(sun);
-    this.flame = new THREE.PointLight(0xffa24a, 0, 4);
+    this.flame = new THREE.PointLight(FXN['gold'], 0, 4);
     this.scene.add(this.flame);
   }
 
@@ -212,7 +213,7 @@ export class HallScene {
       this.room.add(s);
     }
     // Door frame (the door is at the bottom of the plan, centred).
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.5, roughness: 0.4 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: FXN['gold-deep'], metalness: 0.5, roughness: 0.4 });
     for (const sx of [-1, 1]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), frameMat);
       post.position.set(sx * 1.05, 1.3, D / 2);
@@ -223,7 +224,7 @@ export class HallScene {
     lintel.position.set(0, 2.62, D / 2);
     this.room.add(lintel);
     // Chandeliers
-    const glow = new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffc860, emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.3 });
+    const glow = new THREE.MeshStandardMaterial({ color: FXN['cream'], emissive: FXN['gold'], emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.3 });
     for (const x of [-W / 4, W / 4]) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.035, 12, 48), glow);
       ring.rotation.x = Math.PI / 2;
@@ -235,7 +236,7 @@ export class HallScene {
   }
 
   // ----------------------------------------------------------------- furniture
-  private clothed(radiusTop: number, h: number, color = 0xfbf7ee): THREE.Group {
+  private clothed(radiusTop: number, h: number, color = FXN['ivory']): THREE.Group {
     const g = new THREE.Group();
     const top = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusTop, 0.05, 56), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
     top.position.y = h;
@@ -283,18 +284,18 @@ export class HallScene {
           m.receiveShadow = true;
           g.add(m);
         } else if (tone === 'stage') {
-          g.add(this.box(w, 0.4, d, 0x6b4b22, 0.2));
-          g.add(this.box(w, 0.02, d, 0xb8923a, 0.41));
+          g.add(this.box(w, 0.4, d, FXN['wood'], 0.2));
+          g.add(this.box(w, 0.02, d, FXN['gold-deep'], 0.41));
         } else if (tone === 'sofa') {
-          g.add(this.box(w, 0.4, d, 0x8a2f3b, 0.2, 0, 0, 0.9));
+          g.add(this.box(w, 0.4, d, FXN['red'], 0.2, 0, 0, 0.9));
           const along = w > d;
-          g.add(along ? this.box(w, 0.42, Math.min(0.28, d * 0.4), 0x7a2632, 0.6, 0, -d / 2 + 0.14, 0.9) : this.box(Math.min(0.28, w * 0.4), 0.42, d, 0x7a2632, 0.6, f.x < ROOM.w / 2 ? -w / 2 + 0.14 : w / 2 - 0.14, 0, 0.9));
+          g.add(along ? this.box(w, 0.42, Math.min(0.28, d * 0.4), FXN['red'], 0.6, 0, -d / 2 + 0.14, 0.9) : this.box(Math.min(0.28, w * 0.4), 0.42, d, FXN['red'], 0.6, f.x < ROOM.w / 2 ? -w / 2 + 0.14 : w / 2 - 0.14, 0, 0.9));
         } else if (tone === 'low') {
-          g.add(this.box(w, 0.05, d, 0x7a5a2a, 0.36, 0, 0, 0.4));
-          for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(this.box(0.05, 0.34, 0.05, 0x5a3f1c, 0.17, (sx * (w - 0.1)) / 2, (sz * (d - 0.1)) / 2));
+          g.add(this.box(w, 0.05, d, FXN['wood'], 0.36, 0, 0, 0.4));
+          for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(this.box(0.05, 0.34, 0.05, FXN['wood'], 0.17, (sx * (w - 0.1)) / 2, (sz * (d - 0.1)) / 2));
         } else {
-          g.add(this.box(w, 0.05, d, 0xfbf7ee, 0.76, 0, 0, 0.85));
-          g.add(this.box(w * 0.97, 0.72, d * 0.97, 0xfbf7ee, 0.36, 0, 0, 0.9));
+          g.add(this.box(w, 0.05, d, FXN['ivory'], 0.76, 0, 0, 0.85));
+          g.add(this.box(w * 0.97, 0.72, d * 0.97, FXN['ivory'], 0.36, 0, 0, 0.9));
           const e = this.box(w + 0.02, 0.02, d + 0.02, GOLD, 0.79, 0, 0, 0.3);
           (e.material as THREE.MeshStandardMaterial).metalness = 0.8;
           g.add(e);
@@ -303,11 +304,11 @@ export class HallScene {
       } else if (f.kind === 'podium') {
         const g = new THREE.Group();
         g.position.set(wx(f.x), 0, wz(f.y));
-        g.add(this.box(0.7, 1.1, 0.5, 0x5a3f1c, 0.55));
-        const top = this.box(0.76, 0.06, 0.56, 0x7a5a2a, 1.13);
+        g.add(this.box(0.7, 1.1, 0.5, FXN['wood'], 0.55));
+        const top = this.box(0.76, 0.06, 0.56, FXN['wood'], 1.13);
         top.rotation.x = -0.18;
         g.add(top);
-        const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3), new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.8 }));
+        const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3), new THREE.MeshStandardMaterial({ color: FXN['navy'], metalness: 0.8 }));
         mic.position.set(0, 1.3, 0.05);
         mic.rotation.x = 0.5;
         g.add(mic);
@@ -315,11 +316,11 @@ export class HallScene {
       } else if (f.kind === 'brazier') {
         const g = new THREE.Group();
         g.position.set(wx(f.x), 0, wz(f.y));
-        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.14, 0.2, 24), new THREE.MeshStandardMaterial({ color: 0x2b2b2b, metalness: 0.7, roughness: 0.4 }));
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.14, 0.2, 24), new THREE.MeshStandardMaterial({ color: FXN['navy'], metalness: 0.7, roughness: 0.4 }));
         bowl.position.y = 0.42;
-        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 0.32, 12), new THREE.MeshStandardMaterial({ color: 0x2b2b2b, metalness: 0.7 }));
+        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 0.32, 12), new THREE.MeshStandardMaterial({ color: FXN['navy'], metalness: 0.7 }));
         stand.position.y = 0.16;
-        const ember = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0xff6a00, emissiveIntensity: 2 }));
+        const ember = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), new THREE.MeshStandardMaterial({ color: FXN['gold-deep'], emissive: FXN['red'], emissiveIntensity: 2 }));
         ember.rotation.x = -Math.PI / 2;
         ember.position.y = 0.52;
         g.add(bowl, stand, ember);
@@ -332,7 +333,7 @@ export class HallScene {
         const g = new THREE.Group();
         g.position.set(wx(f.x), 0.38, wz(f.y));
         const pts = [[0.001, 0], [0.1, 0], [0.13, 0.06], [0.07, 0.2], [0.04, 0.3], [0.06, 0.36], [0.02, 0.4]].map(([x, y]) => new THREE.Vector2(x, y));
-        const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), new THREE.MeshStandardMaterial({ color: 0xc89a3c, metalness: 0.9, roughness: 0.25 }));
+        const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), new THREE.MeshStandardMaterial({ color: FXN['gold'], metalness: 0.9, roughness: 0.25 }));
         body.castShadow = true;
         g.add(body);
         this.furniture.add(g);
@@ -343,10 +344,10 @@ export class HallScene {
   // ----------------------------------------------------------------- people
   private makeChair(): THREE.Group {
     const g = new THREE.Group();
-    const wood = new THREE.MeshStandardMaterial({ color: 0x6b4b22, roughness: 0.6 });
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), new THREE.MeshStandardMaterial({ color: 0x1b2a55, roughness: 0.8 }));
+    const wood = new THREE.MeshStandardMaterial({ color: FXN['wood'], roughness: 0.6 });
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), new THREE.MeshStandardMaterial({ color: FXN['navy-2'], roughness: 0.8 }));
     seat.position.y = 0.45;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.05), new THREE.MeshStandardMaterial({ color: 0x1b2a55, roughness: 0.8 }));
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.05), new THREE.MeshStandardMaterial({ color: FXN['navy-2'], roughness: 0.8 }));
     back.position.set(0, 0.75, -0.22);
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.45), wood);
@@ -360,14 +361,14 @@ export class HallScene {
 
   private makePerson(seat: HallSeat, tier: 'host' | 'chief' | 'guest'): Person {
     const group = new THREE.Group();
-    const body = tier === 'host' ? 0x14213d : tier === 'chief' ? 0x0f5f58 : 0x3b4a6b;
+    const body = tier === 'host' ? FXN['navy'] : tier === 'chief' ? FXN['green'] : FXN['navy-2'];
     const mat = new THREE.MeshStandardMaterial({ color: body, roughness: 0.55, metalness: 0.1 });
     const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.38, 6, 16), mat);
     torso.position.y = 0.95;
     const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.34, 6, 12), mat);
     shoulders.rotation.z = Math.PI / 2;
     shoulders.position.y = 1.14;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), new THREE.MeshStandardMaterial({ color: 0xe9d3b6, roughness: 0.5 }));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), new THREE.MeshStandardMaterial({ color: FXN['sand'], roughness: 0.5 }));
     head.position.y = 1.4;
     const thighs = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.3, 4, 10), mat);
     thighs.rotation.x = Math.PI / 2;
@@ -387,7 +388,7 @@ export class HallScene {
     if (tier !== 'guest') group.add(sash);
     group.traverse((n) => ((n as THREE.Mesh).isMesh ? ((n as THREE.Mesh).castShadow = true) : undefined));
     group.position.y = 0;
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 40), new THREE.MeshBasicMaterial({ color: 0xffd770, transparent: true, opacity: 0.0, side: THREE.DoubleSide }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 40), new THREE.MeshBasicMaterial({ color: FXN['gold'], transparent: true, opacity: 0.0, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.02;
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
@@ -431,9 +432,9 @@ export class HallScene {
       p.target.set(wx(seat.x), 0, wz(seat.y));
       p.targetYaw = yawOf(seat.facing);
       const warn = state.warnIds?.includes(seat.id);
-      this.applyLabel(p, seat, warn ? '#ff6b6b' : tier === 'guest' ? '#d9b865' : '#5eead4');
+      this.applyLabel(p, seat, warn ? FX['red'] : tier === 'guest' ? FX['gold'] : FX['sand']);
       (p.ring.material as THREE.MeshBasicMaterial).opacity = state.selectedId === seat.id ? 0.95 : warn ? 0.7 : 0;
-      (p.ring.material as THREE.MeshBasicMaterial).color.set(warn && state.selectedId !== seat.id ? 0xff6b6b : 0xffd770);
+      (p.ring.material as THREE.MeshBasicMaterial).color.set(warn && state.selectedId !== seat.id ? FXN['red'] : FXN['gold']);
     }
     for (const [id, p] of this.people) {
       if (!seen.has(id)) {

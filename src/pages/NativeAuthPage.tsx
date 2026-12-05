@@ -71,7 +71,7 @@ export function NativeAuthPage() {
         ) : phase === 'ready' ? (
           <>
             <p>تم تسجيل الدخول. عُد إلى التطبيق لإكمال الدخول.</p>
-            <a className="block rounded-xl px-6 py-4 font-semibold bg-[var(--ink,#0a1330)] text-white" href={returnUrl}>
+            <a className="block rounded-xl px-6 py-4 font-bold bg-[var(--ink)] text-[var(--fx-ivory)]" href={returnUrl}>
               العودة إلى التطبيق
             </a>
           </>
@@ -82,11 +82,11 @@ export function NativeAuthPage() {
               type="button"
               onClick={signIn}
               disabled={phase === 'working'}
-              className="w-full rounded-xl px-6 py-4 font-semibold bg-[var(--ink,#0a1330)] text-white disabled:opacity-60"
+              className="w-full rounded-xl px-6 py-4 font-bold bg-[var(--ink)] text-[var(--fx-ivory)] disabled:opacity-60"
             >
               {phase === 'working' ? 'جارٍ تسجيل الدخول…' : 'المتابعة بحساب Google'}
             </button>
-            {phase === 'error' && <p className="text-[var(--danger,#b42318)]">تعذّر تسجيل الدخول. حاول مرة أخرى.</p>}
+            {phase === 'error' && <p className="text-[var(--danger)]">تعذّر تسجيل الدخول. حاول مرة أخرى.</p>}
           </>
         )}
       </div>

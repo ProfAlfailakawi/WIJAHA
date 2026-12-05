@@ -22,14 +22,14 @@ function loadPartners(): string[] {
 }
 
 const chip = (active: boolean) =>
-  `min-h-[40px] rounded-full border px-4 text-sm font-semibold cursor-pointer transition-colors ${
+  `min-h-[40px] rounded-full border px-4 text-sm font-bold cursor-pointer transition-colors ${
     active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)] hover:text-[var(--ink)]'
   }`;
 
 const KIND_STYLE: Record<string, { tint: string; color: string; ar: string; en: string }> = {
-  national: { tint: 'var(--t-gold)', color: 'var(--c-gold)', ar: 'وطنية', en: 'National' },
-  commemoration: { tint: 'var(--t-indigo)', color: 'var(--c-indigo)', ar: 'تذكار', en: 'Commemoration' },
-  religious: { tint: 'var(--t-teal)', color: 'var(--c-teal)', ar: 'دينية', en: 'Religious' },
+  national: { tint: 'var(--gold-tint)', color: 'var(--gold-ink)', ar: 'وطنية', en: 'National' },
+  commemoration: { tint: 'var(--surface-2)', color: 'var(--ink-2)', ar: 'تذكار', en: 'Commemoration' },
+  religious: { tint: "color-mix(in srgb, var(--success) 12%, var(--surface))", color: "var(--success)", ar: 'دينية', en: 'Religious' },
 };
 
 function whenLabel(days: number, ar: boolean): string {
@@ -96,17 +96,17 @@ export function OccasionsPage() {
   const nameOf = (u: Upcoming) => tr(locale, u.def.nameAr, u.def.nameEn);
   const countryOf = (u: Upcoming) => (u.country ? tr(locale, COUNTRY_NAMES[u.country].ar, COUNTRY_NAMES[u.country].en) : tr(locale, 'كل الدول', 'All countries'));
 
-  const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer transition-colors';
+  const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer transition-colors';
 
   return (
     <AppShell>
       <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
-        <header className="v2-hero !rounded-[28px] px-6 sm:px-10 py-8 sm:py-11 space-y-3">
-          <span className="inline-flex items-center gap-2 text-[0.72rem] tracking-[0.35em] text-[var(--gold)] uppercase">
+        <header className="v2-hero !rounded-3xl px-6 sm:px-10 py-8 sm:py-11 space-y-3">
+          <span className="inline-flex items-center gap-2 text-xs tracking-[0.35em] text-[var(--gold)] uppercase">
             <Radar className="w-3.5 h-3.5" aria-hidden="true" />
             {ar ? 'رادار المناسبات' : 'Occasions radar'}
           </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold leading-[1.2] text-[var(--primary-fg)]">
+          <h1 className="text-3xl sm:text-5xl font-bold leading-[1.2] text-[var(--primary-fg)]">
             {ar ? 'لا تقع في خطأ جدولة مرة أخرى' : 'Never make a scheduling mistake again'}
           </h1>
           <p className="max-w-3xl text-[var(--primary-fg)]/80 leading-relaxed sm:text-lg">
@@ -166,15 +166,15 @@ export function OccasionsPage() {
                   <article key={`${u.def.id}-${u.country}-${i}`} className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-col gap-3" data-testid="next-card">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: k.tint, color: k.color }}>{tr(locale, k.ar, k.en)}</span>
-                      <span className="text-xs font-semibold text-[var(--ink-3)]">{countryOf(u)}</span>
+                      <span className="text-xs font-bold text-[var(--ink-3)]">{countryOf(u)}</span>
                     </div>
-                    <p className="text-4xl font-extrabold tabular-nums text-[var(--ink)] leading-none" data-testid="countdown">{whenLabel(u.daysUntil, ar)}</p>
+                    <p className="text-4xl font-bold tabular-nums text-[var(--ink)] leading-none" data-testid="countdown">{whenLabel(u.daysUntil, ar)}</p>
                     <div>
                       <h3 className="text-base font-bold text-[var(--ink)]">{nameOf(u)}</h3>
                       <p className="text-sm text-[var(--ink-2)] mt-0.5">{fmt.format(u.date)}{u.approx && <span className="text-[var(--ink-3)]"> · {ar ? 'تقريبي' : 'approx.'}</span>}</p>
                     </div>
                     {weekend && (
-                      <p className="text-xs text-[#9a5a00] flex items-start gap-1.5"><TriangleAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />{ar ? 'يوافق عطلتهم الأسبوعية؛ قد تُنقل العطلة.' : 'Falls on their weekend; the holiday may be moved.'}</p>
+                      <p className="text-xs text-[var(--fx-wood)] flex items-start gap-1.5"><TriangleAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />{ar ? 'يوافق عطلتهم الأسبوعية؛ قد تُنقل العطلة.' : 'Falls on their weekend; the holiday may be moved.'}</p>
                     )}
                     <p className="text-xs leading-relaxed text-[var(--ink-2)]">{adviceFor(u, ar)}</p>
                   </article>
@@ -199,22 +199,22 @@ export function OccasionsPage() {
                   return (
                     <li key={`${u.def.id}-${u.country}-${i}`} className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3" data-testid="occasion-row">
                       <div className="w-16 shrink-0 rounded-xl py-2 text-center" style={{ background: k.tint, color: k.color }} aria-hidden="true">
-                        <div className="text-2xl font-extrabold tabular-nums leading-none">{u.date.getUTCDate()}</div>
-                        <div className="text-[11px] font-semibold mt-1">{dayFmt.format(u.date)}</div>
+                        <div className="text-2xl font-bold tabular-nums leading-none">{u.date.getUTCDate()}</div>
+                        <div className="text-xs font-bold mt-1">{dayFmt.format(u.date)}</div>
                       </div>
                       <div className="flex-1 min-w-0 space-y-1">
                         <p className="text-sm font-bold text-[var(--ink)]">
-                          {nameOf(u)} <span className="font-medium text-[var(--ink-3)]">· {countryOf(u)}</span>
+                          {nameOf(u)} <span className="font-normal text-[var(--ink-3)]">· {countryOf(u)}</span>
                         </p>
                         <p className="text-xs text-[var(--ink-2)]">
                           {whenLabel(u.daysUntil, ar)} · {fmt.format(u.date)}{u.approx && ` · ${ar ? `تقريبي (${u.hijriLabel} هـ)` : `approx. (${u.hijriLabel} AH)`}`}
                         </p>
-                        {weekend && <p className="text-xs text-[#9a5a00]">{ar ? 'يوافق عطلتهم الأسبوعية؛ قد تُنقل العطلة.' : 'Falls on their weekend; the holiday may be moved.'}</p>}
+                        {weekend && <p className="text-xs text-[var(--fx-wood)]">{ar ? 'يوافق عطلتهم الأسبوعية؛ قد تُنقل العطلة.' : 'Falls on their weekend; the holiday may be moved.'}</p>}
                         {note && <p className="text-xs text-[var(--ink-3)] leading-relaxed">{note}</p>}
                         <p className="text-xs text-[var(--ink-2)] leading-relaxed">{adviceFor(u, ar)}</p>
-                        {!u.def.verified && <p className="text-xs text-[#9a5a00]">{ar ? 'هذا التاريخ لم يُؤكَّد بعد من مصدر منشور.' : 'This date has not yet been confirmed from a published source.'}</p>}
+                        {!u.def.verified && <p className="text-xs text-[var(--fx-wood)]">{ar ? 'هذا التاريخ لم يُؤكَّد بعد من مصدر منشور.' : 'This date has not yet been confirmed from a published source.'}</p>}
                         {(u.def.sourceIds ?? []).length > 0 && (
-                          <p className="text-[11px] text-[var(--ink-3)]">
+                          <p className="text-xs text-[var(--ink-3)]">
                             {ar ? 'المصدر: ' : 'Source: '}
                             {(u.def.sourceIds ?? []).map((id, idx) => (
                               <React.Fragment key={id}>

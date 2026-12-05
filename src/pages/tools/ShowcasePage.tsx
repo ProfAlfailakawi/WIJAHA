@@ -43,13 +43,13 @@ export function ShowcasePage() {
           <section className={`${card} space-y-3`}>
             <div className="flex flex-wrap gap-2" role="group" aria-label={ar ? 'المشهد' : 'Scene'}>
               {(['table', 'podium'] as ShowcaseKind[]).map((k) => (
-                <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setUnsupported(false); setKind(k); }} data-testid={`scene-${k}`} className={`min-h-[44px] rounded-xl border px-4 text-sm font-semibold cursor-pointer ${kind === k ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--line)]'}`}>
+                <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setUnsupported(false); setKind(k); }} data-testid={`scene-${k}`} className={`min-h-[44px] rounded-xl border px-4 text-sm font-bold cursor-pointer ${kind === k ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--line)]'}`}>
                   {ar ? SCENES[k].ar : SCENES[k].en}
                 </button>
               ))}
             </div>
             {unsupported ? (
-              <p role="alert" className="rounded-2xl border border-[var(--c-rose)] p-4 text-[var(--ink)]" data-testid="showcase-fallback">{ar ? 'جهازك لا يدعم العرض ثلاثي الأبعاد؛ استخدم صفحة المرئيات.' : 'Your device does not support 3D; use the Visuals page.'}</p>
+              <p role="alert" className="rounded-2xl border border-[var(--danger)] p-4 text-[var(--ink)]" data-testid="showcase-fallback">{ar ? 'جهازك لا يدعم العرض ثلاثي الأبعاد؛ استخدم صفحة المرئيات.' : 'Your device does not support 3D; use the Visuals page.'}</p>
             ) : (
               <ShowcaseViewer key={kind} ref={ref} kind={kind} ariaLabel={ar ? 'مشهد ثلاثي الأبعاد' : '3D scene'} onUnsupported={() => setUnsupported(true)} />
             )}

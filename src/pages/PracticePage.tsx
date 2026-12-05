@@ -83,7 +83,7 @@ export function PracticeListPage() {
               }
               className="w-full flex-1 max-h-[220px]"
             />
-            <figcaption className="px-3 py-1.5 text-[11px] text-[var(--ink-3)] border-t border-[var(--line)]">
+            <figcaption className="px-3 py-1.5 text-xs text-[var(--ink-3)] border-t border-[var(--line)]">
               {locale === 'ar'
                 ? 'مشهد تمثيلي توضيحي للمحاكاة التطبيقية'
                 : 'Illustrative editorial simulation scene'}
@@ -104,7 +104,7 @@ export function PracticeListPage() {
                 className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 flex flex-col justify-between gap-5"
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2 text-xs text-[var(--gold-ink)] font-medium tabular-nums">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[var(--gold-ink)] font-normal tabular-nums">
                     <span>{levelLabel(sc.level)}</span>
                     <span className="inline-flex items-center gap-1 text-[var(--ink-3)]">
                       <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -126,7 +126,7 @@ export function PracticeListPage() {
                     {sc.competencies.map((comp) => (
                       <span
                         key={comp}
-                        className="text-[11px] px-2 py-0.5 rounded bg-[var(--surface-2)] text-[var(--ink-2)]"
+                        className="text-xs px-2 py-0.5 rounded bg-[var(--surface-2)] text-[var(--ink-2)]"
                       >
                         {t.practice.competencies[comp]}
                       </span>
@@ -306,7 +306,7 @@ export function SimulationRunnerPage() {
               />
               {currentNode.persona && (
                 <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 text-xs space-y-0.5">
-                  <p className="font-semibold text-[var(--ink)]">
+                  <p className="font-bold text-[var(--ink)]">
                     {locale === 'ar' ? currentNode.persona.nameAr : currentNode.persona.nameEn} ·{' '}
                     <span className="text-[var(--gold-ink)]">
                       {locale === 'ar' ? currentNode.persona.roleAr : currentNode.persona.roleEn}
@@ -318,7 +318,7 @@ export function SimulationRunnerPage() {
                 </div>
               )}
 
-              <p className="text-base text-[var(--ink)] leading-relaxed font-medium">
+              <p className="text-base text-[var(--ink)] leading-relaxed font-normal">
                 {locale === 'ar' ? currentNode.narrativeAr : currentNode.narrativeEn}
               </p>
 
@@ -335,7 +335,7 @@ export function SimulationRunnerPage() {
                             onClick={() => setSelectedOptionId(opt.id)}
                             className={`w-full text-start p-4 rounded-xl border transition-colors text-sm leading-relaxed cursor-pointer ${
                               active
-                                ? 'border-[var(--gold)] bg-[var(--surface-2)] text-[var(--ink)] font-medium'
+                                ? 'border-[var(--gold)] bg-[var(--surface-2)] text-[var(--ink)] font-normal'
                                 : 'border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] hover:bg-[var(--surface-2)]/60'
                             }`}
                           >
@@ -346,7 +346,7 @@ export function SimulationRunnerPage() {
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      <label className="block text-xs font-semibold text-[var(--ink-2)]">
+                      <label className="block text-xs font-bold text-[var(--ink-2)]">
                         {t.practice.freeTextLabel}
                       </label>
                       {(currentNode.promptHintAr || currentNode.promptHintEn) && (
@@ -456,19 +456,19 @@ export function SimulationReportPage() {
             {/* 3D reminder of the right posture, alongside the report */}
             {!no3d && (
               <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3" aria-labelledby="sim-3d-h" data-testid="sim-3d">
-                <h2 id="sim-3d-h" className="text-base font-semibold text-[var(--ink)]">
+                <h2 id="sim-3d-h" className="text-base font-bold text-[var(--ink)]">
                   {locale === 'ar' ? 'شاهد الوضعية الصحيحة بثلاثة أبعاد' : 'See the right posture in 3D'}
                 </h2>
                 <PostureViewer pose={pose} ariaLabel={locale === 'ar' ? 'مجسم ثلاثي الأبعاد لوضعية الجسد' : '3D figure showing the body posture'} onUnsupported={() => setNo3d(true)} />
                 <div className="flex flex-wrap gap-2" role="group" aria-label={locale === 'ar' ? 'الوضعيات' : 'Poses'}>
                   {POSE_INFO.map((p) => (
-                    <button key={p.id} type="button" aria-pressed={pose === p.id} onClick={() => setPose(p.id)} className={`min-h-[40px] rounded-full border px-3.5 text-xs font-semibold cursor-pointer ${pose === p.id ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`}>
+                    <button key={p.id} type="button" aria-pressed={pose === p.id} onClick={() => setPose(p.id)} className={`min-h-[40px] rounded-full border px-3.5 text-xs font-bold cursor-pointer ${pose === p.id ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`}>
                       {locale === 'ar' ? p.ar : p.en}
                     </button>
                   ))}
                 </div>
                 <p className="text-sm text-[var(--ink)] leading-relaxed">{locale === 'ar' ? POSE_INFO.find((p) => p.id === pose)?.tipAr : POSE_INFO.find((p) => p.id === pose)?.tipEn}</p>
-                <Link to="/posture" className="text-sm font-semibold underline text-[var(--ink)]">{locale === 'ar' ? 'كل الوضعيات والمعرض ثلاثي الأبعاد' : 'All poses and the 3D showcase'}</Link>
+                <Link to="/posture" className="text-sm font-bold underline text-[var(--ink)]">{locale === 'ar' ? 'كل الوضعيات والمعرض ثلاثي الأبعاد' : 'All poses and the 3D showcase'}</Link>
               </section>
             )}
 
@@ -500,7 +500,7 @@ export function SimulationReportPage() {
                 {report.competencyBreakdown.map((cb) => (
                   <div key={cb.competency} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--ink)]">
+                      <span className="font-bold text-[var(--ink)]">
                         {t.practice.competencies[cb.competency]}
                       </span>
                       <span className="tabular-nums font-mono text-[var(--ink-2)]">
@@ -527,7 +527,7 @@ export function SimulationReportPage() {
             {/* Longitudinal Trend SVG Chart (if multiple runs recorded) */}
             {report.historyPoints && report.historyPoints.length > 1 && (
               <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
+                <div className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]">
                   <TrendingUp className="w-4 h-4 text-[var(--gold-ink)]" />
                   <span>{t.practice.progressOverTime}</span>
                 </div>
@@ -543,7 +543,7 @@ export function SimulationReportPage() {
                           style={{ height: `${Math.max(12, pt.avgPct)}%` }}
                         />
                       </div>
-                      <span className="text-[11px] text-[var(--ink-3)] tabular-nums">
+                      <span className="text-xs text-[var(--ink-3)] tabular-nums">
                         #{pt.runIndex}
                       </span>
                     </div>
@@ -555,7 +555,7 @@ export function SimulationReportPage() {
             {/* Strengths & Improvement Gaps */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--success)]">
+                <div className="flex items-center gap-2 text-sm font-bold text-[var(--success)]">
                   <Award className="w-4 h-4" />
                   <span>{t.practice.strengthsTitle}</span>
                 </div>
@@ -570,7 +570,7 @@ export function SimulationReportPage() {
               </section>
 
               <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--gold-ink)]">
+                <div className="flex items-center gap-2 text-sm font-bold text-[var(--gold-ink)]">
                   <Compass className="w-4 h-4" />
                   <span>{t.practice.gapsTitle}</span>
                 </div>
@@ -584,7 +584,7 @@ export function SimulationReportPage() {
                   <ul className="space-y-3 text-sm text-[var(--ink)]">
                     {report.gaps.map((gp, idx) => (
                       <li key={idx} className="space-y-1">
-                        <p className="font-medium">{locale === 'ar' ? gp.noteAr : gp.noteEn}</p>
+                        <p className="font-normal">{locale === 'ar' ? gp.noteAr : gp.noteEn}</p>
                         <p className="text-xs text-[var(--ink-2)]">
                           {locale === 'ar' ? gp.exampleAr : gp.exampleEn}
                         </p>
@@ -597,7 +597,7 @@ export function SimulationReportPage() {
 
             {/* Step-by-Step Protocol Explanations */}
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4">
-              <h2 className="text-base font-semibold text-[var(--ink)]">
+              <h2 className="text-base font-bold text-[var(--ink)]">
                 {t.practice.whyCorrectTitle}
               </h2>
               <div className="divide-y divide-[var(--line)]">
@@ -720,7 +720,7 @@ function CompetencyRadarSvg({
       {polygonPoints && (
         <polygon
           points={polygonPoints}
-          fill="rgba(176, 141, 87, 0.22)"
+          fill="color-mix(in srgb, var(--fx-gold-deep) 22%, transparent)"
           stroke="var(--gold)"
           strokeWidth="2"
         />
@@ -750,7 +750,7 @@ function CompetencyRadarSvg({
               y={pt.ly + 4}
               textAnchor="middle"
               fontSize="11"
-              fontWeight={ax.assessed ? '700' : '500'}
+              fontWeight={ax.assessed ? '700' : '400'}
               fill={ax.assessed ? 'var(--ink)' : 'var(--ink-3)'}
             >
               {ax.code}

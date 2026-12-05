@@ -94,7 +94,7 @@ export function PhotoCheckPage() {
     c.width = img.width;
     c.height = img.height + strip;
     const g = c.getContext('2d')!;
-    g.fillStyle = '#0a1330';
+    g.fillStyle = 'var(--fx-navy)';
     g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, 0, 0);
     const r = Math.max(16, img.width / 45);
@@ -103,18 +103,18 @@ export function PhotoCheckPage() {
       if (!n) return;
       g.beginPath();
       g.arc((p.x / 100) * img.width, (p.y / 100) * img.height, r, 0, Math.PI * 2);
-      g.fillStyle = '#e5484d';
+      g.fillStyle = 'var(--fx-red)';
       g.fill();
       g.lineWidth = 3;
-      g.strokeStyle = '#fff';
+      g.strokeStyle = 'var(--fx-ivory)';
       g.stroke();
-      g.fillStyle = '#fff';
+      g.fillStyle = 'var(--fx-ivory)';
       g.font = `bold ${r * 1.1}px sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(String(n), (p.x / 100) * img.width, (p.y / 100) * img.height);
     });
-    g.fillStyle = '#fff';
+    g.fillStyle = 'var(--fx-ivory)';
     g.font = '28px sans-serif';
     g.textBaseline = 'alphabetic';
     g.textAlign = ar ? 'right' : 'left';
@@ -126,7 +126,7 @@ export function PhotoCheckPage() {
   };
 
   const seg = (active: boolean) =>
-    `min-h-[40px] px-3 rounded-lg border text-sm font-semibold cursor-pointer ${active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`;
+    `min-h-[40px] px-3 rounded-lg border text-sm font-bold cursor-pointer ${active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`;
 
   return (
     <AppShell>
@@ -151,20 +151,20 @@ export function PhotoCheckPage() {
             <span className="wj-filepick-btn"><Camera className="w-4 h-4" aria-hidden="true" />{ar ? 'اختر صورة' : 'Choose an image'}</span>
             <span className="wj-filepick-name">{fileName || (ar ? 'لم تُختر صورة بعد' : 'No image chosen yet')}</span>
           </label>
-          {error && <p role="alert" className="text-[var(--c-rose)] font-semibold">{error}</p>}
+          {error && <p role="alert" className="text-[var(--danger)] font-bold">{error}</p>}
         </section>
 
         <div className="grid lg:grid-cols-2 gap-6 items-start">
           <section className={`${card} space-y-3`} aria-label={ar ? 'الصورة' : 'Photo'}>
             {src ? (
               <>
-                {pinFor && <p className="text-sm font-semibold text-[var(--c-gold)]" role="status">{ar ? 'انقر على الصورة لتحديد موضع الملاحظة.' : 'Click the photo to place the note.'}</p>}
+                {pinFor && <p className="text-sm font-bold text-[var(--gold-ink)]" role="status">{ar ? 'انقر على الصورة لتحديد موضع الملاحظة.' : 'Click the photo to place the note.'}</p>}
                 <div className="relative inline-block max-w-full" onClick={place} style={{ cursor: pinFor ? 'crosshair' : 'default' }} data-testid="photo-stage">
                   <img ref={imgRef} src={src} alt={ar ? 'الصورة المرفوعة للفحص' : 'Photo being reviewed'} className="max-w-full h-auto rounded-xl" draggable={false} />
                   {pins.map((p) => {
                     const n = result.bad.findIndex((b) => b.id === p.item) + 1;
                     return n ? (
-                      <span key={p.item} className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#e5484d] text-white text-sm font-bold flex items-center justify-center border-2 border-white" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+                      <span key={p.item} className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[var(--fx-red)] text-[var(--fx-ivory)] text-sm font-bold flex items-center justify-center border-2 border-[var(--fx-ivory)]" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
                         {n}
                       </span>
                     ) : null;
@@ -185,7 +185,7 @@ export function PhotoCheckPage() {
             <ul className="space-y-3">
               {items.map((it) => (
                 <li key={it.id} className="rounded-2xl border border-[var(--line)] p-3">
-                  <p className="font-semibold text-[var(--ink)]">{tr(locale, it.ar, it.en)}</p>
+                  <p className="font-bold text-[var(--ink)]">{tr(locale, it.ar, it.en)}</p>
                   <p className="text-sm text-[var(--ink-2)]">{tr(locale, it.whyAr, it.whyEn)}</p>
                   <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={tr(locale, it.ar, it.en)}>
                     {(['ok', 'bad', 'na'] as Mark[]).map((m) => (

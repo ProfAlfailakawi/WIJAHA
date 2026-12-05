@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { FXN } from '../../config/palette';
 /** A navy globe with a gold graticule and one light per partner capital (no textures, no map tiles). */
 export interface GlobeMarker {
   code: string;
@@ -39,15 +40,15 @@ export class GlobeScene {
 
     this.camera.position.set(0, 0.35, 4.4);
     this.camera.lookAt(0, 0, 0);
-    this.scene.add(new THREE.AmbientLight(0x8fa4d8, 0.9));
-    const key = new THREE.DirectionalLight(0xfff0d0, 1.6);
+    this.scene.add(new THREE.AmbientLight(FXN['slate'], 0.9));
+    const key = new THREE.DirectionalLight(FXN['cream'], 1.6);
     key.position.set(-3, 2, 4);
     this.scene.add(key);
 
-    const sphere = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), new THREE.MeshStandardMaterial({ color: 0x15275a, roughness: 0.7, metalness: 0.15 }));
+    const sphere = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), new THREE.MeshStandardMaterial({ color: FXN['navy-2'], roughness: 0.7, metalness: 0.15 }));
     this.globe.add(sphere);
     // Graticule every 15 degrees.
-    const lineMat = new THREE.LineBasicMaterial({ color: 0xd9b865, transparent: true, opacity: 0.22 });
+    const lineMat = new THREE.LineBasicMaterial({ color: FXN['gold'], transparent: true, opacity: 0.22 });
     for (let lat = -75; lat <= 75; lat += 15) {
       const pts = Array.from({ length: 97 }, (_, i) => toVec(lat, -180 + i * 3.75, R * 1.002));
       this.globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
@@ -57,7 +58,7 @@ export class GlobeScene {
       this.globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
     }
     // Soft atmosphere rim.
-    const rim = new THREE.Mesh(new THREE.SphereGeometry(R * 1.06, 48, 32), new THREE.MeshBasicMaterial({ color: 0xe8c882, transparent: true, opacity: 0.06, side: THREE.BackSide }));
+    const rim = new THREE.Mesh(new THREE.SphereGeometry(R * 1.06, 48, 32), new THREE.MeshBasicMaterial({ color: FXN['gold'], transparent: true, opacity: 0.06, side: THREE.BackSide }));
     this.scene.add(rim, this.globe);
     // Face the Arab world: longitude ~35E toward the camera (yaw = -(lon + 90)).
     this.baseYaw = -((35 + 90) * Math.PI) / 180;
@@ -72,12 +73,12 @@ export class GlobeScene {
       let mk = this.markers.get(m.code);
       if (!mk) {
         const pos = toVec(m.lat, m.lon, R * 1.004);
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 12), new THREE.MeshBasicMaterial({ color: FXN['ivory'] }));
         dot.position.copy(pos);
-        const halo = new THREE.Mesh(new THREE.CircleGeometry(0.07, 32), new THREE.MeshBasicMaterial({ color: 0xffd770, transparent: true, opacity: 0, depthWrite: false }));
+        const halo = new THREE.Mesh(new THREE.CircleGeometry(0.07, 32), new THREE.MeshBasicMaterial({ color: FXN['gold'], transparent: true, opacity: 0, depthWrite: false }));
         halo.position.copy(pos);
         halo.lookAt(pos.clone().multiplyScalar(2));
-        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 8), new THREE.MeshBasicMaterial({ color: 0xffd770, transparent: true, opacity: 0.85 }));
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 8), new THREE.MeshBasicMaterial({ color: FXN['gold'], transparent: true, opacity: 0.85 }));
         beam.position.copy(pos.clone().multiplyScalar(1));
         beam.lookAt(pos.clone().multiplyScalar(2));
         beam.rotateX(Math.PI / 2);
@@ -86,7 +87,7 @@ export class GlobeScene {
         this.markers.set(m.code, mk);
       }
       mk.glow = m.glow;
-      const c = new THREE.Color(0x6b7aa8).lerp(new THREE.Color(0xffd770), Math.min(1, m.glow * 1.4));
+      const c = new THREE.Color(FXN['slate']).lerp(new THREE.Color(FXN['gold']), Math.min(1, m.glow * 1.4));
       (mk.dot.material as THREE.MeshBasicMaterial).color.copy(c);
       mk.dot.scale.setScalar(m.selected ? 1.6 : 1);
       const h = 0.04 + m.glow * 0.32;

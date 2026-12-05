@@ -399,7 +399,7 @@ export function ResultPage() {
         {/* Plan Limit Calm Banner */}
         {planLimitInfo && (
           <div className="rounded-xl border border-[var(--gold)] bg-[var(--surface)] p-6 space-y-3">
-            <h2 className="text-lg font-semibold text-[var(--ink)]">
+            <h2 className="text-lg font-bold text-[var(--ink)]">
               {locale === 'ar'
                 ? `استخدمت الحد الشهري لباقتك (${planLimitInfo.used}/${planLimitInfo.limit})`
                 : `Monthly plan limit reached (${planLimitInfo.used}/${planLimitInfo.limit})`}
@@ -437,7 +437,7 @@ export function ResultPage() {
             data-testid="ai-consent-declined"
             className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-3"
           >
-            <h2 className="text-lg font-semibold text-[var(--ink)]">{t.aiConsent.declinedTitle}</h2>
+            <h2 className="text-lg font-bold text-[var(--ink)]">{t.aiConsent.declinedTitle}</h2>
             <p className="text-sm text-[var(--ink-2)] leading-relaxed">{t.aiConsent.declinedBody}</p>
             <div className="flex flex-wrap gap-3">
               <Button variant="primary" onClick={() => navigate('/tools')}>
@@ -472,7 +472,7 @@ export function ResultPage() {
             className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4"
           >
             <InvitationEnvelope stage={streamStage} blocks={partialBlocks.length} />
-            <div className="flex items-center gap-3 text-sm font-medium text-[var(--gold-ink)]">
+            <div className="flex items-center gap-3 text-sm font-normal text-[var(--gold-ink)]">
               <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t.result.streaming[streamStage]}</span>
             </div>
@@ -503,9 +503,9 @@ export function ResultPage() {
         {result && (
           <>
             {/* 1. Context Header + Editable Chips + Editable Assumption */}
-            <header className="v2-hero !rounded-[28px] px-6 sm:px-10 pt-9 pb-8 space-y-5">
+            <header className="v2-hero !rounded-3xl px-6 sm:px-10 pt-9 pb-8 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[0.72rem] tracking-[0.35em] text-[var(--gold)] uppercase">
+                <span className="text-xs tracking-[0.35em] text-[var(--gold)] uppercase">
                   {locale === 'ar' ? 'ملف المناسبة' : 'Occasion dossier'}
                 </span>
                 <span className="inline-flex items-center gap-2 text-xs text-[color:var(--primary-fg)]/80">
@@ -518,7 +518,7 @@ export function ResultPage() {
                 </span>
               </div>
 
-              <h1 className="text-3xl sm:text-[2.6rem] leading-[1.3] text-[var(--primary-fg)]">
+              <h1 className="text-3xl sm:text-5xl leading-[1.3] text-[var(--primary-fg)]">
                 {result.title}
               </h1>
 
@@ -534,7 +534,7 @@ export function ResultPage() {
                         setEditingChipVal(chip.label);
                       }}
                       title={chip.editable ? t.result.editChipPrompt : undefined}
-                      className="min-h-[36px] px-3.5 rounded-full border border-[var(--gold)]/45 text-[color:var(--primary-fg)] hover:bg-white/5 text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      className="min-h-[36px] px-3.5 rounded-full border border-[var(--gold)]/45 text-[color:var(--primary-fg)] hover:bg-[var(--fx-ivory)]/5 text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <span>{chip.label}</span>
                       {chip.editable && <SlidersHorizontal className="w-3 h-3 text-[var(--gold)]" aria-hidden="true" />}
@@ -594,7 +594,7 @@ export function ResultPage() {
                           elevateToHighSensitivity: true,
                         })
                       }
-                      className="text-[var(--gold-ink)] font-semibold underline underline-offset-2 cursor-pointer"
+                      className="text-[var(--gold-ink)] font-bold underline underline-offset-2 cursor-pointer"
                     >
                       {t.result.changeAssumption} ({assump.alternativeText})
                     </button>
@@ -615,7 +615,7 @@ export function ResultPage() {
             {result.clarification && !clarificationSkipped && (
               <section className="rounded-xl border border-[var(--gold)]/50 bg-[var(--surface)] p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--gold-ink)]">
+                  <span className="text-xs font-bold text-[var(--gold-ink)]">
                     {t.result.clarificationTitle}
                   </span>
                   <button
@@ -626,7 +626,7 @@ export function ResultPage() {
                     {t.result.skip}
                   </button>
                 </div>
-                <p className="text-sm font-medium text-[var(--ink)]">
+                <p className="text-sm font-normal text-[var(--ink)]">
                   {result.clarification.question}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -655,11 +655,10 @@ export function ResultPage() {
               <h2 className="text-xl sm:text-2xl text-[var(--ink)] mb-4">{t.result.summaryTitle}</h2>
               <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {result.summary.map((line, idx) => {
-                  const tn = ['gold', 'teal', 'indigo'][idx % 3];
                   return (
                     <li key={idx} className="v2-card p-5 flex flex-col gap-3">
-                      <span className="v2-ico w-12 h-12 text-xl font-bold tabular-nums" style={{ background: `var(--t-${tn})`, color: `var(--c-${tn})` }}>{idx + 1}</span>
-                      <span className="text-[0.98rem] leading-relaxed text-[var(--ink)]">{line}</span>
+                      <span className="v2-ico w-12 h-12 text-xl font-bold tabular-nums" style={{ background: "var(--gold-tint)", color: "var(--gold-ink)" }}>{idx + 1}</span>
+                      <span className="text-base leading-relaxed text-[var(--ink)]">{line}</span>
                     </li>
                   );
                 })}
@@ -786,7 +785,7 @@ export function ResultPage() {
                     setHighlightedRuleId(null);
                     setSourcesDrawerOpen(true);
                   }}
-                  className="font-semibold text-[var(--ink)] underline underline-offset-4 cursor-pointer"
+                  className="font-bold text-[var(--ink)] underline underline-offset-4 cursor-pointer"
                 >
                   {t.result.trust.sourcesBtn}
                 </button>
@@ -888,12 +887,12 @@ export function ResultPage() {
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold text-[var(--ink)]" dir="ltr">
+                <span className="font-mono text-xs font-bold text-[var(--ink)]" dir="ltr">
                   {src.ruleId}
                 </span>
                 <RuleLevelTag level={src.level} label={t.result.levels[src.level]} />
               </div>
-              <p className="text-sm font-medium text-[var(--ink)]">{src.ruleTitle}</p>
+              <p className="text-sm font-normal text-[var(--ink)]">{src.ruleTitle}</p>
               <p className="text-xs text-[var(--ink-3)]">
                 {src.sourceTitle} · <span className="font-mono">{src.status}</span>
               </p>

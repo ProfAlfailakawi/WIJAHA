@@ -42,10 +42,10 @@ html[data-device="duo"] .wj-header {
   padding-top: var(--duo-sa-t);
 }
 html[data-device="duo"] .wj-header > div:first-child { height: 3.25rem; }
-html[data-device="duo"] .wj-header .wj-display { font-size: 1.35rem; }
+html[data-device="duo"] .wj-header .wj-display { font-size: 25px; }
 
-html[data-device="duo"] .wj-main h1 { font-size: 1.5rem; line-height: 1.35; }
-html[data-device="duo"] .wj-main h2 { font-size: 1.2rem; line-height: 1.4; }
+html[data-device="duo"] .wj-main h1 { font-size: 25px; line-height: 1.35; }
+html[data-device="duo"] .wj-main h2 { font-size: 19px; line-height: 1.4; }
 
 /* The drawer scrolls as one block and never runs past the screen. */
 html[data-device="duo"] .wj-drawer {
@@ -81,9 +81,9 @@ html[data-device="duo"] .wj-duo-tab {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  border-radius: 14px;
-  font-size: 0.72rem;
-  font-weight: 600;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--ink-2);
   white-space: nowrap;
@@ -104,8 +104,8 @@ html[data-device="duo"] .wj-duo-new {
   justify-content: center;
   border-radius: 999px;
   background: var(--gold);
-  color: #fff;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 50%, #fff), 0 10px 22px -8px color-mix(in srgb, var(--gold) 80%, transparent);
+  color: var(--fx-ivory);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 50%, var(--fx-ivory)), var(--shadow-card);
 }
 
 /* ==========================================================================
@@ -161,7 +161,7 @@ html[data-device="duo"] .wj-duo-new {
     border-radius: 999px;
     background: var(--duo-glass);
     border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-    box-shadow: 0 12px 30px -12px rgba(15, 27, 51, 0.4);
+    box-shadow: var(--shadow-card);
     -webkit-backdrop-filter: blur(18px) saturate(1.5);
     backdrop-filter: blur(18px) saturate(1.5);
     /* sideways the column under the clock is too short for «+» and the whole capsule: it ends above the
@@ -207,7 +207,7 @@ html[data-device="duo"] .wj-duo-new {
     left: 24px;
     height: var(--duo-sa-t);
     max-width: calc(100vw - 220px);
-    font-size: 1.3rem;
+    font-size: 25px;
     font-weight: 700;
     color: var(--ink);
     white-space: nowrap;
@@ -230,7 +230,7 @@ html[data-device="duo"] .wj-duo-new {
     border-radius: 999px;
     background: var(--duo-glass);
     border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-    box-shadow: 0 12px 30px -12px rgba(15, 27, 51, 0.4);
+    box-shadow: var(--shadow-card);
     -webkit-backdrop-filter: blur(18px) saturate(1.5);
     backdrop-filter: blur(18px) saturate(1.5);
   }
@@ -296,7 +296,7 @@ html[data-device="duo"] .wj-duo-new {
     grid-row: 2;
     padding: 1.25rem 1rem 0.5rem;
     font-family: "Amiri", "IBM Plex Sans Arabic", serif;
-    font-size: 1.75rem;
+    font-size: 32px;
     font-weight: 700;
     line-height: 1.3;
     color: var(--ink);
@@ -327,11 +327,11 @@ html[data-device="duo"] .wj-duo-new {
     display: flex;
     align-items: center;
     padding-inline: 0.85rem;
-    border-radius: 12px;
+    border-radius: 8px;
     background: var(--surface);
     border: 1px solid var(--line);
-    font-size: 0.85rem;
-    font-weight: 600;
+    font-size: 15px;
+    font-weight: 700;
     color: var(--ink);
   }
   html[data-device="duo"] .wj-footer p { text-align: start; margin-top: 0.5rem; }
@@ -345,8 +345,8 @@ html[data-device="duo"] .wj-duo-new {
     overscroll-behavior: contain;
     padding-top: var(--duo-sa-t);
     padding-bottom: calc(var(--duo-bar-h) + 32px + var(--duo-sa-b));
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 100px), transparent calc(100% - 24px));
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 100px), transparent calc(100% - 24px));
+    -webkit-mask-image: linear-gradient(to bottom, var(--fx-navy) calc(100% - 100px), transparent calc(100% - 24px));
+    mask-image: linear-gradient(to bottom, var(--fx-navy) calc(100% - 100px), transparent calc(100% - 24px));
   }
   /* .wj-main is a flex column with a fixed height here: without this its sections (the home hero) shrank
      below their content and were cut by their own overflow:hidden. The pane scrolls instead. */
@@ -372,7 +372,7 @@ html[data-device="duo"] .wj-duo-new {
     border-radius: 999px;
     background: var(--duo-glass);
     border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-    box-shadow: 0 12px 30px -12px rgba(15, 27, 51, 0.4);
+    box-shadow: var(--shadow-card);
     -webkit-backdrop-filter: blur(18px) saturate(1.5);
     backdrop-filter: blur(18px) saturate(1.5);
   }
@@ -471,8 +471,8 @@ html[data-device="duo"][data-shell="app"] .wj-header {
   html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-tab span { display: none; }
   html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-main {
     padding-bottom: calc(24px + var(--duo-sa-b));
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+    -webkit-mask-image: linear-gradient(to bottom, var(--fx-navy) calc(100% - 56px), transparent);
+    mask-image: linear-gradient(to bottom, var(--fx-navy) calc(100% - 56px), transparent);
   }
   html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-toast {
     bottom: calc(16px + var(--duo-sa-b));
@@ -499,12 +499,12 @@ html[data-device="duo"][data-shell="app"] .wj-header {
   }
 }
 html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-bar {
-  background: rgb(15 23 42 / 0.86);
-  border-color: rgb(255 255 255 / 0.1);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 12px 30px rgb(10 14 12 / 0.28);
+  background: color-mix(in srgb, var(--fx-navy) 86%, transparent);
+  border-color: color-mix(in srgb, var(--fx-ivory) 10%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--fx-ivory) 6%, transparent) inset, var(--shadow-card);
 }
-html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-tab { color: rgb(255 255 255 / 0.82); }
+html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-tab { color: color-mix(in srgb, var(--fx-ivory) 82%, transparent); }
 html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) :is(.wj-duo-tab[aria-current="page"], .wj-duo-tab[aria-expanded="true"]) {
-  color: #fff;
-  background: rgb(255 255 255 / 0.16);
+  color: var(--fx-ivory);
+  background: color-mix(in srgb, var(--fx-ivory) 16%, transparent);
 }

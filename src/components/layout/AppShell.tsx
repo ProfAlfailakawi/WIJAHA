@@ -147,7 +147,7 @@ export function SignInModal() {
         <div className="border-t border-[var(--line)] pt-4">
           {!codeSent ? (
             <form onSubmit={(e) => void handleSendMagic(e)} className="space-y-3">
-              <label className="block text-xs font-medium text-[var(--ink-2)]">
+              <label className="block text-xs font-normal text-[var(--ink-2)]">
                 {t.auth.magicEmailLabel}
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
@@ -170,7 +170,7 @@ export function SignInModal() {
               <div className="flex items-center justify-between text-xs text-[var(--ink-2)]">
                 <span>{email}</span>
                 {devCode && (
-                  <span className="tabular-nums font-medium text-[var(--gold-ink)]">
+                  <span className="tabular-nums font-normal text-[var(--gold-ink)]">
                     {locale === 'ar' ? `رمز المعاينة: ${devCode}` : `Preview code: ${devCode}`}
                   </span>
                 )}
@@ -195,7 +195,7 @@ export function SignInModal() {
 
         {state.demoLoginEnabled === true && (
           <div className="border-t border-[var(--line)] pt-4">
-            <p className="text-xs font-medium text-[var(--ink-3)] mb-2.5">{t.auth.demoTitle}</p>
+            <p className="text-xs font-normal text-[var(--ink-3)] mb-2.5">{t.auth.demoTitle}</p>
             <div className="grid grid-cols-1 gap-2">
               {demoAccounts
                 .filter(
@@ -211,10 +211,10 @@ export function SignInModal() {
                   onClick={() => void handleDemo(acc.email)}
                   className="min-h-[42px] w-full text-start px-3.5 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] hover:bg-[var(--bg)] transition-colors text-xs text-[var(--ink)] flex items-center justify-between gap-2 cursor-pointer"
                 >
-                  <span className="font-medium">
+                  <span className="font-normal">
                     {locale === 'ar' ? acc.labelAr : acc.labelEn}
                   </span>
-                  <span className="text-[var(--ink-3)] font-mono text-[11px]" dir="ltr">
+                  <span className="text-[var(--ink-3)] font-mono text-xs" dir="ltr">
                     {acc.email}
                   </span>
                 </button>
@@ -309,7 +309,7 @@ export function AppShell({
               <span className="wj-display text-2xl leading-none">
                 {locale === 'ar' ? BRAND.nameAr : BRAND.nameEn}
               </span>
-              <span className="hidden sm:inline text-xs font-medium text-[var(--ink-3)] tracking-widest uppercase">
+              <span className="hidden sm:inline text-xs font-normal text-[var(--ink-3)] tracking-widest uppercase">
                 {locale === 'ar' ? BRAND.nameEn : BRAND.nameAr}
               </span>
             </div>
@@ -328,7 +328,7 @@ export function AppShell({
                   to={item.to}
                   className={`text-sm whitespace-nowrap items-center justify-center min-h-[44px] min-w-[44px] transition-colors py-2 ${
                     active
-                      ? 'text-[var(--ink)] font-semibold border-b-2 border-[var(--gold)]'
+                      ? 'text-[var(--ink)] font-bold border-b-2 border-[var(--gold)]'
                       : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
                   }`}
                 >
@@ -345,7 +345,7 @@ export function AppShell({
                   aria-current={active ? 'page' : undefined}
                   className={`wj-tool-link ${item.wide ? 'hidden xl:inline-flex' : 'hidden lg:inline-flex'} text-sm whitespace-nowrap items-center justify-center min-h-[44px] min-w-[44px] transition-colors py-2 ${
                     active
-                      ? 'text-[var(--ink)] font-semibold border-b-2 border-[var(--gold)]'
+                      ? 'text-[var(--ink)] font-bold border-b-2 border-[var(--gold)]'
                       : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
                   }`}
                 >
@@ -358,7 +358,7 @@ export function AppShell({
                 to="/admin"
                 className={`text-sm whitespace-nowrap transition-colors py-2 inline-flex items-center gap-1.5 ${
                   location.pathname.startsWith('/admin')
-                    ? 'text-[var(--ink)] font-semibold border-b-2 border-[var(--gold)]'
+                    ? 'text-[var(--ink)] font-bold border-b-2 border-[var(--gold)]'
                     : 'text-[var(--gold-ink)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -391,7 +391,7 @@ export function AppShell({
               type="button"
               onClick={toggleLanguage}
               aria-label={locale === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
-              className="hidden md:inline-flex min-w-[44px] min-h-[44px] px-2.5 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors whitespace-nowrap cursor-pointer"
+              className="hidden md:inline-flex min-w-[44px] min-h-[44px] px-2.5 items-center justify-center gap-1.5 rounded-lg text-xs font-bold text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors whitespace-nowrap cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t.nav.switchLang}</span>
@@ -401,7 +401,7 @@ export function AppShell({
               <div className="hidden md:flex items-center gap-2">
                 <Link
                   to="/account"
-                  className="min-h-[40px] px-3 inline-flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-2)] text-xs font-medium text-[var(--ink)] whitespace-nowrap"
+                  className="min-h-[40px] px-3 inline-flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-2)] text-xs font-normal text-[var(--ink)] whitespace-nowrap"
                 >
                   <User className="w-3.5 h-3.5 text-[var(--gold-ink)]" aria-hidden="true" />
                   <span className="max-w-[130px] truncate">{state.actor.name}</span>
@@ -437,7 +437,7 @@ export function AppShell({
             {state.authenticated && state.actor ? (
               <div className="pb-3 mb-2 border-b border-[var(--line)] flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold text-[var(--ink)]">{state.actor.name}</p>
+                  <p className="text-sm font-bold text-[var(--ink)]">{state.actor.name}</p>
                   <p className="text-xs text-[var(--ink-3)]" dir="ltr">
                     {state.actor.email}
                   </p>
@@ -482,7 +482,7 @@ export function AppShell({
                   setMobileMenuOpen(false);
                   navigate(item.to);
                 }}
-                className="w-full min-h-[44px] px-3 py-2 rounded-lg text-start text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-2)] flex items-center gap-2.5 cursor-pointer"
+                className="w-full min-h-[44px] px-3 py-2 rounded-lg text-start text-sm font-normal text-[var(--ink)] hover:bg-[var(--surface-2)] flex items-center gap-2.5 cursor-pointer"
               >
                 {item.label}
               </button>
@@ -567,7 +567,7 @@ export function AppShell({
               {t.footer.disclaimer}
             </Link>
           </div>
-          <p className="wj-brand-note text-[12px] text-[var(--ink-3)] text-center sm:text-end">
+          <p className="wj-brand-note text-xs text-[var(--ink-3)] text-center sm:text-end">
             {locale === 'ar' ? BRAND.nameAr : BRAND.nameEn}
           </p>
         </div>

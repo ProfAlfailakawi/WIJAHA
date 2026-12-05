@@ -24,7 +24,7 @@ export function AboutPage() {
     <AppShell>
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 space-y-10">
         <header className="space-y-3">
-          <p className="text-xs font-semibold tracking-widest uppercase text-[var(--gold-ink)]">
+          <p className="text-xs font-bold tracking-widest uppercase text-[var(--gold-ink)]">
             {BRAND.taglineEn}
           </p>
           <h1 className="text-2xl sm:text-4xl font-bold text-[var(--ink)] leading-snug">
@@ -49,7 +49,7 @@ export function AboutPage() {
             }
             className="w-full h-64 sm:h-80"
           />
-          <figcaption className="px-4 py-2 text-[11px] text-[var(--ink-3)] border-t border-[var(--line)]">
+          <figcaption className="px-4 py-2 text-xs text-[var(--ink-3)] border-t border-[var(--line)]">
             {locale === 'ar'
               ? 'مشهد تمثيلي توضيحي للضيافة والمراسم الرسمية.'
               : 'Illustrative editorial representation of formal hospitality and protocol.'}
@@ -329,19 +329,19 @@ export function DevComponentsPage() {
           <h2 className="text-base font-bold text-[var(--ink)]">Verified Contrast Ratios (≥ 4.5:1)</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
             <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-semibold">Light --ink / --bg</p>
+              <p className="font-bold">Light --ink / --bg</p>
               <p className="text-lg font-bold text-[var(--success)] mt-1">{lightInkContrast}:1</p>
             </div>
             <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-semibold">Light --ink-3 / --bg</p>
+              <p className="font-bold">Light --ink-3 / --bg</p>
               <p className="text-lg font-bold text-[var(--success)] mt-1">{lightInk3Contrast}:1</p>
             </div>
             <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-semibold">Light --gold-ink / --bg</p>
+              <p className="font-bold">Light --gold-ink / --bg</p>
               <p className="text-lg font-bold text-[var(--success)] mt-1">{lightGoldInkContrast}:1</p>
             </div>
             <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-semibold">Dark --ink-3 / --bg</p>
+              <p className="font-bold">Dark --ink-3 / --bg</p>
               <p className="text-lg font-bold text-[var(--success)] mt-1">{darkInk3Contrast}:1</p>
             </div>
           </div>
@@ -407,8 +407,8 @@ export function NotFoundPage() {
           </Button>
         </form>
         <div className="flex flex-wrap justify-center gap-2">
-          <Link to="/" className="min-h-[44px] inline-flex items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)]">{dir === 'rtl' ? 'العودة إلى الرئيسية' : 'Back to home'}</Link>
-          <Link to="/tools" className="min-h-[44px] inline-flex items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)]">{dir === 'rtl' ? 'تصفّح الأدوات' : 'Browse tools'}</Link>
+          <Link to="/" className="min-h-[44px] inline-flex items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-bold text-[var(--ink)] hover:bg-[var(--surface-2)]">{dir === 'rtl' ? 'العودة إلى الرئيسية' : 'Back to home'}</Link>
+          <Link to="/tools" className="min-h-[44px] inline-flex items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-bold text-[var(--ink)] hover:bg-[var(--surface-2)]">{dir === 'rtl' ? 'تصفّح الأدوات' : 'Browse tools'}</Link>
         </div>
       </div>
     </AppShell>

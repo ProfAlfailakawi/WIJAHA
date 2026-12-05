@@ -51,21 +51,21 @@ export interface HeroHallHandle {
 function StaticHall({ plan }: { plan: Plan }) {
   return (
     <svg viewBox={`0 0 ${ROOM.w} ${ROOM.h}`} preserveAspectRatio="xMidYMid meet" className="wj-hero-hall-svg" aria-hidden="true" data-testid="hero-hall-static">
-      <g fill="none" stroke="#E8C882" strokeOpacity=".55" strokeWidth="2">
+      <g fill="none" stroke="var(--fx-gold)" strokeOpacity=".55" strokeWidth="2">
         {plan.furniture.map((f, i) =>
           f.kind === 'ellipse' ? (
-            <ellipse key={i} cx={f.cx} cy={f.cy} rx={f.rx} ry={f.ry} fill="#E8C882" fillOpacity=".08" />
+            <ellipse key={i} cx={f.cx} cy={f.cy} rx={f.rx} ry={f.ry} fill="var(--fx-gold)" fillOpacity=".08" />
           ) : f.kind === 'rrect' ? (
-            <rect key={i} x={f.x} y={f.y} width={f.w} height={f.h} rx={f.r} fill="#E8C882" fillOpacity={f.tone === 'rug' ? 0.04 : 0.08} />
+            <rect key={i} x={f.x} y={f.y} width={f.w} height={f.h} rx={f.r} fill="var(--fx-gold)" fillOpacity={f.tone === 'rug' ? 0.04 : 0.08} />
           ) : (
             <circle key={i} cx={f.x} cy={f.y} r="10" />
           ),
         )}
       </g>
       {plan.seats.map((s) => (
-        <circle key={s.rank} cx={s.x} cy={s.y} r={s.rank <= 2 ? 15 : 12} fill={s.rank === 2 ? '#E8C882' : s.rank === 1 ? '#F7F2E8' : 'none'} fillOpacity={s.rank <= 2 ? 0.9 : 1} stroke="#E8C882" strokeOpacity=".8" strokeWidth="2.5" />
+        <circle key={s.rank} cx={s.x} cy={s.y} r={s.rank <= 2 ? 15 : 12} fill={s.rank === 2 ? 'var(--fx-gold)' : s.rank === 1 ? 'var(--fx-ivory)' : 'none'} fillOpacity={s.rank <= 2 ? 0.9 : 1} stroke="var(--fx-gold)" strokeOpacity=".8" strokeWidth="2.5" />
       ))}
-      <path d={`M${plan.door.x - plan.door.w / 2} ${ROOM.h - 2}H${plan.door.x + plan.door.w / 2}`} stroke="#E8C882" strokeWidth="4" />
+      <path d={`M${plan.door.x - plan.door.w / 2} ${ROOM.h - 2}H${plan.door.x + plan.door.w / 2}`} stroke="var(--fx-gold)" strokeWidth="4" />
     </svg>
   );
 }

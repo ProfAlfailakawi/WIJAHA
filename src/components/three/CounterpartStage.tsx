@@ -59,7 +59,7 @@ export function CounterpartStage({ reaction, name, role, ar }: { reaction: React
     <div className="wj-counterpart" data-reaction={reaction} data-testid="counterpart-stage">
       <div ref={host} className="absolute inset-0" aria-hidden="true" />
       <div className="wj-counterpart-caption" aria-live="polite">
-        {name && <span className="font-semibold">{name}{role && role !== name ? ` · ${role}` : ''}</span>}
+        {name && <span className="font-bold">{name}{role && role !== name ? ` · ${role}` : ''}</span>}
         <span className="wj-counterpart-reaction">{ar ? text.ar : text.en}</span>
       </div>
     </div>

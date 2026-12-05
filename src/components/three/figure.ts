@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { lerpPose, POSES, type Pose } from '../../shared/tools/poses.ts';
 
+import { FXN } from '../../config/palette';
 const rad = (d: number) => (d * Math.PI) / 180;
-const GOLD = 0xd9b865;
+const GOLD = FXN['gold'];
 
 interface Limb {
   upper: THREE.Group;
@@ -27,8 +28,8 @@ export class Mannequin {
   private chest: THREE.Mesh;
 
   constructor() {
-    const skin = new THREE.MeshStandardMaterial({ color: 0xe9d3b6, roughness: 0.5 });
-    const cloth = new THREE.MeshStandardMaterial({ color: 0x1b2a55, roughness: 0.55, metalness: 0.1 });
+    const skin = new THREE.MeshStandardMaterial({ color: FXN['sand'], roughness: 0.5 });
+    const cloth = new THREE.MeshStandardMaterial({ color: FXN['navy-2'], roughness: 0.55, metalness: 0.1 });
     const trim = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.85, roughness: 0.3 });
     const cap = (r: number, len: number, m: THREE.Material) => {
       const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), m);
@@ -114,7 +115,7 @@ export class Mannequin {
       foot.position.set(0, -0.47, 0.07);
       foot.scale.set(1, 1, 0.8);
       // The sole is tinted so the "do not show the soles" lesson is visible at a glance.
-      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.012, 0.24), new THREE.MeshStandardMaterial({ color: 0xb8402f, roughness: 0.6 }));
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.012, 0.24), new THREE.MeshStandardMaterial({ color: FXN['red'], roughness: 0.6 }));
       sole.position.set(0, -0.51, 0.07);
       this.soles.push(sole);
       lower.add(foot, sole);
@@ -125,8 +126,8 @@ export class Mannequin {
 
     // Props
     this.chair = new THREE.Group();
-    const wood = new THREE.MeshStandardMaterial({ color: 0x6b4b22, roughness: 0.6 });
-    const pad = new THREE.MeshStandardMaterial({ color: 0x8a2f3b, roughness: 0.8 });
+    const wood = new THREE.MeshStandardMaterial({ color: FXN['wood'], roughness: 0.6 });
+    const pad = new THREE.MeshStandardMaterial({ color: FXN['red'], roughness: 0.8 });
     const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), pad);
     seat.position.set(0, 0.43, 0.04);
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.05), pad);
@@ -138,7 +139,7 @@ export class Mannequin {
       this.chair.add(l);
     }
     this.chair.traverse((n) => ((n as THREE.Mesh).isMesh ? ((n as THREE.Mesh).castShadow = (n as THREE.Mesh).receiveShadow = true) : undefined));
-    this.cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.1, 32), new THREE.MeshStandardMaterial({ color: 0x8a2f3b, roughness: 0.9 }));
+    this.cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.1, 32), new THREE.MeshStandardMaterial({ color: FXN['red'], roughness: 0.9 }));
     this.cushion.position.y = 0.05;
     this.cushion.castShadow = this.cushion.receiveShadow = true;
     this.root.add(this.chair, this.cushion);
@@ -147,7 +148,7 @@ export class Mannequin {
 
   /** Whether soles should be highlighted (kept subtle unless the pose is the "avoid" one). */
   setSoleEmphasis(on: boolean) {
-    for (const s of this.soles) (s.material as THREE.MeshStandardMaterial).emissive.set(on ? 0x7a1a10 : 0x000000);
+    for (const s of this.soles) (s.material as THREE.MeshStandardMaterial).emissive.set(on ? FXN['red'] : 0x000000);
   }
 
   apply(p: Pose) {
@@ -203,10 +204,10 @@ export class PostureScene {
     el.setAttribute('data-testid', 'posture-canvas');
     host.appendChild(el);
 
-    this.scene.background = new THREE.Color(0x0e1630);
-    this.scene.fog = new THREE.Fog(0x0e1630, 6, 14);
-    this.scene.add(new THREE.HemisphereLight(0xfff3dc, 0x2a3358, 0.9));
-    const key = new THREE.DirectionalLight(0xfff0d0, 2.1);
+    this.scene.background = new THREE.Color(FXN['navy']);
+    this.scene.fog = new THREE.Fog(FXN['navy'], 6, 14);
+    this.scene.add(new THREE.HemisphereLight(FXN['sand'], FXN['navy-2'], 0.9));
+    const key = new THREE.DirectionalLight(FXN['cream'], 2.1);
     key.position.set(-2.5, 4, 3);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
@@ -215,11 +216,11 @@ export class PostureScene {
     key.shadow.camera.top = 2.5;
     key.shadow.camera.bottom = -1;
     key.shadow.bias = -0.0005;
-    const rim = new THREE.DirectionalLight(0x6fb2ff, 1.1);
+    const rim = new THREE.DirectionalLight(FXN['slate'], 1.1);
     rim.position.set(3, 2.5, -3);
     this.scene.add(key, rim);
 
-    const stage = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.55, 0.05, 64), new THREE.MeshStandardMaterial({ color: 0x1a2650, roughness: 0.35, metalness: 0.2 }));
+    const stage = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.55, 0.05, 64), new THREE.MeshStandardMaterial({ color: FXN['navy-2'], roughness: 0.35, metalness: 0.2 }));
     stage.position.y = -0.025;
     stage.receiveShadow = true;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.018, 10, 96), new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.9, roughness: 0.25 }));

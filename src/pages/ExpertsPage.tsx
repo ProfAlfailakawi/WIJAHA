@@ -114,7 +114,7 @@ export function ExpertsListPage() {
                         <h2 className="text-lg font-bold text-[var(--ink)]">
                           {locale === 'ar' ? ex.nameAr : ex.nameEn}
                         </h2>
-                        <p className="text-xs font-medium text-[var(--gold-ink)] leading-relaxed">
+                        <p className="text-xs font-normal text-[var(--gold-ink)] leading-relaxed">
                           {locale === 'ar' ? ex.titleAr : ex.titleEn}
                         </p>
                       </div>
@@ -150,7 +150,7 @@ export function ExpertsListPage() {
                     className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 flex flex-col justify-between gap-5"
                   >
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--gold-ink)] tabular-nums">
+                      <div className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--gold-ink)] tabular-nums">
                         <span>
                           {!commerceVisible()
                             ? null
@@ -182,7 +182,7 @@ export function ExpertsListPage() {
                       </p>
 
                       <div className="space-y-1">
-                        <p className="text-xs font-semibold text-[var(--ink-3)]">
+                        <p className="text-xs font-bold text-[var(--ink-3)]">
                           {t.experts.deliverables}
                         </p>
                         <ul className="space-y-1 text-xs text-[var(--ink)]">
@@ -262,7 +262,7 @@ export function ExpertDetailPage() {
                   <h1 className="text-2xl font-bold text-[var(--ink)]">
                     {locale === 'ar' ? expert.nameAr : expert.nameEn}
                   </h1>
-                  <p className="text-sm font-medium text-[var(--gold-ink)] mt-0.5">
+                  <p className="text-sm font-normal text-[var(--gold-ink)] mt-0.5">
                     {locale === 'ar' ? expert.titleAr : expert.titleEn}
                   </p>
                 </div>
@@ -284,7 +284,7 @@ export function ExpertDetailPage() {
                   >
                     <div className="space-y-2">
                       {commerceVisible() && (
-                        <p className="text-xs font-semibold text-[var(--gold-ink)] tabular-nums">
+                        <p className="text-xs font-bold text-[var(--gold-ink)] tabular-nums">
                           {srv.pricingType === 'fixed' && srv.priceAmountKwd
                             ? `${srv.priceAmountKwd} KWD`
                             : t.pricing.quote}
@@ -418,7 +418,7 @@ export function ServiceRequestPage() {
     <AppShell>
       <div className="max-w-2xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         <header className="space-y-1.5">
-          <p className="text-xs font-semibold text-[var(--gold-ink)] flex items-center gap-1.5">
+          <p className="text-xs font-bold text-[var(--gold-ink)] flex items-center gap-1.5">
             <UserCheck className="w-4 h-4" />
             <span>{t.experts.requestFormTitle}</span>
           </p>
@@ -458,7 +458,7 @@ export function ServiceRequestPage() {
             )}
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[var(--ink)]">
+              <label className="block text-xs font-bold text-[var(--ink)]">
                 {t.experts.nameLabel}
               </label>
               <input
@@ -472,7 +472,7 @@ export function ServiceRequestPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[var(--ink)]">
+              <label className="block text-xs font-bold text-[var(--ink)]">
                 {t.experts.emailLabel}
               </label>
               <input
@@ -486,7 +486,7 @@ export function ServiceRequestPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[var(--ink)]">
+              <label className="block text-xs font-bold text-[var(--ink)]">
                 {t.experts.notesLabel}
               </label>
               <textarea

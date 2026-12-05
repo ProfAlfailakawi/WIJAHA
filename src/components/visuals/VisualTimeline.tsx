@@ -22,18 +22,18 @@ import { inferTimelineKind, type TimelineKind } from '../../shared/visuals/timel
 type IconType = React.ComponentType<React.SVGProps<SVGSVGElement> & { size?: number | string }>;
 
 const KIND: Record<TimelineKind, { icon: IconType; tint: string; color: string }> = {
-  arrival: { icon: Plane, tint: 'var(--t-indigo)', color: 'var(--c-indigo)' },
-  welcome: { icon: Handshake, tint: 'var(--t-gold)', color: 'var(--c-gold)' },
-  coffee: { icon: Coffee, tint: 'var(--t-gold)', color: 'var(--c-gold)' },
-  meeting: { icon: Users, tint: 'var(--t-indigo)', color: 'var(--c-indigo)' },
-  meal: { icon: Utensils, tint: 'var(--t-rose)', color: 'var(--c-rose)' },
-  prayer: { icon: Moon, tint: 'var(--t-teal)', color: 'var(--c-teal)' },
-  gift: { icon: Gift, tint: 'var(--t-violet)', color: 'var(--c-violet)' },
-  photo: { icon: Camera, tint: 'var(--t-violet)', color: 'var(--c-violet)' },
-  signing: { icon: PenLine, tint: 'var(--t-indigo)', color: 'var(--c-indigo)' },
-  transfer: { icon: Car, tint: 'var(--t-teal)', color: 'var(--c-teal)' },
-  departure: { icon: DoorOpen, tint: 'var(--t-gold)', color: 'var(--c-gold)' },
-  rest: { icon: Armchair, tint: 'var(--t-teal)', color: 'var(--c-teal)' },
+  arrival: { icon: Plane, tint: 'var(--surface-2)', color: 'var(--ink-2)' },
+  welcome: { icon: Handshake, tint: 'var(--gold-tint)', color: 'var(--gold-ink)' },
+  coffee: { icon: Coffee, tint: 'var(--gold-tint)', color: 'var(--gold-ink)' },
+  meeting: { icon: Users, tint: 'var(--surface-2)', color: 'var(--ink-2)' },
+  meal: { icon: Utensils, tint: 'var(--gold-tint)', color: 'var(--gold-ink)' },
+  prayer: { icon: Moon, tint: 'var(--gold-tint)', color: 'var(--gold-ink)' },
+  gift: { icon: Gift, tint: 'var(--surface-2)', color: 'var(--ink-2)' },
+  photo: { icon: Camera, tint: 'var(--surface-2)', color: 'var(--ink-2)' },
+  signing: { icon: PenLine, tint: 'var(--surface-2)', color: 'var(--ink-2)' },
+  transfer: { icon: Car, tint: 'var(--gold-tint)', color: 'var(--gold-ink)' },
+  departure: { icon: DoorOpen, tint: 'var(--gold-tint)', color: 'var(--gold-ink)' },
+  rest: { icon: Armchair, tint: 'var(--gold-tint)', color: 'var(--gold-ink)' },
   generic: { icon: Building2, tint: 'var(--surface-2)', color: 'var(--ink-2)' },
 };
 
@@ -96,7 +96,7 @@ export function VisualTimeline({ days, onInspectRule, locale }: { days: VisualDa
                           {item.time}
                         </span>
                       )}
-                      <p className="text-[0.95rem] font-bold text-[var(--ink)]">{item.title}</p>
+                      <p className="text-base font-bold text-[var(--ink)]">{item.title}</p>
                     </div>
                     {item.detail && <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-2)]">{item.detail}</p>}
                     {(item.location || item.ruleId) && (
@@ -108,7 +108,7 @@ export function VisualTimeline({ days, onInspectRule, locale }: { days: VisualDa
                           </span>
                         )}
                         {item.ruleId && (
-                          <button type="button" onClick={() => onInspectRule?.(item.ruleId!)} className="font-mono text-[11px] hover:text-[var(--ink)] underline cursor-pointer" dir="ltr">
+                          <button type="button" onClick={() => onInspectRule?.(item.ruleId!)} className="font-mono text-xs hover:text-[var(--ink)] underline cursor-pointer" dir="ltr">
                             {item.ruleId}
                           </button>
                         )}

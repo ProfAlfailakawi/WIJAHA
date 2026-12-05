@@ -73,7 +73,7 @@ export function GuestsEnter({ hall, ar, className }: { hall: React.RefObject<Hal
     }
   };
 
-  const btn = 'min-h-[40px] inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer disabled:opacity-50';
+  const btn = 'min-h-[40px] inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer disabled:opacity-50';
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className ?? ''}`} data-testid="guests-enter">
       <button type="button" className={`${btn} !bg-[var(--primary)] !text-[var(--primary-fg)] !border-[var(--primary)]`} onClick={() => void play()} disabled={busy} data-testid="guests-enter-play">
@@ -81,7 +81,7 @@ export function GuestsEnter({ hall, ar, className }: { hall: React.RefObject<Hal
         {busy ? (ar ? 'الضيوف يدخلون…' : 'Guests entering…') : ar ? 'دخول الضيوف' : 'Guests enter'}
       </button>
       {canRecord && (
-        <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink-2)] min-h-[40px] cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--ink-2)] min-h-[40px] cursor-pointer">
           <input type="checkbox" checked={record} onChange={(e) => setRecord(e.target.checked)} disabled={busy} className="w-4 h-4 accent-[var(--gold)]" data-testid="guests-enter-record" />
           <Video className="w-4 h-4" aria-hidden="true" />
           {ar ? 'سجّل مقطعاً قصيراً' : 'Record a short clip'}

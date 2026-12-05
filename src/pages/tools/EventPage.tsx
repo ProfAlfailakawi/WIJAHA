@@ -64,7 +64,7 @@ export function EventPage() {
   const liveLink = `/live?t=${encodeURIComponent(ev.templateId)}${ev.start ? `&s=${encodeURIComponent(ev.start)}` : ''}`;
 
   const Field = ({ k, label, type = 'text', ph }: { k: keyof EventFile; label: string; type?: string; ph?: string }) => (
-    <label className="block text-sm font-semibold text-[var(--ink)]">
+    <label className="block text-sm font-bold text-[var(--ink)]">
       {label}
       <input className={`${input} mt-1`} type={type} value={ev[k]} onChange={set(k)} placeholder={ph} data-testid={`ev-${k}`} />
     </label>
@@ -83,7 +83,7 @@ export function EventPage() {
         <div className="grid lg:grid-cols-2 gap-6 items-start">
           <section className={`${card} grid gap-4 sm:grid-cols-2`} aria-label={ar ? 'بيانات الفعالية' : 'Event details'}>
             <div className="sm:col-span-2"><Field k="name" label={ar ? 'اسم الفعالية' : 'Event name'} ph={ar ? 'حفل استقبال وفد…' : 'Reception for the delegation…'} /></div>
-            <label className="block text-sm font-semibold text-[var(--ink)]">
+            <label className="block text-sm font-bold text-[var(--ink)]">
               {ar ? 'النوع' : 'Type'}
               <select className={`${input} mt-1`} value={ev.templateId} onChange={set('templateId')} data-testid="ev-templateId">
                 {TEMPLATES.map((t) => <option key={t.id} value={t.id}>{tr(locale, t.ar, t.en)}</option>)}
@@ -104,14 +104,14 @@ export function EventPage() {
               <ul className="space-y-1.5" data-testid="ev-ready">
                 {items.map((i) => (
                   <li key={i.id} className="flex items-start gap-2 text-[var(--ink)]" data-ok={i.ok}>
-                    {i.ok ? <CheckCircle2 className="w-5 h-5 text-[var(--c-teal)] shrink-0" aria-label={ar ? 'تم' : 'Done'} /> : <Circle className="w-5 h-5 text-[var(--ink-3)] shrink-0" aria-label={ar ? 'لم يتم' : 'Not done'} />}
+                    {i.ok ? <CheckCircle2 className="w-5 h-5 text-[var(--success)] shrink-0" aria-label={ar ? 'تم' : 'Done'} /> : <Circle className="w-5 h-5 text-[var(--ink-3)] shrink-0" aria-label={ar ? 'لم يتم' : 'Not done'} />}
                     <span>{tr(locale, i.ar, i.en)}</span>
                   </li>
                 ))}
               </ul>
               {clashes.length > 0 && (
-                <div role="alert" className="rounded-2xl border border-[var(--c-rose)] p-3 space-y-1" data-testid="ev-clash">
-                  <p className="font-bold text-[var(--c-rose)]">{ar ? 'تنبيه: تاريخك يصادف:' : 'Warning: your date falls on:'}</p>
+                <div role="alert" className="rounded-2xl border border-[var(--danger)] p-3 space-y-1" data-testid="ev-clash">
+                  <p className="font-bold text-[var(--danger)]">{ar ? 'تنبيه: تاريخك يصادف:' : 'Warning: your date falls on:'}</p>
                   {clashes.map((c) => (
                     <p key={c.def.id + (c.country ?? '')} className="text-[var(--ink)]">
                       {tr(locale, c.def.nameAr, c.def.nameEn)} — {c.country ? tr(locale, COUNTRY_NAMES[c.country].ar, COUNTRY_NAMES[c.country].en) : tr(locale, 'كل الدول', 'All countries')}
@@ -121,7 +121,7 @@ export function EventPage() {
                 </div>
               )}
               {clashes.length === 0 && ev.start && partners.some((p) => fallsOnWeekend(p, new Date(ev.start.slice(0, 10) + 'T00:00:00Z'))) && (
-                <p className="text-sm text-[var(--c-gold)]" data-testid="ev-weekend">{ar ? 'تنبيه: التاريخ يصادف عطلة أسبوعية عند أحد شركائك.' : 'Note: the date falls on a weekend for one of your partners.'}</p>
+                <p className="text-sm text-[var(--gold-ink)]" data-testid="ev-weekend">{ar ? 'تنبيه: التاريخ يصادف عطلة أسبوعية عند أحد شركائك.' : 'Note: the date falls on a weekend for one of your partners.'}</p>
               )}
             </section>
 

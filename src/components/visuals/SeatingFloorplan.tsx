@@ -150,17 +150,17 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
         </text>
       )}
       {layout === 'theatre' && (
-        <text x={ROOM.w / 2} y="138" textAnchor="middle" fontSize="14" fontWeight="600" fill="var(--ink-2)">
+        <text x={ROOM.w / 2} y="138" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-2)">
           {tr(locale, 'المنصة', 'Stage')}
         </text>
       )}
       {layout === 'round' && (
-        <text x="400" y="262" textAnchor="middle" fontSize="15" fontWeight="700" fill="#f6e7c1">
+        <text x="400" y="262" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--fx-cream)">
           {tr(locale, 'مائدة رسمية', 'Formal table')}
         </text>
       )}
       {layout === 'rect' && (
-        <text x="400" y="262" textAnchor="middle" fontSize="15" fontWeight="700" fill="#f6e7c1">
+        <text x="400" y="262" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--fx-cream)">
           {tr(locale, 'طاولة المباحثات', 'Negotiation table')}
         </text>
       )}
@@ -214,11 +214,11 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
           >
             <title>{`${seat.rank ?? ''} · ${seat.label}${seat.role ? ` (${seat.role})` : ''}`}</title>
             {layout === 'majlis' ? (
-              <rect x={x - 21} y={y - 21} width="42" height="42" rx="12" fill="var(--vz-cushion, #e9dcbd)" stroke="var(--vz-sofa-line, #c9b383)" strokeWidth="1.2" transform={`rotate(${facingFor(seat) - 90} ${x} ${y})`} />
+              <rect x={x - 21} y={y - 21} width="42" height="42" rx="12" fill="var(--vz-cushion)" stroke="var(--vz-sofa-line)" strokeWidth="1.2" transform={`rotate(${facingFor(seat) - 90} ${x} ${y})`} />
             ) : (
               <Chair x={x} y={y} facing={facingFor(seat)} tone={tone} p={p} />
             )}
-            {warnIds.includes(seat.id) && <circle cx={x} cy={y} r="25" fill="none" stroke="#d97706" strokeWidth="3" />}
+            {warnIds.includes(seat.id) && <circle cx={x} cy={y} r="25" fill="none" stroke="var(--fx-gold-deep)" strokeWidth="3" />}
             {drag?.moved && drag.target === seat.id && <circle cx={x} cy={y} r="27" fill="none" stroke="var(--gold)" strokeWidth="3.5" />}
             <PersonDisc x={x} y={y} rank={seat.rank ?? '•'} tone={tone} selected={selected} p={p} r={layout === 'majlis' ? 16 : 14} />
             {showNames && (() => {
@@ -284,10 +284,10 @@ export function SeatLegend({
 }) {
   const ordered = [...seats].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   const bg: Record<Tone, string> = {
-    host: 'bg-[#0f1b33] text-[#f6e7c1]',
-    chief: 'bg-[#cfae6a] text-[#14213d]',
+    host: 'bg-[var(--fx-navy)] text-[var(--fx-cream)]',
+    chief: 'bg-[var(--fx-gold)] text-[var(--fx-navy)]',
     guest: 'bg-[var(--surface)] text-[var(--ink)] border border-[var(--ink-3)]',
-    aide: 'bg-[#0f766e] text-white',
+    aide: 'bg-[var(--fx-green)] text-[var(--fx-ivory)]',
   };
   return (
     <ol className="grid gap-2 sm:grid-cols-2" aria-label={tr(locale, 'ترتيب الأسبقية', 'Order of precedence')}>
@@ -303,7 +303,7 @@ export function SeatLegend({
           >
             <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold tabular-nums ${bg[toneOf(s)]}`}>{s.rank ?? '•'}</span>
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-[var(--ink)] truncate">{s.label}</span>
+              <span className="block text-sm font-bold text-[var(--ink)] truncate">{s.label}</span>
               {s.role && <span className="block text-xs text-[var(--ink-3)] truncate">{s.role}</span>}
             </span>
           </button>

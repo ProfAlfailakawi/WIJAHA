@@ -18,20 +18,20 @@ export function CertificateSvg({ name, correct, total, date, code, locale, svgRe
   const verify = `wijaha.web.app/verify/${code.slice(0, 18)}…`;
   return (
     <svg ref={svgRef} viewBox="0 0 1600 1130" className="w-full h-auto" role="img" aria-label={ar ? `شهادة وجاهة باسم ${name}` : `WIJAHA certificate for ${name}`} style={{ fontFamily: FONT, direction: dir }}>
-      <rect width="1600" height="1130" fill="#fbf7ea" />
-      <rect x="40" y="40" width="1520" height="1050" fill="none" stroke="#b8923a" strokeWidth="6" />
-      <rect x="66" y="66" width="1468" height="998" fill="none" stroke="#b8923a" strokeWidth="2" />
-      <path d="M800 120l26 26-26 26-26-26z" fill="#b8923a" />
-      <text x="800" y="250" textAnchor="middle" fontSize="64" fontWeight="800" fill="#14213d">{ar ? 'شهادة إتمام مسار وجاهة' : 'WIJAHA Certificate of Completion'}</text>
-      <text x="800" y="340" textAnchor="middle" fontSize="34" fill="#4a4a4a">{ar ? 'تشهد وجاهة بأن' : 'WIJAHA certifies that'}</text>
-      <text x="800" y="480" textAnchor="middle" fontSize="88" fontWeight="800" fill="#14213d">{name}</text>
-      <line x1="400" y1="520" x2="1200" y2="520" stroke="#b8923a" strokeWidth="3" />
-      <text x="800" y="610" textAnchor="middle" fontSize="36" fill="#4a4a4a">{ar ? 'أتم مسار البروتوكول والإتيكيت واجتاز الاختبار' : 'completed the protocol and etiquette path and passed the exam'}</text>
-      <text x="800" y="680" textAnchor="middle" fontSize="40" fontWeight="700" fill="#14213d">{ar ? `الدرجة: ${correct} من ${total}` : `Score: ${correct} of ${total}`}</text>
-      <text x="800" y="750" textAnchor="middle" fontSize="30" fill="#4a4a4a" style={{ direction: 'ltr' }}>{date}</text>
-      <text x="800" y="900" textAnchor="middle" fontSize="26" fill="#4a4a4a">{ar ? 'للتحقق من صحة الشهادة:' : 'To verify this certificate:'}</text>
-      <text x="800" y="945" textAnchor="middle" fontSize="26" fill="#14213d" style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}>{verify}</text>
-      <text x="800" y="1010" textAnchor="middle" fontSize="22" fill="#6b6b6b">{ar ? 'شهادة تدريبية استرشادية صادرة من منصة وجاهة، وليست اعتماداً مهنياً أو حكومياً.' : 'An advisory training certificate from the WIJAHA platform; not a professional or government accreditation.'}</text>
+      <rect width="1600" height="1130" fill="var(--fx-ivory)" />
+      <rect x="40" y="40" width="1520" height="1050" fill="none" stroke="var(--fx-gold-deep)" strokeWidth="6" />
+      <rect x="66" y="66" width="1468" height="998" fill="none" stroke="var(--fx-gold-deep)" strokeWidth="2" />
+      <path d="M800 120l26 26-26 26-26-26z" fill="var(--fx-gold-deep)" />
+      <text x="800" y="250" textAnchor="middle" fontSize="64" fontWeight="700" fill="var(--fx-navy)">{ar ? 'شهادة إتمام مسار وجاهة' : 'WIJAHA Certificate of Completion'}</text>
+      <text x="800" y="340" textAnchor="middle" fontSize="34" fill="var(--fx-slate)">{ar ? 'تشهد وجاهة بأن' : 'WIJAHA certifies that'}</text>
+      <text x="800" y="480" textAnchor="middle" fontSize="88" fontWeight="700" fill="var(--fx-navy)">{name}</text>
+      <line x1="400" y1="520" x2="1200" y2="520" stroke="var(--fx-gold-deep)" strokeWidth="3" />
+      <text x="800" y="610" textAnchor="middle" fontSize="36" fill="var(--fx-slate)">{ar ? 'أتم مسار البروتوكول والإتيكيت واجتاز الاختبار' : 'completed the protocol and etiquette path and passed the exam'}</text>
+      <text x="800" y="680" textAnchor="middle" fontSize="40" fontWeight="700" fill="var(--fx-navy)">{ar ? `الدرجة: ${correct} من ${total}` : `Score: ${correct} of ${total}`}</text>
+      <text x="800" y="750" textAnchor="middle" fontSize="30" fill="var(--fx-slate)" style={{ direction: 'ltr' }}>{date}</text>
+      <text x="800" y="900" textAnchor="middle" fontSize="26" fill="var(--fx-slate)">{ar ? 'للتحقق من صحة الشهادة:' : 'To verify this certificate:'}</text>
+      <text x="800" y="945" textAnchor="middle" fontSize="26" fill="var(--fx-navy)" style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}>{verify}</text>
+      <text x="800" y="1010" textAnchor="middle" fontSize="22" fill="var(--fx-slate)">{ar ? 'شهادة تدريبية استرشادية صادرة من منصة وجاهة، وليست اعتماداً مهنياً أو حكومياً.' : 'An advisory training certificate from the WIJAHA platform; not a professional or government accreditation.'}</text>
     </svg>
   );
 }
@@ -102,7 +102,7 @@ export function LearnPage() {
 
         <section id="sec-exam" aria-labelledby="exam-h" className={`${card} space-y-5`}>
           <h2 id="exam-h" className="text-2xl font-bold text-[var(--ink)]">{ar ? `الاختبار (النجاح ${PASS_MARK} من ${EXAM.length})` : `Exam (pass: ${PASS_MARK} of ${EXAM.length})`}</h2>
-          <label className="block text-sm font-semibold text-[var(--ink)]">
+          <label className="block text-sm font-bold text-[var(--ink)]">
             {ar ? 'الاسم كما سيظهر على الشهادة' : 'Name as it should appear on the certificate'}
             <input className={`${input} mt-1`} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} data-testid="exam-name" />
           </label>
@@ -123,7 +123,7 @@ export function LearnPage() {
               </li>
             ))}
           </ol>
-          {error && <p role="alert" className="text-[var(--c-rose)] font-semibold">{error}</p>}
+          {error && <p role="alert" className="text-[var(--danger)] font-bold">{error}</p>}
           <button type="button" className={btnPrimary} disabled={!complete || busy || name.trim().length < 2} onClick={() => void submit()} data-testid="exam-submit">
             {busy ? (ar ? 'جارٍ التصحيح…' : 'Grading…') : ar ? 'سلّم الاختبار' : 'Submit exam'}
           </button>
@@ -135,7 +135,7 @@ export function LearnPage() {
             <h2 className="text-2xl font-bold text-[var(--ink)]">{ar ? `نتيجتك: ${result.correct} من ${result.total}` : `Your result: ${result.correct} of ${result.total}`}</h2>
             {result.passed && result.code ? (
               <>
-                <p className="text-[var(--ink)] font-semibold">{ar ? 'مبروك، نجحت!' : 'Congratulations, you passed!'}</p>
+                <p className="text-[var(--ink)] font-bold">{ar ? 'مبروك، نجحت!' : 'Congratulations, you passed!'}</p>
                 <PassportSeals
                   ar={ar}
                   testId="learn-passport"

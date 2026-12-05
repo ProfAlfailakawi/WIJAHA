@@ -24,7 +24,7 @@ export function ReviewPage() {
         <ul className="space-y-3" data-testid="review-list">
           {ROWS.map((r) => (
             <li key={r.en} className={`${card} flex flex-wrap items-start gap-3`}>
-              <span className={`rounded-full px-3 py-1 text-sm font-bold border ${r.status === 'approved' ? 'border-[var(--c-teal)] text-[var(--c-teal)]' : 'border-[var(--c-gold)] text-[var(--c-gold)]'}`}>
+              <span className={`rounded-full px-3 py-1 text-sm font-bold border ${r.status === 'approved' ? 'border-[var(--success)] text-[var(--success)]' : 'border-[var(--gold-ink)] text-[var(--gold-ink)]'}`}>
                 {r.status === 'approved' ? (ar ? 'معتمد' : 'Approved') : ar ? 'مسودة' : 'Draft'}
               </span>
               <div className="flex-1 min-w-[220px]">

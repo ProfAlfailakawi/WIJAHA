@@ -102,7 +102,7 @@ export const Hall3D = forwardRef<Hall3DHandle, Hall3DProps>(function Hall3D(prop
       ref={host}
       role="group"
       aria-label={props.ariaLabel}
-      className={props.className ?? 'relative w-full aspect-[16/10] min-h-[280px] rounded-2xl overflow-hidden bg-[#0e1630]'}
+      className={props.className ?? 'relative w-full aspect-[16/10] min-h-[280px] rounded-2xl overflow-hidden bg-[var(--fx-navy)]'}
       data-ready={ready ? 'true' : 'false'}
       data-testid="hall3d"
     />

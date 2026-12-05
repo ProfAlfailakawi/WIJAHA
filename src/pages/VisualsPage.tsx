@@ -80,7 +80,7 @@ function ExportBar({ getSvg, name, locale, share = false, scale = 2 }: { getSvg:
     }
   };
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
-  const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)] disabled:opacity-50 cursor-pointer transition-colors';
+  const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] disabled:opacity-50 cursor-pointer transition-colors';
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tr(locale, 'تصدير', 'Export')}>
       <button type="button" className={btn} disabled={busy} onClick={() => run((s) => downloadPng(s, name, scale))} data-testid="export-png">
@@ -106,7 +106,7 @@ function Section({ id, icon: Icon, title, desc, children }: { id: string; icon: 
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24">
       <div className="flex items-start gap-3 mb-4">
-        <span className="w-11 h-11 rounded-2xl bg-[var(--t-gold)] text-[var(--c-gold)] flex items-center justify-center shrink-0">
+        <span className="w-11 h-11 rounded-2xl bg-[var(--gold-tint)] text-[var(--gold-ink)] flex items-center justify-center shrink-0">
           <Icon className="w-5 h-5" />
         </span>
         <div>
@@ -120,7 +120,7 @@ function Section({ id, icon: Icon, title, desc, children }: { id: string; icon: 
 }
 
 const chip = (active: boolean) =>
-  `min-h-[40px] rounded-full border px-4 text-sm font-semibold cursor-pointer transition-colors ${
+  `min-h-[40px] rounded-full border px-4 text-sm font-bold cursor-pointer transition-colors ${
     active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)] hover:text-[var(--ink)]'
   }`;
 
@@ -171,12 +171,12 @@ export function VisualsPage() {
   return (
     <AppShell>
       <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
-        <header className="v2-hero !rounded-[28px] px-6 sm:px-10 py-9 sm:py-12 space-y-4">
-          <span className="inline-flex items-center gap-2 text-[0.72rem] tracking-[0.35em] text-[var(--gold)] uppercase">
+        <header className="v2-hero !rounded-3xl px-6 sm:px-10 py-9 sm:py-12 space-y-4">
+          <span className="inline-flex items-center gap-2 text-xs tracking-[0.35em] text-[var(--gold)] uppercase">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             {ar ? 'المكتبة المرئية' : 'Visual library'}
           </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold leading-[1.2] text-[var(--primary-fg)]">
+          <h1 className="text-3xl sm:text-5xl font-bold leading-[1.2] text-[var(--primary-fg)]">
             {ar ? 'البروتوكول يُرى قبل أن يُقرأ' : 'Protocol you can see before you read it'}
           </h1>
           <p className="max-w-3xl text-[var(--primary-fg)]/80 leading-relaxed sm:text-lg">
@@ -232,7 +232,7 @@ export function VisualsPage() {
           <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
             <p className="text-sm text-[var(--ink-2)] leading-relaxed max-w-2xl">
               {tr(locale, LAYOUT_NOTE[layout].ar, LAYOUT_NOTE[layout].en)}{' '}
-              <button type="button" onClick={() => setRule(LAYOUT_RULE[layout])} className="font-mono text-[11px] underline text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer" dir="ltr">
+              <button type="button" onClick={() => setRule(LAYOUT_RULE[layout])} className="font-mono text-xs underline text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer" dir="ltr">
                 {LAYOUT_RULE[layout]}
               </button>
             </p>
@@ -289,19 +289,19 @@ export function VisualsPage() {
             </div>
             <div className="space-y-4">
               <label className="block">
-                <span className="text-xs font-semibold text-[var(--ink-2)]">{ar ? 'الشارة العلوية' : 'Top label'}</span>
+                <span className="text-xs font-bold text-[var(--ink-2)]">{ar ? 'الشارة العلوية' : 'Top label'}</span>
                 <input value={kicker} onChange={(e) => setKicker(e.target.value.slice(0, 40))} className="mt-1 w-full min-h-[44px] rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm" />
               </label>
               <label className="block">
-                <span className="text-xs font-semibold text-[var(--ink-2)]">{ar ? 'العنوان' : 'Title'}</span>
+                <span className="text-xs font-bold text-[var(--ink-2)]">{ar ? 'العنوان' : 'Title'}</span>
                 <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 90))} className="mt-1 w-full min-h-[44px] rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm" />
               </label>
               <label className="block">
-                <span className="text-xs font-semibold text-[var(--ink-2)]">{ar ? 'النقاط (سطر لكل نقطة، حتى 5)' : 'Points (one per line, up to 5)'}</span>
+                <span className="text-xs font-bold text-[var(--ink-2)]">{ar ? 'النقاط (سطر لكل نقطة، حتى 5)' : 'Points (one per line, up to 5)'}</span>
                 <textarea value={pointsText} onChange={(e) => setPointsText(e.target.value.slice(0, 700))} rows={6} className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm leading-relaxed" />
               </label>
               <div>
-                <span className="text-xs font-semibold text-[var(--ink-2)] block mb-1.5">{ar ? 'اللون' : 'Accent'}</span>
+                <span className="text-xs font-bold text-[var(--ink-2)] block mb-1.5">{ar ? 'اللون' : 'Accent'}</span>
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={ar ? 'اللون' : 'Accent'}>
                   {(Object.keys(ACCENTS) as CardAccent[]).map((k) => (
                     <button key={k} type="button" role="radio" aria-checked={accent === k} onClick={() => setAccent(k)} className={`${chip(accent === k)} inline-flex items-center gap-2`}>

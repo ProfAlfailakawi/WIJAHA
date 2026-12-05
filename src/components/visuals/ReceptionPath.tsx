@@ -203,15 +203,15 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
               <rect x="20" y="236" width="250" height="180" rx="20" fill="var(--surface-2)" opacity="0.85" />
               <text x={locale === 'ar' ? 256 : 40} y="402" fontSize="14" fontWeight="700" fill="var(--ink-3)" textAnchor={anchorFor(locale, 'left')}>{tr(locale, 'الفناء والمدخل', 'Courtyard & entrance')}</text>
               <rect x="300" y="60" width="466" height="340" rx="26" fill="var(--surface)" stroke="var(--gold)" strokeWidth="2" strokeDasharray="1 8" strokeLinecap="round" />
-              <rect x="340" y="92" width="380" height="146" rx="14" fill={`url(#${p}-rug)`} stroke="#e2c07a" strokeWidth="3" opacity="0.92" />
-              <rect x="318" y="76" width="428" height="26" rx="12" fill={`url(#${p}-sofa)`} stroke="#c9b383" />
-              <rect x="318" y="76" width="26" height="150" rx="12" fill={`url(#${p}-sofa)`} stroke="#c9b383" />
-              <rect x="720" y="76" width="26" height="150" rx="12" fill={`url(#${p}-sofa)`} stroke="#c9b383" />
+              <rect x="340" y="92" width="380" height="146" rx="14" fill={`url(#${p}-rug)`} stroke="var(--fx-gold)" strokeWidth="3" opacity="0.92" />
+              <rect x="318" y="76" width="428" height="26" rx="12" fill={`url(#${p}-sofa)`} stroke="var(--fx-taupe)" />
+              <rect x="318" y="76" width="26" height="150" rx="12" fill={`url(#${p}-sofa)`} stroke="var(--fx-taupe)" />
+              <rect x="720" y="76" width="26" height="150" rx="12" fill={`url(#${p}-sofa)`} stroke="var(--fx-taupe)" />
               <text x="533" y="66" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--gold-ink, var(--gold))">{tr(locale, 'صدر المجلس', 'Head of the majlis')}</text>
               <text x="533" y="394" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-3)">{tr(locale, 'قاعة الضيافة', 'Dining hall')}</text>
-              <circle cx="60" cy="270" r="20" fill="#0f766e" opacity="0.22" />
-              <circle cx="60" cy="270" r="9" fill="#0f766e" opacity="0.5" />
-              <circle cx="236" cy="410" r="14" fill="#0f766e" opacity="0.22" />
+              <circle cx="60" cy="270" r="20" fill="var(--fx-green)" opacity="0.22" />
+              <circle cx="60" cy="270" r="9" fill="var(--fx-green)" opacity="0.5" />
+              <circle cx="236" cy="410" r="14" fill="var(--fx-green)" opacity="0.22" />
             </g>
           ) : (
             <g>
@@ -221,7 +221,7 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
               <rect x="470" y="86" width="312" height="300" rx="26" fill="var(--surface)" stroke="var(--gold)" strokeWidth="2" strokeDasharray="1 8" strokeLinecap="round" />
               <text x="626" y="112" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--gold-ink, var(--gold))">{tr(locale, 'مقر الاجتماع', 'Meeting venue')}</text>
               <rect x="560" y="200" width="150" height="104" rx="52" fill={`url(#${p}-wood)`} opacity="0.92" />
-              <text x="635" y="258" textAnchor="middle" fontSize="13" fontWeight="700" fill="#f6e7c1">{tr(locale, 'الاجتماع', 'Meeting')}</text>
+              <text x="635" y="258" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--fx-cream)">{tr(locale, 'الاجتماع', 'Meeting')}</text>
             </g>
           )}
 
@@ -246,20 +246,20 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
                 className="cursor-pointer outline-none"
               >
                 {active && <circle cx={s.x} cy={s.y} r="30" fill="var(--gold)" opacity="0.22" />}
-                <circle cx={s.x} cy={s.y} r="22" fill={active ? '#0f1b33' : done ? '#cfae6a' : 'var(--surface)'} stroke={active ? '#e2c07a' : 'var(--ink-3)'} strokeWidth="2.2" />
-                <s.icon x={s.x - 11} y={s.y - 11} width={22} height={22} stroke={active ? '#f6e7c1' : done ? '#14213d' : 'var(--ink-2)'} strokeWidth={2} />
-                <circle cx={s.x + 17} cy={s.y - 17} r="10" fill={active ? '#e2c07a' : 'var(--bg)'} stroke="var(--gold)" strokeWidth="1.4" />
-                <text x={s.x + 17} y={s.y - 12.5} textAnchor="middle" fontSize="12" fontWeight="800" fill={active ? '#14213d' : 'var(--ink)'}>{i + 1}</text>
+                <circle cx={s.x} cy={s.y} r="22" fill={active ? 'var(--fx-navy)' : done ? 'var(--fx-gold)' : 'var(--surface)'} stroke={active ? 'var(--fx-gold)' : 'var(--ink-3)'} strokeWidth="2.2" />
+                <s.icon x={s.x - 11} y={s.y - 11} width={22} height={22} stroke={active ? 'var(--fx-cream)' : done ? 'var(--fx-navy)' : 'var(--ink-2)'} strokeWidth={2} />
+                <circle cx={s.x + 17} cy={s.y - 17} r="10" fill={active ? 'var(--fx-gold)' : 'var(--bg)'} stroke="var(--gold)" strokeWidth="1.4" />
+                <text x={s.x + 17} y={s.y - 12.5} textAnchor="middle" fontSize="12" fontWeight="700" fill={active ? 'var(--fx-navy)' : 'var(--ink)'}>{i + 1}</text>
               </g>
             );
           })}
 
           {/* The guest */}
           <g transform={`translate(${marker.x} ${marker.y - 40})`} pointerEvents="none">
-            <path d="M0 34 L-10 14 H10 Z" fill="#e2c07a" />
-            <circle r="15" cy="0" fill="#e2c07a" stroke="#0f1b33" strokeWidth="2.2" />
-            <circle r="5" cx="0" cy="-2" fill="#0f1b33" />
-            <path d="M-8 9 q8 6 16 0" stroke="#0f1b33" strokeWidth="2" fill="none" strokeLinecap="round" />
+            <path d="M0 34 L-10 14 H10 Z" fill="var(--fx-gold)" />
+            <circle r="15" cy="0" fill="var(--fx-gold)" stroke="var(--fx-navy)" strokeWidth="2.2" />
+            <circle r="5" cx="0" cy="-2" fill="var(--fx-navy)" />
+            <path d="M-8 9 q8 6 16 0" stroke="var(--fx-navy)" strokeWidth="2" fill="none" strokeLinecap="round" />
           </g>
         </svg>
       </div>
@@ -271,7 +271,7 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
               <Icon className="w-5 h-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[var(--gold-ink)] tabular-nums">
+              <p className="text-xs font-bold text-[var(--gold-ink)] tabular-nums">
                 {tr(locale, 'المحطة', 'Step')} {idx + 1} / {stations.length}
               </p>
               <h3 className="text-base font-bold text-[var(--ink)]">{tr(locale, cur.titleAr, cur.titleEn)}</h3>
@@ -284,7 +284,7 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
                 key={r}
                 type="button"
                 onClick={() => onRuleClick?.(r)}
-                className="font-mono text-[11px] rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer"
+                className="font-mono text-xs rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer"
                 dir="ltr"
               >
                 {r}

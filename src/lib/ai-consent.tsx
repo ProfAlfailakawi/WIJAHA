@@ -127,15 +127,15 @@ export function AiConsentProvider({ children }: { children: React.ReactNode }) {
             <span>{c.intro}</span>
           </p>
           <div>
-            <h3 className="font-semibold text-[var(--ink)]">{c.whatLabel}</h3>
+            <h3 className="font-bold text-[var(--ink)]">{c.whatLabel}</h3>
             <p>{c.what}</p>
           </div>
           <div>
-            <h3 className="font-semibold text-[var(--ink)]">{c.whoLabel}</h3>
+            <h3 className="font-bold text-[var(--ink)]">{c.whoLabel}</h3>
             <p data-testid="ai-consent-recipient">{recipientName}</p>
           </div>
           <div>
-            <h3 className="font-semibold text-[var(--ink)]">{c.whyLabel}</h3>
+            <h3 className="font-bold text-[var(--ink)]">{c.whyLabel}</h3>
             <p>{c.why}</p>
           </div>
           <Link

@@ -137,7 +137,7 @@ export function PricingPage() {
           {state.authenticated && (
             <p className="text-sm text-[var(--ink-2)]">
               {locale === 'ar' ? 'الباقة الحالية:' : 'Current plan:'}{' '}
-              <span className="font-semibold text-[var(--ink)]">{activePlanId.toUpperCase()}</span>
+              <span className="font-bold text-[var(--ink)]">{activePlanId.toUpperCase()}</span>
             </p>
           )}
           <p className="text-sm text-[var(--ink-2)] leading-relaxed">
@@ -165,7 +165,7 @@ export function PricingPage() {
             <button
               type="button"
               onClick={() => setCycle('monthly')}
-              className={`min-h-[38px] px-4 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-4 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 cycle === 'monthly'
                   ? 'bg-[var(--primary)] text-[var(--bg)]'
                   : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -176,7 +176,7 @@ export function PricingPage() {
             <button
               type="button"
               onClick={() => setCycle('annual')}
-              className={`min-h-[38px] px-4 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-4 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 cycle === 'annual'
                   ? 'bg-[var(--primary)] text-[var(--bg)]'
                   : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -269,7 +269,7 @@ export function PricingPage() {
                       </li>
                     </ul>
 
-                    <p className="text-[11px] text-[var(--ink-3)] pt-2 border-t border-[var(--line)]">
+                    <p className="text-xs text-[var(--ink-3)] pt-2 border-t border-[var(--line)]">
                       <strong>{t.pricing.excludedLabel}</strong>{' '}
                       {locale === 'ar'
                         ? 'مراجعة الخبراء والتدريب الحضوري (تُطلب منفصلة).'
@@ -298,7 +298,7 @@ export function PricingPage() {
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-[var(--ink)]">{t.experts.title}</h2>
-              <Link to="/experts" className="text-xs font-semibold text-[var(--gold-ink)] underline">
+              <Link to="/experts" className="text-xs font-bold text-[var(--gold-ink)] underline">
                 {t.experts.viewProfile}
               </Link>
             </div>
@@ -309,7 +309,7 @@ export function PricingPage() {
                   className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
                 >
                   <div>
-                    <p className="font-semibold text-[var(--ink)]">
+                    <p className="font-bold text-[var(--ink)]">
                       {locale === 'ar' ? s.titleAr : s.titleEn}
                     </p>
                     <p className="text-xs text-[var(--ink-3)]">
@@ -317,7 +317,7 @@ export function PricingPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-semibold text-[var(--gold-ink)] tabular-nums">
+                    <span className="text-xs font-bold text-[var(--gold-ink)] tabular-nums">
                       {s.pricingType === 'fixed' && s.priceAmountKwd
                         ? `${s.priceAmountKwd} KWD`
                         : t.pricing.quote}
@@ -497,14 +497,14 @@ export function AccountPage() {
             {/* Preferences: Language, Theme, Expert Toggle */}
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-medium text-[var(--ink)]">{t.account.language}</span>
+                <span className="text-sm font-normal text-[var(--ink)]">{t.account.language}</span>
                 <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
                   {(['ar', 'en'] as const).map((l) => (
                     <button
                       key={l}
                       type="button"
                       onClick={() => void updatePreference({ locale: l })}
-                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
+                      className={`px-3.5 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
                         locale === l
                           ? 'bg-[var(--surface)] text-[var(--ink)]'
                           : 'text-[var(--ink-2)]'
@@ -517,14 +517,14 @@ export function AccountPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-medium text-[var(--ink)]">{t.account.theme}</span>
+                <span className="text-sm font-normal text-[var(--ink)]">{t.account.theme}</span>
                 <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
                   {(['light', 'dark', 'system'] as const).map((th) => (
                     <button
                       key={th}
                       type="button"
                       onClick={() => void updatePreference({ theme: th })}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
+                      className={`px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
                         theme === th
                           ? 'bg-[var(--surface)] text-[var(--ink)]'
                           : 'text-[var(--ink-2)]'
@@ -552,7 +552,7 @@ export function AccountPage() {
             {/* Monthly Usage Meter & Subscription Control */}
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold text-[var(--ink)]">{t.account.usageTitle}</span>
+                <span className="font-bold text-[var(--ink)]">{t.account.usageTitle}</span>
                 <span className="font-mono tabular-nums text-xs text-[var(--gold-ink)]">
                   {state.entitlements?.planId.toUpperCase()} · {used} / {limit}
                 </span>
@@ -587,7 +587,7 @@ export function AccountPage() {
             {/* Invoices (web only: amounts are prices) */}
             {commerceVisible() && (
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-              <h2 className="text-sm font-semibold text-[var(--ink)]">{t.account.invoicesTitle}</h2>
+              <h2 className="text-sm font-bold text-[var(--ink)]">{t.account.invoicesTitle}</h2>
               {invoices.length === 0 ? (
                 <p className="text-xs text-[var(--ink-3)]">
                   {locale === 'ar' ? 'لا توجد فواتير مسجلة بعد.' : 'No invoices issued yet.'}
@@ -597,7 +597,7 @@ export function AccountPage() {
                   {invoices.map((inv) => (
                     <div key={inv.id} className="py-2.5 flex items-center justify-between gap-2">
                       <div>
-                        <p className="font-medium text-[var(--ink)]">{inv.description}</p>
+                        <p className="font-normal text-[var(--ink)]">{inv.description}</p>
                         <p className="text-[var(--ink-3)] font-mono" dir="ltr">
                           {inv.id}
                         </p>
@@ -743,7 +743,7 @@ export function OrgPage() {
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold text-[var(--ink)]">{orgData.org?.name}</h2>
-                <p className="text-xs text-[var(--gold-ink)] uppercase font-semibold">
+                <p className="text-xs text-[var(--gold-ink)] uppercase font-bold">
                   {orgData.org?.planId}
                 </p>
               </div>
@@ -759,7 +759,7 @@ export function OrgPage() {
               onSubmit={(e) => void handleInvite(e)}
               className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3"
             >
-              <h3 className="text-sm font-semibold text-[var(--ink)] flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[var(--ink)] flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-[var(--gold-ink)]" />
                 <span>{t.org.inviteTitle}</span>
               </h3>
@@ -789,12 +789,12 @@ export function OrgPage() {
             </form>
 
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-              <h3 className="text-sm font-semibold text-[var(--ink)]">{t.org.membersTitle}</h3>
+              <h3 className="text-sm font-bold text-[var(--ink)]">{t.org.membersTitle}</h3>
               <div className="divide-y divide-[var(--line)] text-sm">
                 {orgData.members.map((m) => (
                   <div key={m.id} className="py-3 flex items-center justify-between gap-2">
                     <div>
-                      <p className="font-medium text-[var(--ink)]">{m.name}</p>
+                      <p className="font-normal text-[var(--ink)]">{m.name}</p>
                       <p className="text-xs text-[var(--ink-3)]" dir="ltr">
                         {m.email}
                       </p>

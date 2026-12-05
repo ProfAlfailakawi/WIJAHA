@@ -15,33 +15,33 @@ export function InvitationEnvelope({ stage, blocks }: { stage: EnvelopeStage; bl
       <svg viewBox="0 0 320 210" className="w-full h-full">
         <defs>
           <linearGradient id="wj-env-paper" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#FFFDF6" />
-            <stop offset="1" stopColor="#EFE6D2" />
+            <stop offset="0" stopColor="var(--fx-ivory)" />
+            <stop offset="1" stopColor="var(--fx-sand)" />
           </linearGradient>
           <radialGradient id="wj-env-seal" cx=".4" cy=".35" r=".7">
-            <stop offset="0" stopColor="#F3D68F" />
-            <stop offset=".6" stopColor="#C9A24F" />
-            <stop offset="1" stopColor="#8A6526" />
+            <stop offset="0" stopColor="var(--fx-gold)" />
+            <stop offset=".6" stopColor="var(--fx-gold)" />
+            <stop offset="1" stopColor="var(--fx-gold-deep)" />
           </radialGradient>
         </defs>
         {/* letter peeking out once open */}
         <g className="wj-env-letter">
-          <rect x="44" y="40" width="232" height="140" rx="4" fill="#FFFDF8" stroke="#D9C7A3" />
-          <path d="M80 78H240M80 98H220M80 118H232" stroke="#D9C7A3" strokeWidth="3" strokeLinecap="round" />
+          <rect x="44" y="40" width="232" height="140" rx="4" fill="var(--fx-ivory)" stroke="var(--fx-taupe)" />
+          <path d="M80 78H240M80 98H220M80 118H232" stroke="var(--fx-taupe)" strokeWidth="3" strokeLinecap="round" />
         </g>
         {/* back + pockets */}
-        <rect x="20" y="60" width="280" height="140" rx="6" fill="url(#wj-env-paper)" stroke="#CDBB93" />
-        <path d="M20 200L160 120L300 200" fill="#F6EEDC" stroke="#CDBB93" />
-        <path d="M20 62L130 140M300 62L190 140" stroke="#E2D4B3" />
+        <rect x="20" y="60" width="280" height="140" rx="6" fill="url(#wj-env-paper)" stroke="var(--fx-taupe)" />
+        <path d="M20 200L160 120L300 200" fill="var(--fx-sand)" stroke="var(--fx-taupe)" />
+        <path d="M20 62L130 140M300 62L190 140" stroke="var(--fx-cream)" />
         {/* flap */}
         <g className="wj-env-flap">
-          <path d="M20 62L160 150L300 62Z" fill="#F8F1E1" stroke="#CDBB93" strokeLinejoin="round" />
+          <path d="M20 62L160 150L300 62Z" fill="var(--fx-sand)" stroke="var(--fx-taupe)" strokeLinejoin="round" />
         </g>
         {/* seal: eight-point star on gold wax */}
         <g transform="translate(160 146)">
           <g className="wj-env-seal">
-          <circle r="22" fill="url(#wj-env-seal)" stroke="#8A6526" strokeWidth="1.2" />
-          <g fill="none" stroke="#FFF4D6" strokeWidth="1.6" opacity=".9">
+          <circle r="22" fill="url(#wj-env-seal)" stroke="var(--fx-gold-deep)" strokeWidth="1.2" />
+          <g fill="none" stroke="var(--fx-cream)" strokeWidth="1.6" opacity=".9">
             <rect x="-9" y="-9" width="18" height="18" />
             <rect x="-9" y="-9" width="18" height="18" transform="rotate(45)" />
           </g>

@@ -21,7 +21,8 @@ const CHIP_ICONS: Record<PreviewIcon, LucideIcon> = {
 };
 
 type Tone = 'gold' | 'teal' | 'rose' | 'indigo' | 'violet';
-const tone = (t: Tone) => ({ background: `var(--t-${t})`, color: `var(--c-${t})` });
+// One accent: every tone resolves to the gold tint (kept as a type so call sites stay readable).
+const tone = (_t: Tone) => ({ background: "var(--gold-tint)", color: "var(--gold-ink)" });
 
 function Ico({ icon: Icon, t, size = 56 }: { icon: LucideIcon; t: Tone; size?: number }) {
   return (
@@ -37,7 +38,7 @@ function Pattern() {
     <svg className="v2-pattern" width="100%" height="100%" aria-hidden="true">
       <defs>
         <pattern id="v2star" width="72" height="72" patternUnits="userSpaceOnUse">
-          <g fill="none" stroke="#E8C882" strokeWidth="1">
+          <g fill="none" stroke="var(--fx-gold)" strokeWidth="1">
             <rect x="18" y="18" width="36" height="36" />
             <rect x="18" y="18" width="36" height="36" transform="rotate(45 36 36)" />
             <circle cx="36" cy="36" r="6" />
@@ -54,52 +55,52 @@ const MiniChecklist = () => (
   <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
     {[0, 1, 2].map((i) => (
       <g key={i} transform={`translate(8 ${10 + i * 26})`}>
-        <rect width="20" height="20" rx="6" fill={i < 2 ? 'var(--c-teal)' : 'none'} stroke="var(--c-teal)" strokeWidth="2" />
-        {i < 2 && <path d="M5 10l4 4 7-8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />}
-        <rect x="30" y="6" width={[110, 84, 96][i]} height="8" rx="4" fill="var(--t-teal)" />
+        <rect width="20" height="20" rx="6" fill={i < 2 ? 'var(--gold-ink)' : 'none'} stroke="var(--gold-ink)" strokeWidth="2" />
+        {i < 2 && <path d="M5 10l4 4 7-8" fill="none" stroke="var(--fx-ivory)" strokeWidth="2.4" strokeLinecap="round" />}
+        <rect x="30" y="6" width={[110, 84, 96][i]} height="8" rx="4" fill="var(--gold-tint)" />
       </g>
     ))}
   </svg>
 );
 const MiniSeating = () => (
   <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    <circle cx="80" cy="45" r="22" fill="var(--t-gold)" stroke="var(--c-gold)" strokeWidth="2" />
+    <circle cx="80" cy="45" r="22" fill="var(--gold-tint)" stroke="var(--gold-ink)" strokeWidth="2" />
     {Array.from({ length: 8 }, (_, i) => {
       const a = (Math.PI * 2 * i) / 8 - Math.PI / 2;
-      return <circle key={i} cx={80 + Math.cos(a) * 36} cy={45 + Math.sin(a) * 36} r="6.5" fill={i === 0 ? 'var(--c-gold)' : 'var(--surface)'} stroke="var(--c-gold)" strokeWidth="2" />;
+      return <circle key={i} cx={80 + Math.cos(a) * 36} cy={45 + Math.sin(a) * 36} r="6.5" fill={i === 0 ? 'var(--gold-ink)' : 'var(--surface)'} stroke="var(--gold-ink)" strokeWidth="2" />;
     })}
   </svg>
 );
 const MiniTimeline = () => (
   <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    <path d="M14 45H146" stroke="var(--t-indigo)" strokeWidth="6" strokeLinecap="round" />
+    <path d="M14 45H146" stroke="var(--surface-2)" strokeWidth="6" strokeLinecap="round" />
     {[14, 58, 102, 146].map((x, i) => (
       <g key={x}>
-        <circle cx={x} cy="45" r="9" fill={i < 3 ? 'var(--c-indigo)' : 'var(--surface)'} stroke="var(--c-indigo)" strokeWidth="2.5" />
-        <rect x={x - 14} y={i % 2 ? 62 : 16} width="28" height="7" rx="3.5" fill="var(--t-indigo)" />
+        <circle cx={x} cy="45" r="9" fill={i < 3 ? 'var(--ink-2)' : 'var(--surface)'} stroke="var(--ink-2)" strokeWidth="2.5" />
+        <rect x={x - 14} y={i % 2 ? 62 : 16} width="28" height="7" rx="3.5" fill="var(--surface-2)" />
       </g>
     ))}
   </svg>
 );
 const MiniInvite = () => (
   <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    <rect x="34" y="14" width="92" height="62" rx="8" fill="var(--t-rose)" stroke="var(--c-rose)" strokeWidth="2" />
-    <path d="M34 22l46 30 46-30" fill="none" stroke="var(--c-rose)" strokeWidth="2" />
-    <circle cx="80" cy="56" r="8" fill="var(--c-rose)" />
+    <rect x="34" y="14" width="92" height="62" rx="8" fill="var(--gold-tint)" stroke="var(--gold-ink)" strokeWidth="2" />
+    <path d="M34 22l46 30 46-30" fill="none" stroke="var(--gold-ink)" strokeWidth="2" />
+    <circle cx="80" cy="56" r="8" fill="var(--gold-ink)" />
   </svg>
 );
 const MiniRadar = () => (
   <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    {[36, 24, 12].map((r) => <circle key={r} cx="80" cy="45" r={r} fill="none" stroke="var(--t-violet)" strokeWidth="2" />)}
-    <polygon points="80,12 108,36 100,68 62,64 50,34" fill="var(--c-violet)" fillOpacity=".25" stroke="var(--c-violet)" strokeWidth="2" />
+    {[36, 24, 12].map((r) => <circle key={r} cx="80" cy="45" r={r} fill="none" stroke="var(--surface-2)" strokeWidth="2" />)}
+    <polygon points="80,12 108,36 100,68 62,64 50,34" fill="var(--ink-2)" fillOpacity=".25" stroke="var(--ink-2)" strokeWidth="2" />
   </svg>
 );
 const MiniSeal = () => (
   <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    <circle cx="80" cy="40" r="26" fill="var(--t-gold)" stroke="var(--c-gold)" strokeWidth="2" strokeDasharray="3 4" />
-    <circle cx="80" cy="40" r="17" fill="var(--c-gold)" />
-    <path d="M72 40l6 6 11-12" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-    <path d="M66 62l-6 20 20-10 20 10-6-20" fill="var(--t-gold)" stroke="var(--c-gold)" strokeWidth="2" strokeLinejoin="round" />
+    <circle cx="80" cy="40" r="26" fill="var(--gold-tint)" stroke="var(--gold-ink)" strokeWidth="2" strokeDasharray="3 4" />
+    <circle cx="80" cy="40" r="17" fill="var(--gold-ink)" />
+    <path d="M72 40l6 6 11-12" fill="none" stroke="var(--fx-ivory)" strokeWidth="3" strokeLinecap="round" />
+    <path d="M66 62l-6 20 20-10 20 10-6-20" fill="var(--gold-tint)" stroke="var(--gold-ink)" strokeWidth="2" strokeLinejoin="round" />
   </svg>
 );
 
@@ -133,12 +134,12 @@ function ReadinessGauge({ value }: { value: number }) {
     <svg viewBox="0 0 210 210" className="w-[190px] h-[190px]" aria-hidden="true">
       {Array.from({ length: 41 }, (_, i) => {
         const d = start + (sweep * i) / 40; const [a, b] = pt(d, 92); const [c, e] = pt(d, i % 5 ? 96 : 100);
-        return <line key={i} x1={a} y1={b} x2={c} y2={e} stroke="#B9AD8E" strokeWidth={i % 5 ? 1 : 1.6} />;
+        return <line key={i} x1={a} y1={b} x2={c} y2={e} stroke="var(--fx-taupe)" strokeWidth={i % 5 ? 1 : 1.6} />;
       })}
-      <path d={arc(sweep)} fill="none" stroke="#EBE3D1" strokeWidth="4" strokeLinecap="round" />
-      <path d={arc((sweep * value) / 100)} fill="none" stroke="#C9A24D" strokeWidth="4" strokeLinecap="round" />
-      <circle cx={end[0]} cy={end[1]} r="9" fill="#C9A24D" fillOpacity=".25" />
-      <circle cx={end[0]} cy={end[1]} r="4.5" fill="#C9A24D" />
+      <path d={arc(sweep)} fill="none" stroke="var(--fx-sand)" strokeWidth="4" strokeLinecap="round" />
+      <path d={arc((sweep * value) / 100)} fill="none" stroke="var(--fx-gold)" strokeWidth="4" strokeLinecap="round" />
+      <circle cx={end[0]} cy={end[1]} r="9" fill="var(--fx-gold)" fillOpacity=".25" />
+      <circle cx={end[0]} cy={end[1]} r="4.5" fill="var(--fx-gold)" />
     </svg>
   );
 }
@@ -204,8 +205,8 @@ function SamplePreview({ ar }: { ar: boolean }) {
           <div className="relative mx-auto mt-1">
             <ReadinessGauge value={50} />
             <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-              <span className="text-5xl font-light text-[#16224A] dark:text-white tabular-nums leading-none">50</span>
-              <span className="text-base text-[#8A7A50] mt-1">%</span>
+              <span className="text-5xl font-normal text-[var(--fx-navy-2)] dark:text-[var(--fx-ivory)] tabular-nums leading-none">50</span>
+              <span className="text-base text-[var(--fx-gold-deep)] mt-1">%</span>
             </div>
           </div>
           <ol className="wj-phases mt-auto" aria-label={L('مراحل المناسبة', 'Event phases')}>
@@ -300,16 +301,16 @@ export function HomePage() {
         <Pattern />
         <HeroHall ref={heroHall} chips={understood} rtl={dir === 'rtl'} />
         <div className="relative w-full max-w-3xl mx-auto text-center">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#C9A24D]/45 bg-white/[.04] text-[#E6CC8A] text-[13px]">
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--fx-gold)]/45 bg-[var(--fx-ivory)]/[.04] text-[var(--fx-gold)] text-xs">
             <Sparkles className="w-4 h-4" aria-hidden="true" />
             {L('منصة البروتوكول والمراسم الذكية', 'The smart protocol & ceremony platform')}
           </span>
 
-          <h1 className="mt-5 font-ceremonial-ar text-4xl sm:text-6xl lg:text-[66px] font-bold leading-[1.3] sm:leading-[1.2] text-white">
+          <h1 className="mt-5 font-ceremonial-ar text-4xl sm:text-6xl lg:text-5xl font-bold leading-[1.3] sm:leading-[1.2] text-[var(--fx-ivory)]">
             {L('اكتب مناسبتك،', 'Describe your occasion,')}{' '}
-            <span className="text-[#F0CD85]">{L('ونجهّز لك الباقي', 'we prepare the rest')}</span>
+            <span className="text-[var(--fx-gold)]">{L('ونجهّز لك الباقي', 'we prepare the rest')}</span>
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-white/70 max-w-xl mx-auto">
+          <p className="mt-4 text-base sm:text-lg text-[var(--fx-ivory)]/70 max-w-xl mx-auto">
             {L('خطة جاهزة، وترتيب جلوس، وقائمة تجهيز، وتدريب لفريقك — من سؤال واحد.', 'A ready plan, seating, checklist and team training — from one question.')}
           </p>
 
@@ -322,11 +323,11 @@ export function HomePage() {
                 onChange={(e) => { setQuery(e.target.value); window.sessionStorage.setItem(DRAFT_QUERY_KEY, e.target.value); }}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitSearch(query); } }}
                 placeholder={t.home.placeholders[placeholderIdx]}
-                className="flex-1 min-w-0 resize-none bg-transparent px-3 py-4 text-[1.08rem] text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none leading-relaxed"
+                className="flex-1 min-w-0 resize-none bg-transparent px-3 py-4 text-lg text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none leading-relaxed"
               />
               <button
                 type="submit" disabled={query.trim().length < 2} aria-label={t.home.sendAria}
-                className="min-w-[56px] min-h-[56px] px-5 rounded-2xl bg-gradient-to-br from-[#E9C46A] to-[#C9973A] text-[#0A1330] font-bold inline-flex items-center justify-center gap-2 transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shrink-0"
+                className="min-w-[56px] min-h-[56px] px-5 rounded-2xl bg-[var(--fx-gold)] text-[var(--fx-navy)] font-bold inline-flex items-center justify-center gap-2 transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shrink-0"
               >
                 <span className="hidden sm:inline">{L('جهّز', 'Prepare')}</span>
                 <SendIcon className="w-5 h-5" />
@@ -337,12 +338,12 @@ export function HomePage() {
               <AnimatePresence initial={false} mode="wait">
                 {understood.length > 0 ? (
                   <motion.div key="u" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-wrap items-center justify-center gap-2">
-                    <span className="text-sm font-bold text-[#F0CD85] me-1">{L('فهمنا:', 'We understood:')}</span>
+                    <span className="text-sm font-bold text-[var(--fx-gold)] me-1">{L('فهمنا:', 'We understood:')}</span>
                     {understood.map((c) => {
                       const I = CHIP_ICONS[c.icon];
                       return (
-                        <motion.span key={c.key} layout initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-white text-[#0A1330] text-sm font-medium shadow-lg">
-                          <I className="w-4 h-4 text-[#B07E1E]" aria-hidden="true" />
+                        <motion.span key={c.key} layout initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-[var(--fx-ivory)] text-[var(--fx-navy)] text-sm font-normal shadow-lg">
+                          <I className="w-4 h-4 text-[var(--fx-gold-deep)]" aria-hidden="true" />
                           {c.label}
                         </motion.span>
                       );
@@ -354,8 +355,8 @@ export function HomePage() {
                       const I = exampleIcons[i % exampleIcons.length];
                       return (
                         <button key={i} type="button" onClick={() => { setQuery(ex.query); submitSearch(ex.query); }}
-                          className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-sm text-white transition-colors cursor-pointer">
-                          <I className="w-4 h-4 text-[#EBCB8B]" aria-hidden="true" />
+                          className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border border-[var(--fx-ivory)]/25 bg-[var(--fx-ivory)]/10 hover:bg-[var(--fx-ivory)]/20 text-sm text-[var(--fx-ivory)] transition-colors cursor-pointer">
+                          <I className="w-4 h-4 text-[var(--fx-gold)]" aria-hidden="true" />
                           {ex.label}
                         </button>
                       );
@@ -367,10 +368,10 @@ export function HomePage() {
           </form>
 
           {state.authenticated && state.recentProjects && state.recentProjects.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-sm text-white/70">
-              <FolderOpen className="w-4 h-4 text-[#EBCB8B]" aria-hidden="true" />
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-sm text-[var(--fx-ivory)]/70">
+              <FolderOpen className="w-4 h-4 text-[var(--fx-gold)]" aria-hidden="true" />
               {state.recentProjects.slice(0, 3).map((p) => (
-                <Link key={p.id} to={`/projects/${p.id}`} className="underline underline-offset-4 hover:text-white">{p.title}</Link>
+                <Link key={p.id} to={`/projects/${p.id}`} className="underline underline-offset-4 hover:text-[var(--fx-ivory)]">{p.title}</Link>
               ))}
             </div>
           )}
@@ -442,15 +443,15 @@ export function HomePage() {
 
       {/* ============ TRUST ============ */}
       <section className="px-4 sm:px-6 pb-16 sm:pb-20">
-        <div className="v2-hero max-w-6xl mx-auto !rounded-[36px] px-6 sm:px-12 py-12">
+        <div className="v2-hero max-w-6xl mx-auto !rounded-3xl px-6 sm:px-12 py-12">
           <Pattern />
           <div className="relative grid grid-cols-1 md:grid-cols-3 gap-8">
             {trust.map(([I, , title, desc]) => (
               <div key={title} className="flex items-start gap-4">
-                <span className="v2-ico w-14 h-14 bg-white/10 border border-[#E8C882]/40 text-[#EBCB8B]"><I className="w-6 h-6" strokeWidth={1.8} aria-hidden="true" /></span>
+                <span className="v2-ico w-14 h-14 bg-[var(--fx-ivory)]/10 border border-[var(--fx-gold)]/40 text-[var(--fx-gold)]"><I className="w-6 h-6" strokeWidth={1.8} aria-hidden="true" /></span>
                 <div>
-                  <h3 className="text-lg text-white">{title}</h3>
-                  <p className="mt-1 text-sm text-white/70 leading-relaxed">{desc}</p>
+                  <h3 className="text-lg text-[var(--fx-ivory)]">{title}</h3>
+                  <p className="mt-1 text-sm text-[var(--fx-ivory)]/70 leading-relaxed">{desc}</p>
                 </div>
               </div>
             ))}

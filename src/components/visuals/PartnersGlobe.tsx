@@ -107,11 +107,11 @@ export function PartnersGlobe({ items, partners, today, ar }: { items: Upcoming[
         <div className="wj-globe-host" ref={host} aria-hidden="true" data-mode={no3d ? 'static' : '3d'}>
           {no3d && (
             <svg viewBox="-1.1 -1.1 2.2 2.2" className="w-full h-full">
-              <circle r="1" fill="#15275A" stroke="#E8C882" strokeOpacity=".4" strokeWidth=".01" />
+              <circle r="1" fill="var(--fx-navy-2)" stroke="var(--fx-gold)" strokeOpacity=".4" strokeWidth=".01" />
               {markers.map((m) => {
                 const lon = ((m.lon - 30) * Math.PI) / 180;
                 const lat = (m.lat * Math.PI) / 180;
-                return <circle key={m.code} cx={Math.cos(lat) * Math.sin(lon)} cy={-Math.sin(lat) + 0.3} r={0.025 + m.glow * 0.04} fill={m.glow > 0.05 ? '#FFD770' : '#6B7AA8'} />;
+                return <circle key={m.code} cx={Math.cos(lat) * Math.sin(lon)} cy={-Math.sin(lat) + 0.3} r={0.025 + m.glow * 0.04} fill={m.glow > 0.05 ? 'var(--fx-gold)' : 'var(--fx-slate)'} />;
               })}
             </svg>
           )}
@@ -124,7 +124,7 @@ export function PartnersGlobe({ items, partners, today, ar }: { items: Upcoming[
           {ranked.slice(0, 6).map((u) => (
             <li key={u.country} className="flex items-center gap-2.5 text-sm">
               <span className="wj-globe-dot" style={{ opacity: 0.35 + glowFor(u.daysUntil) * 0.65 }} aria-hidden="true" />
-              <span className="font-semibold text-[var(--ink)]">{ar ? COUNTRY_NAMES[u.country!].ar : COUNTRY_NAMES[u.country!].en}</span>
+              <span className="font-bold text-[var(--ink)]">{ar ? COUNTRY_NAMES[u.country!].ar : COUNTRY_NAMES[u.country!].en}</span>
               <span className="text-[var(--ink-3)] tabular-nums ms-auto">{u.daysUntil === 0 ? (ar ? 'اليوم' : 'today') : ar ? `بعد ${u.daysUntil} يوماً` : `in ${u.daysUntil} days`}</span>
             </li>
           ))}

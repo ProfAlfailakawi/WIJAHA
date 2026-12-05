@@ -86,15 +86,15 @@ export function OrgProtocolPage() {
         />
 
         <section className={`${card} space-y-4`}>
-          <label className="block text-sm font-semibold text-[var(--ink)]">
+          <label className="block text-sm font-bold text-[var(--ink)]">
             {ar ? 'ارفع الدليل (.docx / .txt / .md)' : 'Upload the manual (.docx / .txt / .md)'}
             <input type="file" accept=".docx,.txt,.md,text/plain" className="mt-1 block text-[var(--ink)]" onChange={(e) => void onFile(e.target.files?.[0])} data-testid="org-file" />
           </label>
-          <label className="block text-sm font-semibold text-[var(--ink)]">
+          <label className="block text-sm font-bold text-[var(--ink)]">
             {ar ? 'أو الصق النص هنا' : 'Or paste the text here'}
             <textarea className={`${input} mt-1 min-h-[140px] py-2`} value={manual} onChange={(e) => save(e.target.value.slice(0, MAX_MANUAL_CHARS), name || 'pasted')} data-testid="org-text" />
           </label>
-          {msg && <p role="alert" className="text-[var(--c-rose)] font-semibold">{msg}</p>}
+          {msg && <p role="alert" className="text-[var(--danger)] font-bold">{msg}</p>}
           <div className="flex flex-wrap items-center gap-3 text-sm text-[var(--ink-2)]">
             <span data-testid="org-count">{ar ? `${chunks.length} فقرة محفوظة${name ? ` من «${name}»` : ''}` : `${chunks.length} passages${name ? ` from “${name}”` : ''}`}</span>
             {manual && (
@@ -108,7 +108,7 @@ export function OrgProtocolPage() {
 
         <section className={`${card} space-y-4`} aria-label={ar ? 'اسأل' : 'Ask'}>
           <form onSubmit={(e) => { e.preventDefault(); setAsked(q); }} className="flex flex-wrap gap-2">
-            <label className="flex-1 min-w-[220px] text-sm font-semibold text-[var(--ink)]">
+            <label className="flex-1 min-w-[220px] text-sm font-bold text-[var(--ink)]">
               <span className="sr-only">{ar ? 'سؤالك' : 'Your question'}</span>
               <input className={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? 'مثال: ما سياسة الهدايا؟' : 'e.g. What is the gift policy?'} data-testid="org-q" />
             </label>
@@ -121,7 +121,7 @@ export function OrgProtocolPage() {
           <ol className="space-y-3" data-testid="org-hits">
             {hits.map((h) => (
               <li key={h.chunk.id} className="rounded-2xl border border-[var(--line)] p-4">
-                {h.chunk.heading && <p className="text-sm font-bold text-[var(--c-gold)]">{h.chunk.heading}</p>}
+                {h.chunk.heading && <p className="text-sm font-bold text-[var(--gold-ink)]">{h.chunk.heading}</p>}
                 <p className="text-[var(--ink)] leading-relaxed">{h.chunk.text}</p>
               </li>
             ))}

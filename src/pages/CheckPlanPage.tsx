@@ -57,7 +57,7 @@ export function CheckPlanPage() {
           className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4"
         >
           <div className="space-y-2">
-            <label htmlFor="check-plan-text" className="block text-sm font-semibold text-[var(--ink)]">
+            <label htmlFor="check-plan-text" className="block text-sm font-bold text-[var(--ink)]">
               {t.check.planLabel}
             </label>
             <textarea
@@ -73,7 +73,7 @@ export function CheckPlanPage() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="check-context-note" className="block text-xs font-medium text-[var(--ink-2)]">
+            <label htmlFor="check-context-note" className="block text-xs font-normal text-[var(--ink-2)]">
               {t.check.contextLabel}
             </label>
             <input
@@ -96,7 +96,7 @@ export function CheckPlanPage() {
                     : '10:00 Guest Minister arrives at gate; 10:05 immediate MoU signing without holding room break, followed by public gift opening in front of press.',
                 )
               }
-              className="text-xs text-[var(--gold-ink)] font-medium underline underline-offset-4 cursor-pointer"
+              className="text-xs text-[var(--gold-ink)] font-normal underline underline-offset-4 cursor-pointer"
             >
               {locale === 'ar' ? 'تجربة نص برنامج جاهز للمعاينة' : 'Fill sample visit itinerary'}
             </button>
@@ -132,7 +132,7 @@ export function CheckPlanPage() {
               </div>
             </div>
 
-            <p className="text-sm font-medium text-[var(--ink)]">{report.summary}</p>
+            <p className="text-sm font-normal text-[var(--ink)]">{report.summary}</p>
 
             <div className="space-y-4">
               {report.findings.map((f) => {
@@ -166,17 +166,17 @@ export function CheckPlanPage() {
                       )}
                     </div>
 
-                    <h3 className="text-base font-semibold text-[var(--ink)]">{f.what}</h3>
+                    <h3 className="text-base font-bold text-[var(--ink)]">{f.what}</h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pt-1">
                       <div className="rounded-lg bg-[var(--surface-2)] p-3.5 space-y-1">
-                        <p className="text-xs font-semibold text-[var(--ink-3)]">
+                        <p className="text-xs font-bold text-[var(--ink-3)]">
                           {t.check.whyLabel}
                         </p>
                         <p className="text-[var(--ink)] leading-relaxed">{f.why}</p>
                       </div>
                       <div className="rounded-lg bg-[var(--bg)] border border-[var(--line)] p-3.5 space-y-1">
-                        <p className="text-xs font-semibold text-[var(--gold-ink)] flex items-center gap-1.5">
+                        <p className="text-xs font-bold text-[var(--gold-ink)] flex items-center gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5 text-[var(--success)]" />
                           <span>{t.check.suggestionLabel}</span>
                         </p>

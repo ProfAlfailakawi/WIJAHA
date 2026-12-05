@@ -29,7 +29,7 @@ function Collapsible({ icon: Icon, title, hint, children }: { icon: React.Compon
   return (
     <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="w-full flex items-center gap-3 px-4 py-3.5 text-start cursor-pointer min-h-[56px]">
-        <span className="w-10 h-10 rounded-xl bg-[var(--t-gold)] text-[var(--c-gold)] flex items-center justify-center shrink-0">
+        <span className="w-10 h-10 rounded-xl bg-[var(--gold-tint)] text-[var(--gold-ink)] flex items-center justify-center shrink-0">
           <Icon className="w-5 h-5" />
         </span>
         <span className="flex-1 min-w-0">
@@ -67,11 +67,11 @@ export function ResultVisuals({ result, locale, onInspectRule }: { result: Wijah
     }
   };
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
-  const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)] disabled:opacity-50 cursor-pointer';
+  const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] disabled:opacity-50 cursor-pointer';
 
   return (
     <section className="no-print space-y-3" aria-label={tr(locale, 'مرئيات مساعدة', 'Visual aids')}>
-      <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[var(--gold-ink)] uppercase">
+      <div className="flex items-center gap-2 text-xs font-bold tracking-wide text-[var(--gold-ink)] uppercase">
         <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
         {tr(locale, 'شاهدها بدل أن تقرأها', 'See it instead of reading it')}
       </div>
@@ -85,7 +85,7 @@ export function ResultVisuals({ result, locale, onInspectRule }: { result: Wijah
           <PlaceSetting locale={locale} onRuleClick={onInspectRule} />
         </Collapsible>
       )}
-      <button type="button" onClick={() => setCardOpen(true)} className="w-full rounded-2xl border border-dashed border-[var(--gold)] bg-[var(--t-gold)]/40 px-4 py-3.5 flex items-center gap-3 text-start cursor-pointer min-h-[56px] hover:bg-[var(--t-gold)]/70 transition-colors" data-testid="open-share-card">
+      <button type="button" onClick={() => setCardOpen(true)} className="w-full rounded-2xl border border-dashed border-[var(--gold)] bg-[var(--gold-tint)]/40 px-4 py-3.5 flex items-center gap-3 text-start cursor-pointer min-h-[56px] hover:bg-[var(--gold-tint)]/70 transition-colors" data-testid="open-share-card">
         <span className="w-10 h-10 rounded-xl bg-[var(--primary)] text-[var(--bg)] flex items-center justify-center shrink-0">
           <Share2 className="w-5 h-5" />
         </span>
@@ -108,7 +108,7 @@ export function ResultVisuals({ result, locale, onInspectRule }: { result: Wijah
                 role="radio"
                 aria-checked={accent === k}
                 onClick={() => setAccent(k)}
-                className={`min-h-[40px] inline-flex items-center gap-2 rounded-full border px-3.5 text-xs font-semibold cursor-pointer ${accent === k ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`}
+                className={`min-h-[40px] inline-flex items-center gap-2 rounded-full border px-3.5 text-xs font-bold cursor-pointer ${accent === k ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`}
               >
                 <span className="w-3 h-3 rounded-full" style={{ background: ACCENTS[k].main }} aria-hidden="true" />
                 {tr(locale, ACCENTS[k].name.ar, ACCENTS[k].name.en)}

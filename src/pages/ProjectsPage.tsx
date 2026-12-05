@@ -157,8 +157,8 @@ export function ProjectsListPage() {
                 className="rounded-xl border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--gold)] transition-colors p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-1.5">
-                  <p className="text-xs text-[var(--gold-ink)] font-medium">{proj.intent}</p>
-                  <h2 className="text-base font-semibold text-[var(--ink)] leading-snug">
+                  <p className="text-xs text-[var(--gold-ink)] font-normal">{proj.intent}</p>
+                  <h2 className="text-base font-bold text-[var(--ink)] leading-snug">
                     {proj.title}
                   </h2>
                 </div>
@@ -453,7 +453,7 @@ export function ProjectWorkspacePage() {
                 <div className="flex items-center gap-2 text-xs text-[var(--ink-3)] tabular-nums">
                   <DemoContentNotice text={t.result.demoRuleBadge} compact />
                   <span>·</span>
-                  <span className="font-semibold text-[var(--gold-ink)]">
+                  <span className="font-bold text-[var(--gold-ink)]">
                     v{currentVersionNumber}
                   </span>
                 </div>
@@ -540,7 +540,7 @@ export function ProjectWorkspacePage() {
 
             {/* "Update Plan" Natural-Language Engine (Section 8.3) */}
             <section className="rounded-xl border border-[var(--gold)]/45 bg-[var(--surface)] p-5 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
+              <div className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]">
                 <Sparkles className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
                 <span>{t.projects.updatePlanTitle}</span>
               </div>
@@ -559,7 +559,7 @@ export function ProjectWorkspacePage() {
 
               {latestDiff.length > 0 && (
                 <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-3.5 space-y-1.5">
-                  <p className="text-xs font-semibold text-[var(--gold-ink)]">
+                  <p className="text-xs font-bold text-[var(--gold-ink)]">
                     {t.projects.whatChanged}
                   </p>
                   <ul className="space-y-1 text-xs text-[var(--ink)]">
@@ -576,7 +576,7 @@ export function ProjectWorkspacePage() {
 
             {/* Summary */}
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/65 p-5 space-y-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--gold-ink)]">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--gold-ink)]">
                 {t.result.summaryTitle}
               </h2>
               <ul className="space-y-1.5 text-sm text-[var(--ink)]">
@@ -638,7 +638,7 @@ export function ProjectWorkspacePage() {
                       v{ver.versionNumber}
                     </span>
                     {isCurrent && (
-                      <span className="text-[var(--gold-ink)] font-semibold">
+                      <span className="text-[var(--gold-ink)] font-bold">
                         ({t.projects.currentVersion})
                       </span>
                     )}

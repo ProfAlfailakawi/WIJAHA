@@ -171,7 +171,7 @@ export function VoicePage() {
                   <Volume2 className="w-4 h-4" aria-hidden="true" />
                   {ar ? 'أعد الاستماع' : 'Hear again'}
                 </button>
-                <label className="block text-sm font-semibold text-[var(--ink)]">
+                <label className="block text-sm font-bold text-[var(--ink)]">
                   {ar ? 'ردّك' : 'Your reply'}
                   <textarea className={`${input} mt-1 min-h-[96px] py-2`} value={answer} onChange={(e) => setAnswer(e.target.value)} data-testid="voice-answer" />
                 </label>

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { FX, alpha } from '../../config/palette';
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
   c.width = w;
@@ -21,14 +22,14 @@ function finish(c: HTMLCanvasElement, repeat?: [number, number]): THREE.CanvasTe
 /** Eight-pointed star tiling on warm marble: a quiet Islamic geometric floor. */
 export function floorTexture(): THREE.CanvasTexture {
   const [c, g] = canvas(512, 512);
-  g.fillStyle = '#efe6d2';
+  g.fillStyle = FX['sand'];
   g.fillRect(0, 0, 512, 512);
   const grad = g.createRadialGradient(256, 256, 20, 256, 256, 360);
-  grad.addColorStop(0, 'rgba(255,255,255,0.35)');
-  grad.addColorStop(1, 'rgba(120,90,40,0.12)');
+  grad.addColorStop(0, alpha(FX['ivory'], 0.35));
+  grad.addColorStop(1, alpha(FX['wood'], 0.12));
   g.fillStyle = grad;
   g.fillRect(0, 0, 512, 512);
-  g.strokeStyle = 'rgba(184,146,58,0.75)';
+  g.strokeStyle = alpha(FX['gold-deep'], 0.75);
   g.lineWidth = 3;
   const star = (cx: number, cy: number, r: number) => {
     g.beginPath();
@@ -41,7 +42,7 @@ export function floorTexture(): THREE.CanvasTexture {
     g.stroke();
   };
   for (const [x, y] of [[128, 128], [384, 128], [128, 384], [384, 384]]) star(x, y, 112);
-  g.strokeStyle = 'rgba(184,146,58,0.4)';
+  g.strokeStyle = alpha(FX['gold-deep'], 0.4);
   g.lineWidth = 2;
   for (const [x, y] of [[256, 256], [0, 256], [512, 256], [256, 0], [256, 512]]) star(x, y, 70);
   g.strokeRect(1.5, 1.5, 509, 509);
@@ -51,14 +52,14 @@ export function floorTexture(): THREE.CanvasTexture {
 /** Majlis rug: deep indigo field, gold border, central medallion. */
 export function rugTexture(): THREE.CanvasTexture {
   const [c, g] = canvas(512, 512);
-  g.fillStyle = '#16264f';
+  g.fillStyle = FX['navy-2'];
   g.fillRect(0, 0, 512, 512);
-  g.strokeStyle = '#d9b865';
+  g.strokeStyle = FX['gold'];
   g.lineWidth = 10;
   g.strokeRect(14, 14, 484, 484);
   g.lineWidth = 3;
   g.strokeRect(34, 34, 444, 444);
-  g.strokeStyle = 'rgba(217,184,101,0.8)';
+  g.strokeStyle = alpha(FX['gold'], 0.8);
   g.lineWidth = 3;
   for (let r = 40; r <= 190; r += 30) {
     g.beginPath();
@@ -70,7 +71,7 @@ export function rugTexture(): THREE.CanvasTexture {
     g.closePath();
     g.stroke();
   }
-  g.fillStyle = '#b8402f';
+  g.fillStyle = FX['red'];
   g.beginPath();
   g.arc(256, 256, 26, 0, Math.PI * 2);
   g.fill();
@@ -80,9 +81,9 @@ export function rugTexture(): THREE.CanvasTexture {
 /** Wall with tall arched panels and a lattice (mashrabiya) feel. */
 export function wallTexture(): THREE.CanvasTexture {
   const [c, g] = canvas(512, 256);
-  g.fillStyle = '#f3ecdc';
+  g.fillStyle = FX['sand'];
   g.fillRect(0, 0, 512, 256);
-  g.strokeStyle = 'rgba(184,146,58,0.85)';
+  g.strokeStyle = alpha(FX['gold-deep'], 0.85);
   g.lineWidth = 4;
   for (let i = 0; i < 2; i++) {
     const x = 20 + i * 250;
@@ -92,7 +93,7 @@ export function wallTexture(): THREE.CanvasTexture {
     g.arc(x + 108, 100, 108, Math.PI, 0);
     g.lineTo(x + 216, 256);
     g.stroke();
-    g.strokeStyle = 'rgba(184,146,58,0.35)';
+    g.strokeStyle = alpha(FX['gold-deep'], 0.35);
     g.lineWidth = 2;
     for (let k = -3; k <= 3; k++) {
       g.beginPath();
@@ -104,7 +105,7 @@ export function wallTexture(): THREE.CanvasTexture {
       g.lineTo(x + 108 + k * 28 + 60, 40);
       g.stroke();
     }
-    g.strokeStyle = 'rgba(184,146,58,0.85)';
+    g.strokeStyle = alpha(FX['gold-deep'], 0.85);
     g.lineWidth = 4;
   }
   return finish(c, [3, 1]);
@@ -114,14 +115,14 @@ export function wallTexture(): THREE.CanvasTexture {
 export function labelTexture(name: string, role: string | undefined, rtl: boolean, accent: string): { tex: THREE.CanvasTexture; aspect: number } {
   const [c, g] = canvas(640, 170);
   const r = 40;
-  g.fillStyle = 'rgba(10,19,48,0.9)';
+  g.fillStyle = alpha(FX['navy'], 0.9);
   g.beginPath();
   g.roundRect(6, 6, 628, 158, r);
   g.fill();
   g.lineWidth = 5;
   g.strokeStyle = accent;
   g.stroke();
-  g.fillStyle = '#ffffff';
+  g.fillStyle = FX['ivory'];
   g.textAlign = 'center';
   g.direction = rtl ? 'rtl' : 'ltr';
   const font = "Alexandria, 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif";
@@ -137,7 +138,7 @@ export function labelTexture(name: string, role: string | undefined, rtl: boolea
     fit(name, 52, 700, 560);
     g.fillText(name, 320, 76);
     fit(role, 34, 500, 560);
-    g.fillStyle = '#e7d3a1';
+    g.fillStyle = FX['cream'];
     g.fillText(role, 320, 128);
   } else {
     fit(name, 58, 700, 560);

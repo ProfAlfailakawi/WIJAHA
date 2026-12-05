@@ -130,7 +130,7 @@ function AnswerBlockView({
     <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
       <div className="flex items-center gap-2.5 pb-4 mb-4 border-b border-[var(--line)]">
         <BookOpen className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
-        <h3 className="text-base font-semibold text-[var(--ink)]">
+        <h3 className="text-base font-bold text-[var(--ink)]">
           {t.result.blocks.answerTitle}
         </h3>
       </div>
@@ -138,7 +138,7 @@ function AnswerBlockView({
       <ol className="space-y-4">
         {block.points.map((pt, idx) => (
           <li key={idx} className="flex items-start gap-3.5">
-            <span className="w-6 h-6 rounded-md bg-[var(--surface-2)] text-[var(--gold-ink)] text-xs font-semibold tabular-nums flex items-center justify-center shrink-0 mt-0.5">
+            <span className="w-6 h-6 rounded-md bg-[var(--surface-2)] text-[var(--gold-ink)] text-xs font-bold tabular-nums flex items-center justify-center shrink-0 mt-0.5">
               {String(idx + 1).padStart(2, '0')}
             </span>
             <div className="flex-1 space-y-1">
@@ -155,7 +155,7 @@ function AnswerBlockView({
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
                 />
               ) : (
-                <p className="text-[15px] text-[var(--ink)] leading-relaxed">{pt.text}</p>
+                <p className="text-sm text-[var(--ink)] leading-relaxed">{pt.text}</p>
               )}
 
               <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
@@ -166,7 +166,7 @@ function AnswerBlockView({
                     <button
                       type="button"
                       onClick={() => onInspectRule?.(pt.ruleId!)}
-                      className="font-mono text-[11px] text-[var(--ink-2)] hover:text-[var(--ink)] underline underline-offset-2 cursor-pointer"
+                      className="font-mono text-xs text-[var(--ink-2)] hover:text-[var(--ink)] underline underline-offset-2 cursor-pointer"
                       dir="ltr"
                     >
                       {pt.ruleId}
@@ -274,7 +274,7 @@ function ChecklistBlockView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <ListChecks className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
-            <h3 className="text-base font-semibold text-[var(--ink)]">
+            <h3 className="text-base font-bold text-[var(--ink)]">
               {t.result.blocks.checklistTitle}
             </h3>
           </div>
@@ -288,7 +288,7 @@ function ChecklistBlockView({
             {stats.criticalTotal > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-[var(--warning)] font-medium">
+                <span className="text-[var(--warning)] font-normal">
                   {t.result.blocks.criticalTag}: {stats.criticalDone}/{stats.criticalTotal}
                 </span>
               </>
@@ -317,7 +317,7 @@ function ChecklistBlockView({
       <div className="space-y-6">
         {block.groups.map((group, gi) => (
           <div key={gi} className="space-y-2.5">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-3)]">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-3)]">
               {group.title}
             </h4>
             <ul className="divide-y divide-[var(--line)]/60 border border-[var(--line)] rounded-lg bg-[var(--bg)]/50">
@@ -337,7 +337,7 @@ function ChecklistBlockView({
                       onClick={() => toggleItem(gi, ii, key, checked)}
                       className={`mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                         checked
-                          ? 'bg-[var(--success)] border-[var(--success)] text-white'
+                          ? 'bg-[var(--success)] border-[var(--success)] text-[var(--fx-ivory)]'
                           : 'bg-[var(--surface)] border-[var(--ink-3)]'
                       }`}
                     >
@@ -376,7 +376,7 @@ function ChecklistBlockView({
 
                       <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
                         {item.critical && (
-                          <span className="text-[var(--danger)] font-semibold">
+                          <span className="text-[var(--danger)] font-bold">
                             {t.result.blocks.criticalTag}
                           </span>
                         )}
@@ -398,7 +398,7 @@ function ChecklistBlockView({
                             <button
                               type="button"
                               onClick={() => onInspectRule?.(item.ruleId!)}
-                              className="font-mono text-[11px] hover:text-[var(--ink)] underline cursor-pointer"
+                              className="font-mono text-xs hover:text-[var(--ink)] underline cursor-pointer"
                               dir="ltr"
                             >
                               {item.ruleId}
@@ -457,7 +457,7 @@ function TimelineBlockView({
     <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
       <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-[var(--line)]">
         <Clock className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
-        <h3 className="text-base font-semibold text-[var(--ink)]">
+        <h3 className="text-base font-bold text-[var(--ink)]">
           {t.result.blocks.timelineTitle}
         </h3>
         {!editable && (
@@ -469,7 +469,7 @@ function TimelineBlockView({
                 role="tab"
                 aria-selected={mode === m}
                 onClick={() => setMode(m)}
-                className={`min-h-[34px] px-3 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                className={`min-h-[34px] px-3 text-xs font-normal rounded-md transition-colors cursor-pointer ${
                   mode === m ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -485,7 +485,7 @@ function TimelineBlockView({
       <div className={visual ? 'hidden' : 'space-y-7'}>
         {block.days.map((day, di) => (
           <div key={di}>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--gold-ink)] mb-4">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--gold-ink)] mb-4">
               {day.label}
             </h4>
 
@@ -521,7 +521,7 @@ function TimelineBlockView({
                     ) : (
                       item.time && (
                         <span
-                          className="text-xs font-semibold font-mono tabular-nums text-[var(--gold-ink)] shrink-0 min-w-[56px]"
+                          className="text-xs font-bold font-mono tabular-nums text-[var(--gold-ink)] shrink-0 min-w-[56px]"
                           dir="ltr"
                         >
                           {item.time}
@@ -547,10 +547,10 @@ function TimelineBlockView({
                             );
                             onChange({ ...block, days: nextDays });
                           }}
-                          className="w-full rounded border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-sm font-medium text-[var(--ink)]"
+                          className="w-full rounded border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-sm font-normal text-[var(--ink)]"
                         />
                       ) : (
-                        <p className="text-sm font-semibold text-[var(--ink)]">{item.title}</p>
+                        <p className="text-sm font-bold text-[var(--ink)]">{item.title}</p>
                       )}
 
                       {item.detail && <p className="text-sm text-[var(--ink-2)]">{item.detail}</p>}
@@ -568,7 +568,7 @@ function TimelineBlockView({
                             <button
                               type="button"
                               onClick={() => onInspectRule?.(item.ruleId!)}
-                              className="font-mono text-[11px] hover:text-[var(--ink)] underline cursor-pointer"
+                              className="font-mono text-xs hover:text-[var(--ink)] underline cursor-pointer"
                               dir="ltr"
                             >
                               {item.ruleId}
@@ -619,7 +619,7 @@ function DraftBlockView({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--line)]">
         <div className="flex items-center gap-2.5">
           <FileText className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-[var(--ink)]">
+          <h3 className="text-base font-bold text-[var(--ink)]">
             {t.result.blocks.draftTitle}
           </h3>
         </div>
@@ -732,7 +732,7 @@ function SeatingBlockView({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--line)]">
         <div className="flex items-center gap-2.5">
           <Users className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-[var(--ink)]">
+          <h3 className="text-base font-bold text-[var(--ink)]">
             {t.result.blocks.seatingTitle}
           </h3>
         </div>
@@ -744,7 +744,7 @@ function SeatingBlockView({
             role="tab"
             aria-selected={activeTab === 'diagram'}
             onClick={() => setActiveTab('diagram')}
-            className={`min-h-[36px] px-3 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+            className={`min-h-[36px] px-3 text-xs font-normal rounded-md transition-colors cursor-pointer ${
               activeTab === 'diagram'
                 ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs'
                 : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -757,7 +757,7 @@ function SeatingBlockView({
             role="tab"
             aria-selected={activeTab === 'list'}
             onClick={() => setActiveTab('list')}
-            className={`min-h-[36px] px-3 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+            className={`min-h-[36px] px-3 text-xs font-normal rounded-md transition-colors cursor-pointer ${
               activeTab === 'list'
                 ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs'
                 : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -777,8 +777,8 @@ function SeatingBlockView({
       {activeTab === 'diagram' ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label={locale === 'ar' ? 'نمط العرض' : 'View mode'}>
-            <button type="button" aria-pressed={!view3d} onClick={() => setView3d(false)} className="min-h-[36px] px-3 rounded-full border border-[var(--line)] text-xs font-semibold cursor-pointer aria-pressed:bg-[var(--primary)] aria-pressed:text-[var(--bg)] text-[var(--ink)]" data-testid="result-view-2d">{locale === 'ar' ? 'مخطط ثنائي' : '2D plan'}</button>
-            <button type="button" aria-pressed={view3d} onClick={() => setView3d(true)} className="min-h-[36px] px-3 rounded-full border border-[var(--line)] text-xs font-semibold cursor-pointer aria-pressed:bg-[var(--primary)] aria-pressed:text-[var(--bg)] text-[var(--ink)]" data-testid="result-view-3d">{locale === 'ar' ? 'قاعة ثلاثية الأبعاد' : '3D hall'}</button>
+            <button type="button" aria-pressed={!view3d} onClick={() => setView3d(false)} className="min-h-[36px] px-3 rounded-full border border-[var(--line)] text-xs font-bold cursor-pointer aria-pressed:bg-[var(--primary)] aria-pressed:text-[var(--bg)] text-[var(--ink)]" data-testid="result-view-2d">{locale === 'ar' ? 'مخطط ثنائي' : '2D plan'}</button>
+            <button type="button" aria-pressed={view3d} onClick={() => setView3d(true)} className="min-h-[36px] px-3 rounded-full border border-[var(--line)] text-xs font-bold cursor-pointer aria-pressed:bg-[var(--primary)] aria-pressed:text-[var(--bg)] text-[var(--ink)]" data-testid="result-view-3d">{locale === 'ar' ? 'قاعة ثلاثية الأبعاد' : '3D hall'}</button>
           </div>
           {view3d && !no3d ? (
             <>
@@ -822,7 +822,7 @@ function SeatingBlockView({
             <button
               type="button"
               onClick={() => svgRef.current && void downloadPng(svgRef.current, 'wijaha-seating')}
-              className="min-h-[40px] inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer"
+              className="min-h-[40px] inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer"
             >
               <ImageDown className="w-3.5 h-3.5" aria-hidden="true" />
               {locale === 'ar' ? 'حمّل صورة' : 'Download image'}
@@ -835,7 +835,7 @@ function SeatingBlockView({
           {selectedSeat && (
             <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="text-sm">
-                <span className="font-semibold text-[var(--ink)] tabular-nums">
+                <span className="font-bold text-[var(--ink)] tabular-nums">
                   #{selectedSeat.rank ?? '-'} · {selectedSeat.label}
                 </span>
                 {selectedSeat.role && (
@@ -877,7 +877,7 @@ function SeatingBlockView({
                 <span className="w-6 h-6 rounded-full bg-[var(--surface-2)] text-[var(--ink)] text-xs font-bold tabular-nums flex items-center justify-center">
                   {seat.rank ?? '•'}
                 </span>
-                <span className="font-medium text-[var(--ink)]">{seat.label}</span>
+                <span className="font-normal text-[var(--ink)]">{seat.label}</span>
               </div>
               {seat.role && <span className="text-xs text-[var(--ink-3)]">{seat.role}</span>}
             </li>
@@ -895,7 +895,7 @@ function SeatingBlockView({
                 <button
                   type="button"
                   onClick={() => onInspectRule?.(pr.ruleId!)}
-                  className="font-mono text-[11px] text-[var(--ink-3)] hover:text-[var(--ink)] underline cursor-pointer"
+                  className="font-mono text-xs text-[var(--ink-3)] hover:text-[var(--ink)] underline cursor-pointer"
                   dir="ltr"
                 >
                   {pr.ruleId}
@@ -930,11 +930,11 @@ function ExpertReviewBlockView({
   return (
     <section className="rounded-xl border border-[var(--gold)]/45 bg-[var(--surface)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="space-y-1.5">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--gold-ink)]">
+        <div className="flex items-center gap-2 text-xs font-bold text-[var(--gold-ink)]">
           <UserCheck className="w-4 h-4" aria-hidden="true" />
           <span>{t.result.blocks.expertReviewTitle}</span>
         </div>
-        <h4 className="text-base font-semibold text-[var(--ink)]">
+        <h4 className="text-base font-bold text-[var(--ink)]">
           {block.serviceTitle} · {block.recommendedExpertName}
         </h4>
         <p className="text-sm text-[var(--ink-2)] leading-relaxed">{block.reason}</p>
@@ -965,11 +965,11 @@ export function ExpertBridgeCard({
   return (
     <aside className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/75 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="space-y-1">
-        <p className="text-xs font-medium text-[var(--gold-ink)]">
+        <p className="text-xs font-normal text-[var(--gold-ink)]">
           {suggestion.expertName}
           {commerceVisible() && <> · {suggestion.priceLabel}</>}
         </p>
-        <h3 className="text-base font-semibold text-[var(--ink)]">{suggestion.serviceTitle}</h3>
+        <h3 className="text-base font-bold text-[var(--ink)]">{suggestion.serviceTitle}</h3>
         <p className="text-sm text-[var(--ink-2)] leading-relaxed">{suggestion.reason}</p>
       </div>
 

@@ -58,7 +58,7 @@ function load(): Saved | null {
 const field = 'w-full min-h-[44px] rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm text-[var(--ink)]';
 const card = 'rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5';
 const chip = (active: boolean) =>
-  `min-h-[40px] rounded-full border px-4 text-sm font-semibold cursor-pointer transition-colors ${
+  `min-h-[40px] rounded-full border px-4 text-sm font-bold cursor-pointer transition-colors ${
     active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)] hover:text-[var(--ink)]'
   }`;
 
@@ -186,17 +186,17 @@ export function SeatingStudioPage() {
     downloadBlob(new Blob(['﻿' + rows.map((r) => r.map(esc).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }), 'wijaha-seating-order.csv');
   };
 
-  const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer transition-colors disabled:opacity-50';
+  const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer transition-colors disabled:opacity-50';
 
   return (
     <AppShell>
       <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
-        <header className="v2-hero !rounded-[28px] px-6 sm:px-10 py-8 sm:py-11 space-y-3">
-          <span className="inline-flex items-center gap-2 text-[0.72rem] tracking-[0.35em] text-[var(--gold)] uppercase">
+        <header className="v2-hero !rounded-3xl px-6 sm:px-10 py-8 sm:py-11 space-y-3">
+          <span className="inline-flex items-center gap-2 text-xs tracking-[0.35em] text-[var(--gold)] uppercase">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             {ar ? 'مولّد الجلوس' : 'Seating studio'}
           </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold leading-[1.2] text-[var(--primary-fg)]">
+          <h1 className="text-3xl sm:text-5xl font-bold leading-[1.2] text-[var(--primary-fg)]">
             {ar ? 'من قائمة الضيوف إلى مخطط جلوس جاهز للطباعة' : 'From a guest list to a print-ready seating plan'}
           </h1>
           <p className="max-w-3xl text-[var(--primary-fg)]/80 leading-relaxed sm:text-lg">
@@ -313,7 +313,7 @@ export function SeatingStudioPage() {
                 {ar ? `هذه القاعة تتسع لـ ${MAX_SEATS[layout]} مقعداً (المضيف + ${maxGuests} ضيفاً).` : `This room seats ${MAX_SEATS[layout]} (host + ${maxGuests} guests).`}
               </p>
               {hidden > 0 && (
-                <p className="mt-2 text-xs text-[#9a5a00] flex items-start gap-1.5" role="alert">
+                <p className="mt-2 text-xs text-[var(--fx-wood)] flex items-start gap-1.5" role="alert">
                   <TriangleAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   {ar ? `لم يتّسع المخطط لـ ${hidden} من الضيوف الأخيرين في الترتيب.` : `${hidden} guest(s) at the end of the order do not fit in this room.`}
                 </p>
@@ -357,7 +357,7 @@ export function SeatingStudioPage() {
               </div>
               {view === '3d' ? (
                 no3d ? (
-                  <p role="alert" className="rounded-2xl border border-[var(--c-rose)] p-4 text-[var(--ink)]" data-testid="hall-fallback">{ar ? 'جهازك لا يدعم العرض ثلاثي الأبعاد؛ استخدم المخطط الثنائي.' : 'Your device does not support 3D; use the 2D plan.'}</p>
+                  <p role="alert" className="rounded-2xl border border-[var(--danger)] p-4 text-[var(--ink)]" data-testid="hall-fallback">{ar ? 'جهازك لا يدعم العرض ثلاثي الأبعاد؛ استخدم المخطط الثنائي.' : 'Your device does not support 3D; use the 2D plan.'}</p>
                 ) : (
                   <>
                     <Hall3D ref={hallRef} plan={plan} seats={hallSeats} selectedId={selected} warnIds={warnIds} rtl={ar} preset={preset} presetNonce={presetNonce} onPick={(id) => setSelected(id)} onUnsupported={() => setNo3d(true)} ariaLabel={ar ? 'قاعة ثلاثية الأبعاد تدور بإصبعك' : 'Rotatable 3D hall'} />
@@ -372,7 +372,7 @@ export function SeatingStudioPage() {
               )}
 
               {violations.length > 0 && (
-                <div className="mt-3 rounded-2xl border border-[#d97706]/50 bg-[#fff6e5] text-[#5a3200] p-3.5 space-y-2" role="alert" data-testid="studio-warnings">
+                <div className="mt-3 rounded-2xl border border-[var(--fx-gold-deep)]/50 bg-[var(--fx-ivory)] text-[var(--fx-wood)] p-3.5 space-y-2" role="alert" data-testid="studio-warnings">
                   <p className="text-sm font-bold flex items-center gap-2">
                     <TriangleAlert className="w-4 h-4" aria-hidden="true" />
                     {ar ? 'تنبيهات الأسبقية' : 'Precedence warnings'}
@@ -389,7 +389,7 @@ export function SeatingStudioPage() {
                               ? `${lo.name} (${lo.title || 'بلا منصب'}) يجلس قبل ${hi.name} (${hi.title}) الأعلى مقاماً.`
                               : `${lo.name} (${lo.title || 'no title'}) sits before ${hi.name} (${hi.title}), who ranks higher.`}
                           </span>
-                          <button type="button" onClick={() => doSwap(v.higher, v.lower)} className="rounded-full border border-[#d97706]/60 px-2.5 py-1 font-semibold hover:bg-[#ffe9c2] cursor-pointer">
+                          <button type="button" onClick={() => doSwap(v.higher, v.lower)} className="rounded-full border border-[var(--fx-gold-deep)]/60 px-2.5 py-1 font-bold hover:bg-[var(--fx-cream)] cursor-pointer">
                             {ar ? 'بدّلهما' : 'Swap them'}
                           </button>
                         </li>
@@ -403,9 +403,9 @@ export function SeatingStudioPage() {
                 {people.map((p, i) => (
                   <li key={p.id} className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${selected === p.id ? 'border-[var(--gold)] bg-[var(--surface-2)]' : 'border-[var(--line)] bg-[var(--bg)]'}`}>
                     <button type="button" onClick={() => setSelected(p.id)} className="flex items-center gap-3 flex-1 min-w-0 text-start cursor-pointer min-h-[44px]">
-                      <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold tabular-nums ${p.rank === 1 ? 'bg-[#0f1b33] text-[#f6e7c1]' : p.rank === 2 ? 'bg-[#cfae6a] text-[#14213d]' : 'bg-[var(--surface)] border border-[var(--ink-3)] text-[var(--ink)]'}`}>{p.rank}</span>
+                      <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold tabular-nums ${p.rank === 1 ? 'bg-[var(--fx-navy)] text-[var(--fx-cream)]' : p.rank === 2 ? 'bg-[var(--fx-gold)] text-[var(--fx-navy)]' : 'bg-[var(--surface)] border border-[var(--ink-3)] text-[var(--ink)]'}`}>{p.rank}</span>
                       <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-[var(--ink)] truncate">{p.name}</span>
+                        <span className="block text-sm font-bold text-[var(--ink)] truncate">{p.name}</span>
                         <span className="block text-xs text-[var(--ink-3)] truncate">{p.title || (ar ? 'بلا منصب' : 'No title')}{p.id !== 'host' && ` · ${ar ? 'الفئة' : 'tier'} ${titleTier(p.title)}`}</span>
                       </span>
                     </button>

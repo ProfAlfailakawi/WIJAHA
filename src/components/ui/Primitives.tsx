@@ -50,11 +50,11 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-colors duration-150 select-none whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center gap-2 font-normal rounded-lg transition-colors duration-150 select-none whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
   const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
     sm: 'min-h-[44px] px-3.5 py-1.5 text-sm',
-    md: 'min-h-[44px] px-4.5 py-2.5 text-[15px]',
+    md: 'min-h-[44px] px-4.5 py-2.5 text-sm',
     lg: 'min-h-[48px] px-6 py-3 text-base',
   };
 
@@ -68,7 +68,7 @@ export function Button({
     ghost:
       'bg-transparent text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]',
     danger:
-      'bg-[var(--danger)] text-white hover:opacity-90',
+      'bg-[var(--danger)] text-[var(--fx-ivory)] hover:opacity-90',
   };
 
   return (
@@ -95,9 +95,9 @@ export function RuleLevelTag({
 }) {
   const tone =
     level === 'official'
-      ? 'text-[var(--ink)] font-semibold'
+      ? 'text-[var(--ink)] font-bold'
       : level === 'customary'
-        ? 'text-[var(--gold-ink)] font-medium'
+        ? 'text-[var(--gold-ink)] font-normal'
         : 'text-[var(--ink-3)]';
 
   return <span className={`text-xs tracking-wide ${tone}`}>{label}</span>;
@@ -154,7 +154,7 @@ export function Dialog({
     <AnimatePresence>
       {open && (
         <div
-          className="wj-dialog fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
+          className="wj-dialog fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--fx-navy)]/45 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="wijaha-dialog-title"
@@ -172,7 +172,7 @@ export function Dialog({
           >
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--line)]">
               <div>
-                <h2 id="wijaha-dialog-title" className="text-lg font-semibold text-[var(--ink)]">
+                <h2 id="wijaha-dialog-title" className="text-lg font-bold text-[var(--ink)]">
                   {title}
                 </h2>
                 {subtitle && <p className="mt-1 text-sm text-[var(--ink-2)]">{subtitle}</p>}
@@ -221,7 +221,7 @@ export function EmptyState({
           {icon}
         </div>
       )}
-      <h3 className="text-lg font-semibold text-[var(--ink)]">{title}</h3>
+      <h3 className="text-lg font-bold text-[var(--ink)]">{title}</h3>
       {description && <p className="mt-2 text-sm text-[var(--ink-2)] leading-relaxed">{description}</p>}
       {action && <div className="mt-6 flex justify-center">{action}</div>}
     </div>
@@ -304,7 +304,7 @@ export function ResilientImage({
       <div
         role="img"
         aria-label={alt}
-        className={`flex items-center justify-center bg-[var(--surface-2)] border border-[var(--line)] text-[var(--gold-ink)] font-semibold select-none ${className}`}
+        className={`flex items-center justify-center bg-[var(--surface-2)] border border-[var(--line)] text-[var(--gold-ink)] font-bold select-none ${className}`}
       >
         <span>{fallbackInitials || 'وجاهة'}</span>
       </div>
