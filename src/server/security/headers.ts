@@ -9,6 +9,9 @@ export function buildSecurityCsp(nonce: string, appEnv: ValidatedServerEnv): str
     'https://*.googleapis.com',
     'https://identitytoolkit.googleapis.com',
     'https://securetoken.googleapis.com',
+    // gapi (loaded from apis.google.com for the Google sign-in popup) fetches its own config from the same host;
+    // without it the browser logs a CSP violation on every page.
+    'https://apis.google.com',
   ];
   if (!appEnv.isProduction) {
     connectSources.push('ws:', 'wss:');

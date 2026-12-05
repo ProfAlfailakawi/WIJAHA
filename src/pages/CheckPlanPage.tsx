@@ -98,7 +98,7 @@ export function CheckPlanPage() {
                     : '10:00 Guest Minister arrives at gate; 10:05 immediate MoU signing without holding room break, followed by public gift opening in front of press.',
                 )
               }
-              className="text-xs text-[var(--gold-ink)] font-normal underline underline-offset-4 cursor-pointer"
+              className="text-xs text-[var(--gold-ink)] font-normal underline underline-offset-4 cursor-pointer min-h-[44px] inline-flex items-center"
             >
               {locale === 'ar' ? 'تجربة نص برنامج جاهز للمعاينة' : 'Fill sample visit itinerary'}
             </button>
