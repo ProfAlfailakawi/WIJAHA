@@ -37,7 +37,7 @@ export function VerifyPage() {
   return (
     <AppShell>
       <Page>
-        <ToolHero icon={<BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" />} kicker={ar ? 'التحقق' : 'Verification'} title={ar ? 'التحقق من شهادة وجاهة' : 'Verify a WIJAHA certificate'} sub={ar ? 'يتحقق الخادم من توقيع الرمز فلا يمكن تزويره أو تعديل الاسم أو الدرجة.' : 'The server checks the code’s signature, so the name or score cannot be forged or edited.'} />
+        <ToolHero title={ar ? 'التحقق من شهادة وجاهة' : 'Verify a WIJAHA certificate'} />
         <section className={`${card} space-y-4`} aria-live="polite">
           {state === 'loading' && <p className="text-[var(--ink-2)]">{ar ? 'جارٍ التحقق…' : 'Verifying…'}</p>}
           {state === 'error' && <p role="alert" className="text-[var(--danger)] font-bold">{ar ? 'تعذّر الاتصال بالخادم.' : 'Could not reach the server.'}</p>}

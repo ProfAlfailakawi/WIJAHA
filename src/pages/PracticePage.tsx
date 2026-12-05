@@ -6,10 +6,16 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  Gift,
+  Handshake,
+  Mic,
   Play,
+  Plane,
   TrendingUp,
+  Users,
+  UtensilsCrossed,
+  type LucideIcon,
 } from 'lucide-react';
-import { BRAND } from '../config/brand';
 import { AppShell } from '../components/layout/AppShell';
 import { ExpertBridgeCard } from '../components/result-blocks/ResultBlocks';
 import { PostureViewer } from '../components/three/PostureViewer';
@@ -21,12 +27,13 @@ import {
   Button,
   DemoContentNotice,
   ErrorBanner,
-  ResilientImage,
   Skeleton,
 } from '../components/ui/Primitives';
 import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import type { CompetencyCode, ScenarioNode, SimulationReport } from '../shared/types';
+
+const SCENARIO_ICONS: LucideIcon[] = [Handshake, UtensilsCrossed, Mic, Plane, Gift, Users];
 
 interface ScenarioSummary {
   id: string;
@@ -47,7 +54,6 @@ interface ScenarioSummary {
 
 export function PracticeListPage() {
   const { locale, t } = useI18n();
-  const navigate = useNavigate();
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -63,88 +69,38 @@ export function PracticeListPage() {
 
   return (
     <AppShell>
-      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
-        {/* Quiet Editorial Header */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] overflow-hidden grid grid-cols-1 md:grid-cols-12">
-          <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-3">
-            <DemoContentNotice text={t.practice.demoTag} compact />
-            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.practice.title}</h1>
-            <p className="text-sm sm:text-base text-[var(--ink-2)] leading-relaxed">
-              {t.practice.subtitle}
-            </p>
-          </div>
-          <figure className="md:col-span-5 min-h-[190px] flex flex-col">
-            <ResilientImage
-              src={BRAND.assets.protocolSalon}
-              alt={
-                locale === 'ar'
-                  ? 'مشهد تمثيلي توضيحي لاستقبال بروتوكولي'
-                  : 'Illustrative editorial protocol reception scene'
-              }
-              className="w-full flex-1 max-h-[220px]"
-            />
-            <figcaption className="px-3 py-1.5 text-xs text-[var(--ink-3)] border-t border-[var(--line)]">
-              {locale === 'ar'
-                ? 'مشهد تمثيلي توضيحي للمحاكاة التطبيقية'
-                : 'Illustrative editorial simulation scene'}
-            </figcaption>
-          </figure>
-        </section>
+      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        <header className="wj-page-head justify-between flex-wrap">
+          <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{t.practice.title}</h1>
+          <DemoContentNotice text={t.practice.demoTag} compact />
+        </header>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <Skeleton className="h-56" />
-            <Skeleton className="h-56" />
+          <div className="wj-itemgrid">
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {scenarios.map((sc) => (
-              <article
-                key={sc.id}
-                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 flex flex-col justify-between gap-5"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2 text-xs text-[var(--gold-ink)] font-normal tabular-nums">
-                    <span>{levelLabel(sc.level)}</span>
-                    <span className="inline-flex items-center gap-1 text-[var(--ink-3)]">
-                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>
-                        {sc.estimatedMinutes} {t.practice.minutes}
+          <ul className="wj-itemgrid">
+            {scenarios.map((sc, i) => {
+              const Icon = SCENARIO_ICONS[i % SCENARIO_ICONS.length];
+              return (
+                <li key={sc.id}>
+                  <Link to={`/practice/${sc.id}`} className="wj-item" data-testid={`scenario-${sc.id}`}>
+                    <span className="wj-item-icon"><Icon className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" /></span>
+                    <span className="wj-item-body">
+                      <span className="wj-item-title">{locale === 'ar' ? sc.titleAr : sc.titleEn}</span>
+                      <span className="wj-item-badges">
+                        <span className="wj-tag">{levelLabel(sc.level)}</span>
+                        <span className="wj-tag tabular-nums"><Clock className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />{sc.estimatedMinutes} {t.practice.minutes}</span>
                       </span>
                     </span>
-                  </div>
-
-                  <h2 className="text-lg font-bold text-[var(--ink)]">
-                    {locale === 'ar' ? sc.titleAr : sc.titleEn}
-                  </h2>
-
-                  <p className="text-sm text-[var(--ink-2)] leading-relaxed">
-                    {locale === 'ar' ? sc.descriptionAr : sc.descriptionEn}
-                  </p>
-
-                  <div className="pt-1 flex flex-wrap gap-1.5">
-                    {sc.competencies.map((comp) => (
-                      <span
-                        key={comp}
-                        className="text-xs px-2 py-0.5 rounded bg-[var(--surface-2)] text-[var(--ink-2)]"
-                      >
-                        {t.practice.competencies[comp]}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <Button
-                  variant="primary"
-                  onClick={() => navigate(`/practice/${sc.id}`)}
-                  className="w-full"
-                >
-                  <Play className="w-4 h-4" />
-                  <span>{t.practice.startBtn}</span>
-                </Button>
-              </article>
-            ))}
-          </div>
+                    <Play className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" strokeWidth={1.5} aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </AppShell>

@@ -126,18 +126,15 @@ export function PhotoCheckPage() {
   };
 
   const seg = (active: boolean) =>
-    `min-h-[40px] px-3 rounded-lg border text-sm font-bold cursor-pointer ${active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`;
+    `min-h-[44px] px-3 rounded-lg border text-sm font-bold cursor-pointer ${active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`;
 
   return (
     <AppShell>
       <Page>
-        <ToolHero
-          icon={<Camera className="w-3.5 h-3.5" aria-hidden="true" />}
-          kicker={ar ? 'افحص صورتي' : 'Check my photo'}
-          title={ar ? 'افحص قاعتك أو طاولتك أو دعوتك' : 'Review your hall, table or invitation'}
-          sub={ar ? 'ارفع الصورة وافحصها ببنود جاهزة؛ علّم الملاحظات على الصورة نفسها ونزّلها. الصورة تبقى في جهازك ولا تُرفع إلى أي خادم.' : 'Load the photo and review it against ready checklist items; pin notes on the picture and download it. The photo stays on your device and is never uploaded.'}
-        />
+        <ToolHero title={ar ? 'افحص قاعتك أو طاولتك أو دعوتك' : 'Review your hall, table or invitation'} />
 
+        <div className="wj-tool-grid">
+          <div className="space-y-6 min-w-0">
         <section className={`${card} space-y-4`}>
           <div className="flex flex-wrap gap-2" role="group" aria-label={ar ? 'نوع الصورة' : 'Photo type'}>
             {PHOTO_KINDS.map((k) => (
@@ -154,7 +151,6 @@ export function PhotoCheckPage() {
           {error && <p role="alert" className="text-[var(--danger)] font-bold">{error}</p>}
         </section>
 
-        <div className="grid lg:grid-cols-2 gap-6 items-start">
           <section className={`${card} space-y-3`} aria-label={ar ? 'الصورة' : 'Photo'}>
             {src ? (
               <>
@@ -176,17 +172,18 @@ export function PhotoCheckPage() {
                 </button>
               </>
             ) : (
-              <p className="text-[var(--ink-2)]">{ar ? 'لم تُختر صورة بعد. يمكنك استخدام القائمة دون صورة.' : 'No photo yet. You can still use the checklist without one.'}</p>
+              <div className="wj-empty-photo" aria-hidden="true"><Camera className="w-6 h-6" strokeWidth={1.5} /></div>
             )}
           </section>
+          </div>
 
-          <section className={`${card} space-y-3`} aria-label={ar ? 'قائمة الفحص' : 'Checklist'}>
+          <aside className={`${card} space-y-3`} aria-label={ar ? 'قائمة الفحص' : 'Checklist'}>
             <p className="text-sm text-[var(--ink-2)]">{ar ? 'النتيجة' : 'Score'}: <strong className="text-[var(--ink)]" data-testid="photo-score">{result.score}%</strong> ({result.answered}/{result.total})</p>
             <ul className="space-y-3">
               {items.map((it) => (
                 <li key={it.id} className="rounded-2xl border border-[var(--line)] p-3">
                   <p className="font-bold text-[var(--ink)]">{tr(locale, it.ar, it.en)}</p>
-                  <p className="text-sm text-[var(--ink-2)]">{tr(locale, it.whyAr, it.whyEn)}</p>
+                  {marks[it.id] === 'bad' && <p className="text-sm text-[var(--ink-2)]">{tr(locale, it.whyAr, it.whyEn)}</p>}
                   <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={tr(locale, it.ar, it.en)}>
                     {(['ok', 'bad', 'na'] as Mark[]).map((m) => (
                       <button key={m} type="button" aria-pressed={marks[it.id] === m} className={seg(marks[it.id] === m)} onClick={() => mark(it.id, m)} data-testid={`mark-${it.id}-${m}`}>
@@ -203,8 +200,8 @@ export function PhotoCheckPage() {
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-[var(--ink-2)]">{ar ? 'الفحص يدوي بحكمك أنت؛ لا يحلّل الصورة آلياً. استشر مراسم الجهة في الحالات الحساسة.' : 'The review is manual and based on your judgement; the photo is not analysed automatically. Consult the host’s protocol office on sensitive matters.'}</p>
-          </section>
+            <p className="text-sm text-[var(--ink-3)]">{ar ? 'فحص يدوي بحكمك؛ الصورة لا تغادر جهازك.' : 'A manual review; the photo never leaves your device.'}</p>
+          </aside>
         </div>
       </Page>
     </AppShell>

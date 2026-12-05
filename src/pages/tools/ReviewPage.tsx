@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+
 import { AppShell } from '../../components/layout/AppShell';
 import { useI18n } from '../../lib/i18n';
 import { card, Page, ToolHero } from './ui';
@@ -20,7 +20,7 @@ export function ReviewPage() {
   return (
     <AppShell>
       <Page>
-        <ToolHero icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />} kicker={ar ? 'الشفافية' : 'Transparency'} title={ar ? 'حالة مراجعة المحتوى' : 'Content review status'} sub={ar ? 'نبيّن بصدق ما راجعه خبير وما لم يُراجَع بعد. لا ندّعي اعتماداً لم يحدث.' : 'We state honestly what an expert has reviewed and what has not been reviewed yet. We do not claim approval that has not happened.'} />
+        <ToolHero title={ar ? 'حالة مراجعة المحتوى' : 'Content review status'} />
         <ul className="space-y-3" data-testid="review-list">
           {ROWS.map((r) => (
             <li key={r.en} className={`${card} flex flex-wrap items-start gap-3`}>

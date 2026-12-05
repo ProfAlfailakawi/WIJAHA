@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarPlus, Copy, Download, Mail, Radar, TriangleAlert } from 'lucide-react';
-import { SectionTabs } from '../components/layout/SectionTabs';
+import { CalendarDays, CalendarPlus, Copy, Download, Mail, MoonStar, TriangleAlert } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { Dialog } from '../components/ui/Primitives';
 import { downloadBlob } from '../components/visuals/export.ts';
 import { tr } from '../components/visuals/svg-kit.tsx';
 import { useI18n } from '../lib/i18n';
-import { PartnersGlobe } from '../components/visuals/PartnersGlobe';
+import { Sheet } from '../components/ui/Sheet';
 import { COUNTRY_NAMES, COVERED, fallsOnWeekend, greetingDraft, makeIcs, SOURCE_LINKS, upcomingOccasions, type Upcoming } from '../shared/occasions.ts';
 
 const KEY = 'wijaha.partners.v1';
@@ -21,10 +20,8 @@ function loadPartners(): string[] {
   }
 }
 
-const chip = (active: boolean) =>
-  `min-h-[40px] rounded-full border px-4 text-sm font-bold cursor-pointer transition-colors ${
-    active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)] hover:text-[var(--ink)]'
-  }`;
+/** Regional-indicator flag for an ISO country code (falls back to the letters where flags are not drawn). */
+const flagOf = (c: string) => String.fromCodePoint(...[...c.toUpperCase()].map((ch) => 0x1f1a5 + ch.charCodeAt(0)));
 
 const KIND_STYLE: Record<string, { tint: string; color: string; ar: string; en: string }> = {
   national: { tint: 'var(--gold-tint)', color: 'var(--gold-ink)', ar: 'وطنية', en: 'National' },
@@ -56,6 +53,7 @@ export function OccasionsPage() {
   const [draftFor, setDraftFor] = useState<Upcoming | null>(null);
   const [draftText, setDraftText] = useState('');
   const [copied, setCopied] = useState(false);
+  const [selected, setSelected] = useState<Upcoming | null>(null);
 
   useEffect(() => {
     try {
@@ -71,7 +69,6 @@ export function OccasionsPage() {
 
   const fmt = useMemo(() => new Intl.DateTimeFormat(ar ? 'ar-u-nu-latn-ca-gregory' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'UTC' }), [ar]);
   const monthFmt = useMemo(() => new Intl.DateTimeFormat(ar ? 'ar-u-nu-latn-ca-gregory' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }), [ar]);
-  const dayFmt = useMemo(() => new Intl.DateTimeFormat(ar ? 'ar-u-nu-latn-ca-gregory' : 'en-GB', { weekday: 'short', timeZone: 'UTC' }), [ar]);
 
   const groups = useMemo(() => {
     const m = new Map<string, Upcoming[]>();
@@ -97,160 +94,135 @@ export function OccasionsPage() {
   const countryOf = (u: Upcoming) => (u.country ? tr(locale, COUNTRY_NAMES[u.country].ar, COUNTRY_NAMES[u.country].en) : tr(locale, 'كل الدول', 'All countries'));
 
   const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer transition-colors';
+  const sel = selected;
 
   return (
     <AppShell>
-      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
-        <header className="v2-hero !rounded-3xl px-6 sm:px-10 py-8 sm:py-11 space-y-3">
-          <span className="inline-flex items-center gap-2 text-xs tracking-[0.35em] text-[var(--gold)] uppercase">
-            <Radar className="w-3.5 h-3.5" aria-hidden="true" />
-            {ar ? 'رادار المناسبات' : 'Occasions radar'}
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-bold leading-[1.2] text-[var(--primary-fg)]">
-            {ar ? 'لا تقع في خطأ جدولة مرة أخرى' : 'Never make a scheduling mistake again'}
-          </h1>
-          <p className="max-w-3xl text-[var(--primary-fg)]/80 leading-relaxed sm:text-lg">
-            {ar
-              ? 'اختر الدول التي تتعامل معها، فيعرض الرادار أقرب أيامها الوطنية والدينية مع عدّ تنازلي، وتنبيه إذا وافقت عطلتهم الأسبوعية، ومسودة تهنئة جاهزة، وملف تقويم بتنبيه قبل أسبوع.'
-              : 'Pick the countries you deal with. The radar shows their next national and religious days with a countdown, flags weekend clashes, drafts a greeting and exports a calendar file with a one-week reminder.'}
-          </p>
+      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        <header className="wj-page-head">
+          <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{ar ? 'رادار المناسبات' : 'Occasions radar'}</h1>
         </header>
 
-        <SectionTabs
-          label={ar ? 'أقسام الرادار' : 'Radar sections'}
-          items={[
-            { id: 'sec-partners', label: ar ? 'شركائي' : 'My partners' },
-            ...(next.length > 0 ? [{ id: 'sec-next', label: ar ? 'الأقرب' : 'Next up' }] : []),
-            ...groups.map(([month], i) => ({ id: `sec-month-${i}`, label: month })),
-          ]}
-        />
+        <div className="wj-tool-grid">
+          <div className="space-y-6 min-w-0">
+            <section aria-label={ar ? 'شركائي' : 'My partners'} className="space-y-3">
+              <div className="wj-chiprow-scroll" role="group" aria-label={ar ? 'الدول' : 'Countries'}>
+                {COVERED.map((c) => (
+                  <button key={c} type="button" aria-pressed={partners.includes(c)} className="wj-chip wj-chip-btn wj-chip-toggle" onClick={() => togglePartner(c)} data-testid={`partner-${c}`}>
+                    <span aria-hidden="true">{flagOf(c)}</span>
+                    {tr(locale, COUNTRY_NAMES[c].ar, COUNTRY_NAMES[c].en)}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" className="wj-chip wj-chip-btn wj-chip-toggle" aria-pressed={JSON.stringify(partners) === JSON.stringify(GULF)} onClick={() => setPartners(GULF)}>{ar ? 'الخليج' : 'Gulf'}</button>
+                <button type="button" className="wj-chip wj-chip-btn wj-chip-toggle" aria-pressed={partners.length === COVERED.length} onClick={() => setPartners(COVERED)}>{ar ? 'الكل' : 'All'}</button>
+                <label className="wj-chip wj-chip-btn">
+                  <input type="checkbox" checked={religious} onChange={(e) => setReligious(e.target.checked)} className="accent-[var(--gold)] w-5 h-5" aria-label={ar ? 'المناسبات الدينية' : 'Religious occasions'} />
+                  <MoonStar className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />
+                  {ar ? 'دينية' : 'Religious'}
+                </label>
+              </div>
+            </section>
 
-        <section id="sec-partners" aria-labelledby="partners-h" className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <h2 id="partners-h" className="text-lg font-bold text-[var(--ink)]">{ar ? 'شركائي' : 'My partners'}</h2>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={chip(JSON.stringify(partners) === JSON.stringify(GULF))} onClick={() => setPartners(GULF)}>{ar ? 'دول الخليج' : 'Gulf states'}</button>
-              <button type="button" className={chip(partners.length === COVERED.length)} onClick={() => setPartners(COVERED)}>{ar ? 'كل الدول' : 'All countries'}</button>
-              <label className="inline-flex items-center gap-2 text-sm text-[var(--ink-2)] cursor-pointer min-h-[40px]">
-                <input type="checkbox" checked={religious} onChange={(e) => setReligious(e.target.checked)} className="accent-[var(--gold)] w-4 h-4" />
-                {ar ? 'المناسبات الدينية' : 'Religious occasions'}
-              </label>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={ar ? 'الدول' : 'Countries'}>
-            {COVERED.map((c) => (
-              <button key={c} type="button" aria-pressed={partners.includes(c)} className={chip(partners.includes(c))} onClick={() => togglePartner(c)} data-testid={`partner-${c}`}>
-                {tr(locale, COUNTRY_NAMES[c].ar, COUNTRY_NAMES[c].en)}
-              </button>
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className={btn} onClick={() => downloadIcs(items, 'wijaha-occasions.ics')} disabled={items.length === 0} data-testid="ics-all">
-              <Download className="w-4 h-4" aria-hidden="true" />
-              {ar ? `حمّل تقويم الـ12 شهراً (${items.length})` : `Download 12-month calendar (${items.length})`}
-            </button>
-            <span className="text-xs text-[var(--ink-3)] self-center">{ar ? 'اختيارك يُحفظ في متصفحك فقط.' : 'Your choice is saved in your browser only.'}</span>
-          </div>
-        </section>
+            {next.length > 0 && (
+              <section aria-label={ar ? 'الأقرب' : 'Next up'} className="wj-next-row">
+                {next.map((u, i) => (
+                  <button key={`${u.def.id}-${u.country}-${i}`} type="button" className="wj-next" onClick={() => setSelected(u)} data-testid="next-card" aria-haspopup="dialog">
+                    <span className="wj-next-when tabular-nums" data-testid="countdown">{whenLabel(u.daysUntil, ar)}</span>
+                    <span className="wj-next-name">{u.country && <span aria-hidden="true">{flagOf(u.country)} </span>}{nameOf(u)}</span>
+                  </button>
+                ))}
+              </section>
+            )}
 
-        <PartnersGlobe items={items} partners={partners} today={today} ar={ar} />
-
-        {next.length > 0 && (
-          <section id="sec-next" aria-labelledby="next-h" className="space-y-3">
-            <h2 id="next-h" className="text-lg font-bold text-[var(--ink)]">{ar ? 'الأقرب إليك' : 'Coming up next'}</h2>
-            <div className="grid gap-3 md:grid-cols-3">
-              {next.map((u, i) => {
-                const k = KIND_STYLE[u.def.kind];
-                const weekend = fallsOnWeekend(u.country, u.date);
-                return (
-                  <article key={`${u.def.id}-${u.country}-${i}`} className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-col gap-3" data-testid="next-card">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: k.tint, color: k.color }}>{tr(locale, k.ar, k.en)}</span>
-                      <span className="text-xs font-bold text-[var(--ink-3)]">{countryOf(u)}</span>
-                    </div>
-                    <p className="text-4xl font-bold tabular-nums text-[var(--ink)] leading-none" data-testid="countdown">{whenLabel(u.daysUntil, ar)}</p>
-                    <div>
-                      <h3 className="text-base font-bold text-[var(--ink)]">{nameOf(u)}</h3>
-                      <p className="text-sm text-[var(--ink-2)] mt-0.5">{fmt.format(u.date)}{u.approx && <span className="text-[var(--ink-3)]"> · {ar ? 'تقريبي' : 'approx.'}</span>}</p>
-                    </div>
-                    {weekend && (
-                      <p className="text-xs text-[var(--fx-wood)] flex items-start gap-1.5"><TriangleAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />{ar ? 'يوافق عطلتهم الأسبوعية؛ قد تُنقل العطلة.' : 'Falls on their weekend; the holiday may be moved.'}</p>
-                    )}
-                    <p className="text-xs leading-relaxed text-[var(--ink-2)]">{adviceFor(u, ar)}</p>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        <section aria-labelledby="all-h" className="space-y-6">
-          <h2 id="all-h" className="text-lg font-bold text-[var(--ink)]">{ar ? 'كل المناسبات القادمة' : 'All upcoming occasions'}</h2>
-          {groups.length === 0 && <p className="text-sm text-[var(--ink-3)]">{ar ? 'لا مناسبات ضمن هذا الاختيار.' : 'No occasions for this selection.'}</p>}
-          {groups.map(([month, list], gi) => (
-            <div key={month} id={`sec-month-${gi}`}>
-              <h3 className="text-sm font-bold text-[var(--gold-ink)] mb-2">{month}</h3>
-              <ul className="space-y-2">
-                {list.map((u, i) => {
-                  const k = KIND_STYLE[u.def.kind];
-                  const weekend = fallsOnWeekend(u.country, u.date);
-                  const note = tr(locale, u.def.noteAr ?? '', u.def.noteEn ?? '');
-                  const draft = greetingDraft(u.def, u.country, ar ? 'ar' : 'en');
-                  return (
-                    <li key={`${u.def.id}-${u.country}-${i}`} className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3" data-testid="occasion-row">
-                      <div className="w-16 shrink-0 rounded-xl py-2 text-center" style={{ background: k.tint, color: k.color }} aria-hidden="true">
-                        <div className="text-2xl font-bold tabular-nums leading-none">{u.date.getUTCDate()}</div>
-                        <div className="text-xs font-bold mt-1">{dayFmt.format(u.date)}</div>
-                      </div>
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <p className="text-sm font-bold text-[var(--ink)]">
-                          {nameOf(u)} <span className="font-normal text-[var(--ink-3)]">· {countryOf(u)}</span>
-                        </p>
-                        <p className="text-xs text-[var(--ink-2)]">
-                          {whenLabel(u.daysUntil, ar)} · {fmt.format(u.date)}{u.approx && ` · ${ar ? `تقريبي (${u.hijriLabel} هـ)` : `approx. (${u.hijriLabel} AH)`}`}
-                        </p>
-                        {weekend && <p className="text-xs text-[var(--fx-wood)]">{ar ? 'يوافق عطلتهم الأسبوعية؛ قد تُنقل العطلة.' : 'Falls on their weekend; the holiday may be moved.'}</p>}
-                        {note && <p className="text-xs text-[var(--ink-3)] leading-relaxed">{note}</p>}
-                        <p className="text-xs text-[var(--ink-2)] leading-relaxed">{adviceFor(u, ar)}</p>
-                        {!u.def.verified && <p className="text-xs text-[var(--fx-wood)]">{ar ? 'هذا التاريخ لم يُؤكَّد بعد من مصدر منشور.' : 'This date has not yet been confirmed from a published source.'}</p>}
-                        {(u.def.sourceIds ?? []).length > 0 && (
-                          <p className="text-xs text-[var(--ink-3)]">
-                            {ar ? 'المصدر: ' : 'Source: '}
-                            {(u.def.sourceIds ?? []).map((id, idx) => (
-                              <React.Fragment key={id}>
-                                {idx > 0 && ' · '}
-                                <a href={SOURCE_LINKS[id].url} target="_blank" rel="noopener noreferrer" className="underline hover:text-[var(--ink)]">{SOURCE_LINKS[id].title}</a>
-                              </React.Fragment>
-                            ))}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap gap-2 shrink-0">
-                        {draft && (
-                          <button type="button" className={btn} onClick={() => openDraft(u)} data-testid="draft-btn">
-                            <Mail className="w-4 h-4" aria-hidden="true" />
-                            {ar ? 'تهنئة' : 'Greeting'}
+            <section aria-labelledby="all-h" className="space-y-3">
+              <h2 id="all-h" className="text-lg font-bold text-[var(--ink)]">{ar ? 'السنة القادمة' : 'The year ahead'}</h2>
+              {groups.length === 0 && <p className="text-sm text-[var(--ink-3)]">{ar ? 'لا مناسبات ضمن هذا الاختيار.' : 'No occasions for this selection.'}</p>}
+              <div className="wj-timeline" role="list">
+                {groups.map(([month, list]) => (
+                  <div key={month} className="wj-tl-month" role="listitem">
+                    <span className="wj-tl-label">{month}</span>
+                    <div className="wj-tl-days">
+                      {list.map((u, i) => {
+                        const k = KIND_STYLE[u.def.kind];
+                        return (
+                          <button key={`${u.def.id}-${u.country}-${i}`} type="button" className="wj-tl-day" onClick={() => setSelected(u)} data-testid="occasion-row" aria-haspopup="dialog"
+                            aria-label={`${nameOf(u)} · ${countryOf(u)} · ${fmt.format(u.date)}`} style={{ ['--k' as string]: k.color }}>
+                            <span className="wj-tl-num tabular-nums">{u.date.getUTCDate()}</span>
+                            <span className="wj-tl-flag" aria-hidden="true">{u.country ? flagOf(u.country) : '☾'}</span>
                           </button>
-                        )}
-                        <button type="button" className={btn} onClick={() => downloadIcs([u], `wijaha-${u.def.id}.ics`)} aria-label={ar ? `أضف ${nameOf(u)} إلى التقويم` : `Add ${nameOf(u)} to calendar`}>
-                          <CalendarPlus className="w-4 h-4" aria-hidden="true" />
-                          {ar ? 'للتقويم' : 'Calendar'}
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </section>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
 
-        <p className="text-xs text-[var(--ink-3)] leading-relaxed">
-          {ar
-            ? 'التواريخ الدينية تُحسب بالتقويم الهجري (أم القرى) وقد تختلف يوماً بحسب رؤية الهلال في كل بلد. الأعياد الوطنية قد تُنقل أو يُعلَن عن عطلتها سنوياً؛ تُؤكَّد دائماً مع الجهة المضيفة.'
-            : 'Religious dates use the Hijri (Umm al-Qura) calendar and can differ by a day with local moon sighting. National holidays may be moved or announced each year; always confirm with the host.'}
-        </p>
+          <aside className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6 space-y-4" aria-label={ar ? 'التقويم' : 'Calendar'}>
+            <p className="text-sm text-[var(--ink-2)] inline-flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />{ar ? `${items.length} مناسبة في 12 شهراً` : `${items.length} occasions in 12 months`}</p>
+            <ul className="flex flex-wrap gap-3 text-sm text-[var(--ink-2)]" aria-label={ar ? 'الألوان' : 'Legend'}>
+              {Object.entries(KIND_STYLE).map(([key, k]) => (
+                <li key={key} className="inline-flex items-center gap-2"><span className="w-3 h-3 rounded-full" style={{ background: k.color }} aria-hidden="true" />{tr(locale, k.ar, k.en)}</li>
+              ))}
+            </ul>
+            <button type="button" className={btn} onClick={() => downloadIcs(items, 'wijaha-occasions.ics')} disabled={items.length === 0} data-testid="ics-all">
+              <Download className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+              {ar ? 'حمّل التقويم' : 'Download calendar'}
+            </button>
+          </aside>
+        </div>
       </div>
+
+      <Sheet open={Boolean(sel)} onClose={() => setSelected(null)} title={sel ? nameOf(sel) : ''} id="occ-day">
+        {sel && (() => {
+          const k = KIND_STYLE[sel.def.kind];
+          const note = tr(locale, sel.def.noteAr ?? '', sel.def.noteEn ?? '');
+          const draft = greetingDraft(sel.def, sel.country, ar ? 'ar' : 'en');
+          return (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-full px-3 min-h-[32px] text-sm font-bold" style={{ background: k.tint, color: k.color }}>{tr(locale, k.ar, k.en)}</span>
+                <span className="text-sm font-bold text-[var(--ink-2)]">{sel.country && <span aria-hidden="true">{flagOf(sel.country)} </span>}{countryOf(sel)}</span>
+              </div>
+              <p className="text-3xl font-bold tabular-nums text-[var(--ink)]">{whenLabel(sel.daysUntil, ar)}</p>
+              <p className="text-sm text-[var(--ink-2)]">{fmt.format(sel.date)}{sel.approx && ` · ${ar ? `تقريبي (${sel.hijriLabel} هـ)` : `approx. (${sel.hijriLabel} AH)`}`}</p>
+              {fallsOnWeekend(sel.country, sel.date) && (
+                <p className="text-sm text-[var(--fx-wood)] flex items-start gap-2"><TriangleAlert className="w-5 h-5 shrink-0" strokeWidth={1.5} aria-hidden="true" />{ar ? 'يوافق عطلتهم الأسبوعية؛ قد تُنقل العطلة.' : 'Falls on their weekend; the holiday may be moved.'}</p>
+              )}
+              <p className="text-[var(--ink)] leading-relaxed">{adviceFor(sel, ar)}</p>
+              {note && <p className="text-sm text-[var(--ink-3)] leading-relaxed">{note}</p>}
+              {!sel.def.verified && <p className="text-sm text-[var(--fx-wood)]">{ar ? 'لم يُؤكَّد التاريخ من مصدر منشور بعد.' : 'Date not yet confirmed from a published source.'}</p>}
+              {(sel.def.sourceIds ?? []).length > 0 && (
+                <p className="text-sm text-[var(--ink-3)]">
+                  {ar ? 'المصدر: ' : 'Source: '}
+                  {(sel.def.sourceIds ?? []).map((id, idx) => (
+                    <React.Fragment key={id}>
+                      {idx > 0 && ' · '}
+                      <a href={SOURCE_LINKS[id].url} target="_blank" rel="noopener noreferrer" className="underline hover:text-[var(--ink)]">{SOURCE_LINKS[id].title}</a>
+                    </React.Fragment>
+                  ))}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {draft && (
+                  <button type="button" className={btn} onClick={() => { const u = sel; setSelected(null); openDraft(u); }} data-testid="draft-btn">
+                    <Mail className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                    {ar ? 'تهنئة' : 'Greeting'}
+                  </button>
+                )}
+                <button type="button" className={btn} onClick={() => downloadIcs([sel], `wijaha-${sel.def.id}.ics`)}>
+                  <CalendarPlus className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                  {ar ? 'للتقويم' : 'Calendar'}
+                </button>
+              </div>
+              {sel.def.kind === 'religious' && <p className="text-sm text-[var(--ink-3)]">{ar ? 'التاريخ الهجري قد يختلف يوماً بحسب رؤية الهلال.' : 'The Hijri date can differ by a day with moon sighting.'}</p>}
+            </div>
+          );
+        })()}
+      </Sheet>
 
       <Dialog open={Boolean(draftFor)} onClose={() => setDraftFor(null)} title={draftFor ? `${nameOf(draftFor)} · ${countryOf(draftFor)}` : ''} subtitle={ar ? 'مسودة تهنئة قابلة للتعديل' : 'An editable greeting draft'}>
         <div className="space-y-3">

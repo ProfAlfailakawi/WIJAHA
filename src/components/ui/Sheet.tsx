@@ -14,12 +14,15 @@ export function Sheet({
   title,
   children,
   id,
+  full = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
   id?: string;
+  /** Full screen (a visual opened from a gallery). On a Duo with two panes it still fills one pane only. */
+  full?: boolean;
 }) {
   const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -44,7 +47,7 @@ export function Sheet({
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div className="wj-sheet-layer no-print" hidden={!open} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="wj-sheet">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`wj-sheet${full ? ' wj-sheet-full' : ''}`}>
         <div className="wj-sheet-head">
           <span className="wj-sheet-grip" aria-hidden="true" />
           <h2 id={titleId} className="text-lg text-[var(--ink)]">{title}</h2>

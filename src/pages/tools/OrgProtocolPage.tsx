@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { unzipSync, strFromU8 } from 'fflate';
-import { Building2, Search, Trash2 } from 'lucide-react';
+import { Search, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { useI18n } from '../../lib/i18n';
 import { chunkManual, MAX_MANUAL_CHARS, searchManual } from '../../shared/tools/org-manual.ts';
@@ -78,12 +78,7 @@ export function OrgProtocolPage() {
   return (
     <AppShell>
       <Page>
-        <ToolHero
-          icon={<Building2 className="w-3.5 h-3.5" aria-hidden="true" />}
-          kicker={ar ? 'بروتوكول مؤسستي' : 'My organisation’s protocol'}
-          title={ar ? 'اسأل دليل مؤسستك' : 'Ask your own manual'}
-          sub={ar ? 'ضع دليل بروتوكول جهتك (Word أو نص)، ثم اسأل بلغتك؛ تظهر لك الفقرات ذات الصلة من دليلك أنت. الدليل يبقى في متصفحك ولا يُرسل لأي جهة.' : 'Load your organisation’s protocol manual (Word or text), then ask in plain language; the relevant passages from your own manual appear. It stays in your browser and is sent nowhere.'}
-        />
+        <ToolHero title={ar ? 'اسأل دليل مؤسستك' : 'Ask your own manual'} />
 
         <section className={`${card} space-y-4`}>
           <label className="block text-sm font-bold text-[var(--ink)]">

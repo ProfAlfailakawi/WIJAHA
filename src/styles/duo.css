@@ -64,6 +64,9 @@ html[data-device="duo"] .wj-dialog {
 }
 html[data-device="duo"] .wj-dialog > div { max-height: 100%; padding: 1.1rem; }
 html[data-device="duo"] .wj-dialog input { min-width: 0; }
+/* Sheets keep their head and last row clear of the clock and the home indicator. */
+html[data-device="duo"] .wj-sheet-head { padding-top: max(20px, calc(var(--duo-sa-t) + 8px)); }
+html[data-device="duo"] .wj-sheet-body { padding-bottom: calc(24px + var(--duo-sa-b)); }
 
 /* ONE bottom row: the result page's own sticky button would be a second row, and the same
    primary action already sits in the page's action list. */
@@ -400,8 +403,10 @@ html[data-device="duo"] .wj-duo-new {
   html[dir="rtl"][data-device="duo"] .wj-toast { right: auto; left: calc(16px + var(--duo-sa-l)); }
   html[dir="ltr"][data-device="duo"] .wj-toast { left: auto; right: calc(16px + var(--duo-sa-r)); }
 
-  /* Dialogs open inside the end pane, never across the hinge. */
+  /* Dialogs and sheets open inside the end pane, never across the hinge. */
   html[data-device="duo"] .wj-dialog { justify-content: flex-end; }
+  html[data-device="duo"] .wj-sheet-layer { justify-content: flex-end; align-items: stretch; }
+  html[data-device="duo"] .wj-sheet, html[data-device="duo"] .wj-sheet.wj-sheet-full { width: var(--duo-pane); height: 100%; max-height: none; border-radius: 0; }
   html[data-device="duo"] .wj-dialog > div { width: calc(var(--duo-pane) - 24px); max-width: none; }
 }
 

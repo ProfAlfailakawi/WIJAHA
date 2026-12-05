@@ -122,12 +122,7 @@ export function VoicePage() {
   return (
     <AppShell>
       <Page>
-        <ToolHero
-          icon={<Mic className="w-3.5 h-3.5" aria-hidden="true" />}
-          kicker={ar ? 'محاكاة صوتية' : 'Voice simulation'}
-          title={ar ? 'تدرّب على موقف حقيقي' : 'Practise a real situation'}
-          sub={ar ? 'ضيف افتراضي يتحدث إليك بصوته؛ أجبه بصوتك أو كتابة، ثم احصل على تقييم وملاحظات. كله في جهازك وبلا تكلفة.' : 'A virtual guest speaks to you; answer by voice or text, then get a score and notes. All on your device, free.'}
-        />
+        <ToolHero title={ar ? 'تدرّب على موقف حقيقي' : 'Practise a real situation'} />
 
         {!persona && (
           <section className="grid sm:grid-cols-3 gap-4" aria-label={ar ? 'اختر الضيف' : 'Choose a guest'}>
