@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { publishNativeNav } from '../../native/nativeNav';
 import { isNativeApp } from '../../lib/native-auth';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -238,6 +239,20 @@ export function AppShell({
   const [miniQuery, setMiniQuery] = useState('');
   const isActive = (d: { to: string; exact?: boolean }) =>
     d.exact ? location.pathname === '/' || location.pathname.startsWith('/r/') : location.pathname.startsWith(d.to);
+
+  // تطبيق Apple (NativeShell.swift): الوجهات الخمس نفسها شريطَ تبويبات أصليًّا؛ اختيارها ينادي navigate نفسها.
+  useEffect(() => {
+    const sym: Record<string, string> = { '/': 'magnifyingglass', '/projects': 'folder', '/tools': 'square.grid.2x2', '/practice': 'rosette', '/account': 'person.crop.circle' };
+    const active = destinations.find((d) => isActive(d))?.to ?? null;
+    publishNativeNav(
+      {
+        items: destinations.filter((d) => d.to !== '/account').map((d) => ({ id: d.to, label: d.label, symbol: sym[d.to] ?? 'circle', tab: true })),
+        active, themePref: resolvedDark ? 'dark' : 'light', search: false,
+      },
+      { open: (id) => navigate(id), account: () => navigate('/account') },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [destinations.map((d) => d.label).join('|'), location.pathname, resolvedDark, navigate]);
 
   const toggleLanguage = () => setLocale(locale === 'ar' ? 'en' : 'ar');
   const toggleTheme = () => setTheme(resolvedDark ? 'light' : 'dark');
