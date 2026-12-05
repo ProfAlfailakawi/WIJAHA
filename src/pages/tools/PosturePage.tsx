@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Camera, CheckCircle2, PersonStanding, XCircle } from 'lucide-react';
+import {
+  ArrowLeft, ArrowRight, Camera, Check, X,
+} from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { PostureViewer, type PostureHandle } from '../../components/three/PostureViewer';
 import { downloadBlob } from '../../components/visuals/export.ts';
@@ -21,13 +23,8 @@ export function PosturePage() {
   return (
     <AppShell>
       <Page>
-        <ToolHero
-          icon={<PersonStanding className="w-3.5 h-3.5" aria-hidden="true" />}
-          kicker={ar ? 'لغة الجسد' : 'Body language'}
-          title={ar ? 'شاهد الوضعية الصحيحة بثلاثة أبعاد' : 'See the right posture in 3D'}
-          sub={ar ? 'مجسم يدور بإصبعك: الوقفة والمصافحة والجلوس الرسمي وجلسة المجلس، مع ما يجب تجنبه. اسحب للتدوير وقرّب بالقرص.' : 'A figure you can rotate: the stance, handshake, formal seating and majlis seating, plus what to avoid. Drag to rotate, pinch to zoom.'}
-        />
-        <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6 items-start">
+        <ToolHero title={ar ? 'شاهد الوضعية الصحيحة بثلاثة أبعاد' : 'See the right posture in 3D'} />
+        <div className="wj-tool-grid">
           <section className={`${card} space-y-3`} aria-label={ar ? 'المجسم' : 'Figure'}>
             {unsupported ? (
               <p role="alert" className="rounded-2xl border border-[var(--danger)] p-4 text-[var(--ink)]" data-testid="posture-fallback">
@@ -39,23 +36,23 @@ export function PosturePage() {
             <div className="flex flex-wrap gap-2 justify-between">
               <div className="flex gap-2">
                 <button type="button" className={btn} onClick={() => go(-1)} aria-label={ar ? 'الوضعية السابقة' : 'Previous pose'} data-testid="pose-prev">
-                  {ar ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : <ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+                  {ar ? <ArrowRight className="w-5 h-5" aria-hidden="true" /> : <ArrowLeft className="w-5 h-5" aria-hidden="true" />}
                 </button>
                 <button type="button" className={btn} onClick={() => go(1)} aria-label={ar ? 'الوضعية التالية' : 'Next pose'} data-testid="pose-next">
-                  {ar ? <ArrowLeft className="w-4 h-4" aria-hidden="true" /> : <ArrowRight className="w-4 h-4" aria-hidden="true" />}
+                  {ar ? <ArrowLeft className="w-5 h-5" aria-hidden="true" /> : <ArrowRight className="w-5 h-5" aria-hidden="true" />}
                 </button>
               </div>
               <button type="button" className={btn} disabled={unsupported} onClick={() => void ref.current?.snapshot().then((b) => downloadBlob(b, `wijaha-${id}.png`))} data-testid="pose-png">
-                <Camera className="w-4 h-4" aria-hidden="true" />
+                <Camera className="w-5 h-5" aria-hidden="true" />
                 {ar ? 'حفظ لقطة PNG' : 'Save PNG snapshot'}
               </button>
             </div>
           </section>
 
-          <section className="space-y-4">
+          <aside className="space-y-4">
             <div className={`${card} space-y-2`} aria-live="polite" data-testid="pose-info">
               <p className={`inline-flex items-center gap-2 text-sm font-bold ${info.verdict === 'do' ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
-                {info.verdict === 'do' ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <XCircle className="w-4 h-4" aria-hidden="true" />}
+                {info.verdict === 'do' ? <Check className="w-5 h-5" aria-hidden="true" /> : <X className="w-5 h-5" aria-hidden="true" />}
                 {info.verdict === 'do' ? (ar ? 'الصحيح' : 'Recommended') : ar ? 'يُتجنَّب' : 'Avoid'}
               </p>
               <h2 className="text-2xl font-bold text-[var(--ink)]">{tr(locale, info.ar, info.en)}</h2>
@@ -71,8 +68,8 @@ export function PosturePage() {
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-[var(--ink-2)]">{ar ? 'المجسم مبسّط للتوضيح. الأعراف تختلف من بلد لآخر؛ المحتوى مسودة تنتظر مراجعة خبير بروتوكول.' : 'The figure is simplified for clarity. Customs vary by country; the content is a draft awaiting protocol-expert review.'}</p>
-          </section>
+            <p className="text-sm text-[var(--ink-3)]">{ar ? 'مبسّط للتوضيح؛ مسودة تنتظر مراجعة خبير.' : 'Simplified; a draft awaiting expert review.'}</p>
+          </aside>
         </div>
       </Page>
     </AppShell>
