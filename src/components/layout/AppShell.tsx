@@ -567,10 +567,8 @@ export function AppShell({
               {t.footer.disclaimer}
             </Link>
           </div>
-          <p className="wj-brand-note text-[11px] text-[var(--ink-3)] opacity-80 text-center sm:text-end">
-            {locale === 'ar'
-              ? `${BRAND.nameAr} · ${BRAND.trademarkStatusNoticeAr}`
-              : `${BRAND.nameEn} · ${BRAND.trademarkStatusNoticeEn}`}
+          <p className="wj-brand-note text-[12px] text-[var(--ink-3)] text-center sm:text-end">
+            {locale === 'ar' ? BRAND.nameAr : BRAND.nameEn}
           </p>
         </div>
       </footer>
