@@ -48,7 +48,7 @@ export function CheckPlanPage() {
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
         <header className="space-y-2">
           <DemoContentNotice text={t.result.demoRuleBadge} compact />
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.check.title}</h1>
+          <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.check.title}</h1>
           <p className="text-sm sm:text-base text-[var(--ink-2)] leading-relaxed">
             {t.check.subtitle}
           </p>

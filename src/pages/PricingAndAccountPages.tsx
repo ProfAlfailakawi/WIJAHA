@@ -127,7 +127,7 @@ export function PricingPage() {
     return (
       <AppShell>
         <div className="max-w-xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6 text-center" data-testid="native-plan-notice">
-          <h1 className="text-2xl font-bold text-[var(--ink)]">
+          <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">
             {locale === 'ar' ? 'باقتك في وجاهة' : 'Your WIJAHA plan'}
           </h1>
           {state.authenticated && (
@@ -378,7 +378,7 @@ export function AccountPage() {
     <AppShell>
       <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.account.title}</h1>
+          <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.account.title}</h1>
           {state.authenticated && (
             <Button variant="ghost" size="sm" onClick={() => void signOut()}>
               <LogOut className="w-5 h-5" />
@@ -671,7 +671,7 @@ export function OrgPage() {
   return (
     <AppShell>
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.org.title}</h1>
+        <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.org.title}</h1>
 
         {!state.authenticated ? (
           <EmptyState
@@ -831,7 +831,7 @@ export function InviteAcceptPage() {
   return (
     <AppShell>
       <div className="max-w-xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <h1 className="text-2xl font-bold text-[var(--ink)]">{t.org.title}</h1>
+        <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">{t.org.title}</h1>
         {loading && <Skeleton className="h-32 w-full" />}
         {errorMsg && <EmptyState title={errorMsg} />}
         {meta && !errorMsg && (

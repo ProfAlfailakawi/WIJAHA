@@ -92,7 +92,7 @@ export function ProjectsListPage() {
     <AppShell>
       <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.projects.title}</h1>
+          <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.projects.title}</h1>
 
           {projects.length > 0 && (
             <div className="relative w-full sm:w-72">

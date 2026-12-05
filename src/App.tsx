@@ -39,7 +39,7 @@ const ProjectWorkspacePage = lazy(() => import('./pages/ProjectsPage').then((m) 
 const SharedProjectPage = lazy(() => import('./pages/ProjectsPage').then((m) => ({ default: m.SharedProjectPage })));
 const ResultPage = lazy(() => import('./pages/ResultPage').then((m) => ({ default: m.ResultPage })));
 const AboutPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.AboutPage })));
-const DevComponentsPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.DevComponentsPage })));
+const DevComponentsPage = lazy(() => import('./pages/ReferencePage').then((m) => ({ default: m.ReferencePage })));
 const LegalPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.LegalPage })));
 const MethodologyPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.MethodologyPage })));
 const NotFoundPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.NotFoundPage })));
