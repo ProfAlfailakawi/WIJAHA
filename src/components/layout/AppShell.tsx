@@ -2,27 +2,10 @@ import React, { useState } from 'react';
 import { isNativeApp } from '../../lib/native-auth';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Building2,
-  ClipboardCheck,
-  FolderKanban,
-  Globe,
-  GraduationCap,
-  House,
-  LayoutGrid,
-  Armchair,
-  LogOut,
-  Menu,
-  Moon,
-  Plus,
-  ShieldCheck,
-  Sun,
-  User,
-  Users,
-  X,
+  Award, FolderOpen, LayoutGrid, Moon, Search, Sun, User,
 } from 'lucide-react';
 import { BRAND } from '../../config/brand';
 import { useAuth } from '../../lib/auth-client';
-import { commerceVisible } from '../../lib/appleNativeShell';
 import { useI18n } from '../../lib/i18n';
 import { Button, Dialog, OfflineBanner, WijahaEmblem } from '../ui/Primitives';
 import { StarThread } from './StarThread';
@@ -227,6 +210,19 @@ export function SignInModal() {
   );
 }
 
+/** The five destinations, in every navigation bar (phone tab bar, iPhone Duo dock, desktop header). */
+function useDestinations() {
+  const { t, locale } = useI18n();
+  const ar = locale === 'ar';
+  return [
+    { to: '/', label: ar ? 'بحث' : 'Search', icon: Search, exact: true },
+    { to: '/projects', label: ar ? 'مشاريعي' : 'Projects', icon: FolderOpen },
+    { to: '/tools', label: t.nav.tools, icon: LayoutGrid },
+    { to: '/practice', label: t.nav.practice, icon: Award },
+    { to: '/account', label: ar ? 'حسابي' : 'Account', icon: User },
+  ];
+}
+
 export function AppShell({
   children,
   minimalHome = false,
@@ -235,24 +231,16 @@ export function AppShell({
   minimalHome?: boolean;
 }) {
   const { locale, setLocale, resolvedDark, setTheme, t } = useI18n();
-  const { state, openSignInModal, signOut } = useAuth();
+  const { state, openSignInModal } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const destinations = useDestinations();
+  const [miniQuery, setMiniQuery] = useState('');
+  const isActive = (d: { to: string; exact?: boolean }) =>
+    d.exact ? location.pathname === '/' || location.pathname.startsWith('/r/') : location.pathname.startsWith(d.to);
 
-  const isAdminActor =
-    state.actor &&
-    ['platform_admin', 'senior_reviewer', 'protocol_reviewer', 'content_editor', 'expert', 'expert_partner'].includes(
-      state.actor.platformRole,
-    );
-
-  const toggleLanguage = () => {
-    setLocale(locale === 'ar' ? 'en' : 'ar');
-  };
-
-  const toggleTheme = () => {
-    setTheme(resolvedDark ? 'light' : 'dark');
-  };
+  const toggleLanguage = () => setLocale(locale === 'ar' ? 'en' : 'ar');
+  const toggleTheme = () => setTheme(resolvedDark ? 'light' : 'dark');
 
   // Short page name for the iPhone Duo clock strip and the two-pane heading.
   const duoTitle = (() => {
@@ -267,6 +255,10 @@ export function AppShell({
       ['/account', t.nav.account],
       ['/org', t.nav.organization],
       ['/admin', t.nav.admin],
+      ['/tools', t.nav.tools],
+      ['/seating', t.nav.seating],
+      ['/visuals', t.nav.visuals],
+      ['/occasions', t.nav.occasions],
       ['/about', t.footer.about],
       ['/methodology', t.footer.methodology],
       ['/legal/privacy', t.footer.privacy],
@@ -277,244 +269,98 @@ export function AppShell({
     return hit ? hit[1] : locale === 'ar' ? BRAND.nameAr : BRAND.nameEn;
   })();
 
-  // Spec §7: the header carries no menu. Other destinations live in the footer and inside results.
-  const navItems = state.authenticated ? [{ to: '/projects', label: t.nav.myProjects }] : [];
-  // Studios and tools, as links only, so visitors on desktop can find them (they also live in the footer).
-  const toolItems: Array<{ to: string; label: string; wide?: boolean }> = [
-    { to: '/seating', label: t.nav.seating },
-    { to: '/occasions', label: t.nav.occasions },
-    { to: '/visuals', label: t.nav.visuals },
-    { to: '/showcase', label: locale === 'ar' ? 'المعرض ثلاثي الأبعاد' : '3D showcase', wide: true },
-    { to: '/live', label: locale === 'ar' ? 'وجاهة مباشر' : 'Protocol LIVE', wide: true },
-    { to: '/tools', label: t.nav.tools },
-  ];
+  const submitMini = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = miniQuery.trim();
+    if (q.length < 2) return;
+    window.sessionStorage.setItem('wijaha_draft_query', q);
+    setMiniQuery('');
+    navigate(`/r/live?q=${encodeURIComponent(q)}`);
+  };
 
   return (
-    <div className="wj-shell min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+    <div className={`wj-shell ${minimalHome ? 'wj-shell-home ' : ''}min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]`}>
       <a href="#main-content" className="skip-link">
         {t.meta.skipToContent}
       </a>
 
       <OfflineBanner />
 
+      {/* Header: logo, a small search (desktop, not on the home page), the destinations on desktop,
+          language and theme, sign-in. Phones carry the destinations in the tab bar instead. */}
       <header className="wj-header no-print sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          {/* Brand Logo -> Always Home */}
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 text-[var(--ink)] hover:opacity-90 shrink-0 min-h-[44px]"
+            aria-hidden={minimalHome ? true : undefined}
+            tabIndex={minimalHome ? -1 : undefined}
+            className={`inline-flex items-center gap-2.5 text-[var(--ink)] hover:opacity-90 shrink-0 min-h-[44px] ${minimalHome ? 'invisible' : ''}`}
           >
             <WijahaEmblem className="w-7 h-7" />
-            <div className="flex items-baseline gap-2 whitespace-nowrap">
-              <span className="wj-display text-2xl leading-none">
-                {locale === 'ar' ? BRAND.nameAr : BRAND.nameEn}
-              </span>
-              <span className="hidden sm:inline text-xs font-normal text-[var(--ink-3)] tracking-widest uppercase">
-                {locale === 'ar' ? BRAND.nameEn : BRAND.nameAr}
-              </span>
-            </div>
+            <span className="wj-display text-2xl leading-none whitespace-nowrap">
+              {locale === 'ar' ? BRAND.nameAr : BRAND.nameEn}
+            </span>
           </Link>
 
-          {/* Desktop Navigation — Strictly single-line whitespace-nowrap */}
-          <nav
-            aria-label={locale === 'ar' ? 'التنقل الرئيسي' : 'Primary navigation'}
-            className="hidden md:flex items-center gap-6"
-          >
-            {navItems.map((item) => {
-              const active = location.pathname.startsWith(item.to);
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`text-sm whitespace-nowrap items-center justify-center min-h-[44px] min-w-[44px] transition-colors py-2 ${
-                    active
-                      ? 'text-[var(--ink)] font-bold border-b-2 border-[var(--gold)]'
-                      : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            {toolItems.map((item) => {
-              const active = location.pathname.startsWith(item.to);
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  aria-current={active ? 'page' : undefined}
-                  className={`wj-tool-link ${item.wide ? 'hidden xl:inline-flex' : 'hidden lg:inline-flex'} text-sm whitespace-nowrap items-center justify-center min-h-[44px] min-w-[44px] transition-colors py-2 ${
-                    active
-                      ? 'text-[var(--ink)] font-bold border-b-2 border-[var(--gold)]'
-                      : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            {isAdminActor && !minimalHome && (
-              <Link
-                to="/admin"
-                className={`text-sm whitespace-nowrap transition-colors py-2 inline-flex items-center gap-1.5 ${
-                  location.pathname.startsWith('/admin')
-                    ? 'text-[var(--ink)] font-bold border-b-2 border-[var(--gold)]'
-                    : 'text-[var(--gold-ink)] hover:text-[var(--ink)]'
-                }`}
-              >
-                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                <span>{t.nav.admin}</span>
+          {!minimalHome && (
+            <form onSubmit={submitMini} className="wj-mini-search hidden md:flex flex-1 max-w-sm" role="search">
+              <Search className="w-5 h-5 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+              <label htmlFor="wj-mini-search" className="sr-only">{locale === 'ar' ? 'بحث' : 'Search'}</label>
+              <input
+                id="wj-mini-search"
+                type="search"
+                value={miniQuery}
+                onChange={(e) => setMiniQuery(e.target.value)}
+                placeholder={locale === 'ar' ? 'اكتب مناسبتك…' : 'Describe your occasion…'}
+                className="flex-1 min-w-0 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none"
+              />
+            </form>
+          )}
+
+          <nav aria-label={locale === 'ar' ? 'التنقل الرئيسي' : 'Primary navigation'} className="wj-desk-nav hidden md:flex items-center gap-1">
+            {destinations.slice(1, state.authenticated ? 4 : 5).map((d) => (
+              <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} className="wj-desk-link">
+                {d.label}
               </Link>
-            )}
+            ))}
           </nav>
 
-          {/* Right/End Actions — Desktop shows Theme + Lang + Account; Mobile shows ONLY Menu/Account button per Section 8.1 */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
+            <div className="hidden md:flex items-center gap-1">
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={
                 locale === 'ar'
-                  ? resolvedDark
-                    ? 'التبديل للوضع الفاتح'
-                    : 'التبديل للوضع الداكن'
-                  : resolvedDark
-                    ? 'Switch to light mode'
-                    : 'Switch to dark mode'
+                  ? resolvedDark ? 'التبديل للوضع الفاتح' : 'التبديل للوضع الداكن'
+                  : resolvedDark ? 'Switch to light mode' : 'Switch to dark mode'
               }
-              className="hidden md:inline-flex min-w-[44px] min-h-[44px] items-center justify-center rounded-lg text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+              className="wj-icon-btn"
             >
-              {resolvedDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {resolvedDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
-
             <button
               type="button"
               onClick={toggleLanguage}
               aria-label={locale === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
-              className="hidden md:inline-flex min-w-[44px] min-h-[44px] px-2.5 items-center justify-center gap-1.5 rounded-lg text-xs font-bold text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors whitespace-nowrap cursor-pointer"
+              className="wj-icon-btn text-sm font-bold"
             >
-              <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t.nav.switchLang}</span>
+              {locale === 'ar' ? 'EN' : 'ع'}
             </button>
-
-            {state.authenticated && state.actor ? (
-              <div className="hidden md:flex items-center gap-2">
-                <Link
-                  to="/account"
-                  className="min-h-[40px] px-3 inline-flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-2)] text-xs font-normal text-[var(--ink)] whitespace-nowrap"
-                >
-                  <User className="w-3.5 h-3.5 text-[var(--gold-ink)]" aria-hidden="true" />
-                  <span className="max-w-[130px] truncate">{state.actor.name}</span>
-                </Link>
-              </div>
-            ) : (
-              <Button
-                variant={minimalHome ? 'ghost' : 'secondary'}
-                size="sm"
-                onClick={() => openSignInModal()}
-                className="inline-flex"
-              >
+            {state.authenticated && state.actor && (
+              <Link to="/account" aria-current={location.pathname.startsWith('/account') ? 'page' : undefined} className="wj-desk-account">
+                <User className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
+                <span className="max-w-[130px] truncate">{state.actor.name}</span>
+              </Link>
+            )}
+            </div>
+            {state.authenticated && state.actor ? null : (
+              <Button variant={minimalHome ? 'ghost' : 'secondary'} size="sm" onClick={() => openSignInModal()} className="inline-flex">
                 {t.nav.signIn}
               </Button>
             )}
-
-            {/* Mobile compact menu trigger (Section 8.1: Mobile header = Logo + Account/Menu only) */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-expanded={mobileMenuOpen}
-              aria-label={locale === 'ar' ? 'القائمة والحساب' : 'Menu and account'}
-              className="wj-menu-btn md:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] cursor-pointer"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
           </div>
         </div>
-
-        {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <div className="wj-drawer md:hidden border-t border-[var(--line)] bg-[var(--surface)] px-4 py-4 space-y-2 shadow-lg">
-            {state.authenticated && state.actor ? (
-              <div className="pb-3 mb-2 border-b border-[var(--line)] flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm font-bold text-[var(--ink)]">{state.actor.name}</p>
-                  <p className="text-xs text-[var(--ink-3)]" dir="ltr">
-                    {state.actor.email}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    void signOut();
-                  }}
-                  className="min-h-[40px] px-3 inline-flex items-center gap-1.5 text-xs text-[var(--danger)] rounded-lg hover:bg-[var(--surface-2)] cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>{t.nav.signOut}</span>
-                </button>
-              </div>
-            ) : null}
-
-            {[
-              ...(state.authenticated
-                ? [
-                    { to: '/projects', label: t.nav.myProjects, icon: FolderKanban },
-                    { to: '/account', label: t.nav.account, icon: User },
-                    { to: '/org', label: t.nav.organization, icon: Building2 },
-                  ]
-                : []),
-              { to: '/practice', label: t.nav.practice, duoOnly: true },
-              { to: '/visuals', label: t.nav.visuals },
-              { to: '/seating', label: t.nav.seating, duoOnly: true },
-              { to: '/occasions', label: t.nav.occasions },
-              { to: '/tools', label: t.nav.tools, duoOnly: true },
-              { to: '/check', label: t.nav.checkPlan },
-              { to: '/experts', label: t.nav.experts },
-              ...(commerceVisible() ? [{ to: '/pricing', label: t.nav.pricing }] : []),
-              ...(isAdminActor ? [{ to: '/admin', label: t.nav.admin, icon: ShieldCheck }] : []),
-            ].map((item: { to: string; label: string; duoOnly?: boolean }) => (
-              <button
-                key={item.to}
-                data-duo-only={item.duoOnly ? '' : undefined}
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  navigate(item.to);
-                }}
-                className="w-full min-h-[44px] px-3 py-2 rounded-lg text-start text-sm font-normal text-[var(--ink)] hover:bg-[var(--surface-2)] flex items-center gap-2.5 cursor-pointer"
-              >
-                {item.label}
-              </button>
-            ))}
-
-            <div className="pt-2 mt-2 border-t border-[var(--line)] flex items-center justify-between gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  toggleLanguage();
-                  setMobileMenuOpen(false);
-                }}
-                className="flex-1"
-              >
-                <Globe className="w-3.5 h-3.5" />
-                <span>{t.nav.switchLang}</span>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  toggleTheme();
-                }}
-                className="flex-1"
-              >
-                {resolvedDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-                <span>{resolvedDark ? t.account.themes.light : t.account.themes.dark}</span>
-              </Button>
-            </div>
-          </div>
-        )}
       </header>
       <StarThread />
 
@@ -522,139 +368,43 @@ export function AppShell({
         {children}
       </main>
 
-      <footer className="wj-footer no-print border-t border-[var(--line)]/80 bg-[var(--bg)] py-6 mt-auto">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--ink-3)]">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-0">
-            <Link to="/about" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.footer.about}
-            </Link>
-            <Link to="/methodology" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.footer.methodology}
-            </Link>
-            <Link to="/check" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.footer.checkPlan}
-            </Link>
-            <Link to="/practice" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.footer.practice}
-            </Link>
-            <Link to="/visuals" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.nav.visuals}
-            </Link>
-            <Link to="/seating" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.nav.seating}
-            </Link>
-            <Link to="/occasions" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.nav.occasions}
-            </Link>
-            <Link to="/tools" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.nav.tools}
-            </Link>
-            <Link to="/experts" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.footer.experts}
-            </Link>
-            {commerceVisible() && (
-              <Link to="/pricing" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-                {t.footer.pricing}
-              </Link>
-            )}
-            <Link to="/legal/privacy" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.footer.privacy}
-            </Link>
-            <Link to="/legal/terms" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.footer.terms}
-            </Link>
-            <Link to="/legal/disclaimer" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:text-[var(--ink)] transition-colors">
-              {t.footer.disclaimer}
-            </Link>
-          </div>
-          <p className="wj-brand-note text-xs text-[var(--ink-3)] text-center sm:text-end">
-            {locale === 'ar' ? BRAND.nameAr : BRAND.nameEn}
-          </p>
+      {/* One line. Hidden on phones, where the same links sit in «My account». */}
+      <footer className="wj-footer no-print border-t border-[var(--line)] bg-[var(--bg)] mt-auto">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-center gap-x-6 text-sm text-[var(--ink-3)]">
+          <Link to="/about" className="wj-foot-link">{t.footer.about}</Link>
+          <Link to="/legal/privacy" className="wj-foot-link">{t.footer.privacy}</Link>
+          <Link to="/legal/terms" className="wj-foot-link">{t.footer.terms}</Link>
         </div>
       </footer>
 
-      {/* iPhone Duo only (hidden elsewhere by src/styles/duo.css): the page title for the
-          clock strip, one row of destinations with the menu, and a coloured «+» that starts
-          a new occasion. In the app it becomes glass capsules; it replaces, never repeats,
-          the header menu. */}
+      {/* iPhone Duo only (hidden elsewhere by src/styles/duo.css): the page title for the clock strip
+          and the same five destinations as the phone tab bar. */}
       <div className="wj-duo-dock no-print">
         <span className="wj-duo-title">{duoTitle}</span>
-        <nav
-          className="wj-duo-bar"
-          aria-label={locale === 'ar' ? 'شريط التنقل' : 'Navigation bar'}
-        >
-          {[
-            { to: '/practice', label: t.nav.practice, icon: GraduationCap },
-            { to: '/check', label: t.nav.checkPlan, icon: ClipboardCheck },
-            { to: '/experts', label: t.nav.experts, icon: Users },
-          ].map((item) => {
-            const active = location.pathname.startsWith(item.to);
-            const Icon = item.icon;
+        <nav className="wj-duo-bar" aria-label={locale === 'ar' ? 'شريط التنقل' : 'Navigation bar'}>
+          {destinations.map((d) => {
+            const Icon = d.icon;
             return (
-              <Link
-                key={item.to}
-                to={item.to}
-                aria-current={active ? 'page' : undefined}
-                aria-label={item.label}
-                className="wj-duo-tab"
-              >
+              <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} aria-label={d.label} className="wj-duo-tab">
                 <Icon className="w-5 h-5" aria-hidden="true" />
-                <span>{item.label}</span>
+                <span>{d.label}</span>
               </Link>
             );
           })}
-          <button
-            type="button"
-            className="wj-duo-tab"
-            aria-expanded={mobileMenuOpen}
-            aria-label={locale === 'ar' ? 'القائمة' : 'Menu'}
-            onClick={() => {
-              setMobileMenuOpen((v) => !v);
-              window.scrollTo({ top: 0 });
-            }}
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
-            <span>{locale === 'ar' ? 'القائمة' : 'Menu'}</span>
-          </button>
         </nav>
-        <Link
-          to="/"
-          className="wj-duo-new"
-          aria-label={locale === 'ar' ? 'مناسبة جديدة' : 'New occasion'}
-        >
-          <Plus className="w-6 h-6" aria-hidden="true" />
-        </Link>
       </div>
 
-      {/* Phones (not the iPhone Duo, which has its own dock): a native-style tab bar. */}
+      {/* Phones (not the iPhone Duo, which has its own dock): the five destinations. */}
       <nav className="wj-tabbar no-print" aria-label={locale === 'ar' ? 'التبويبات الرئيسية' : 'Main tabs'}>
-        {[
-          { to: '/', label: locale === 'ar' ? 'الرئيسية' : 'Home', icon: House, exact: true },
-          { to: '/seating', label: locale === 'ar' ? 'الجلوس' : 'Seating', icon: Armchair },
-          { to: '/tools', label: t.nav.tools, icon: LayoutGrid },
-          { to: '/practice', label: t.nav.practice, icon: GraduationCap },
-        ].map((item) => {
-          const active = item.exact ? location.pathname === '/' : location.pathname.startsWith(item.to);
-          const Icon = item.icon;
+        {destinations.map((d) => {
+          const Icon = d.icon;
           return (
-            <Link key={item.to} to={item.to} aria-current={active ? 'page' : undefined} className="wj-tab" onClick={() => setMobileMenuOpen(false)}>
-              <Icon className="w-[22px] h-[22px]" aria-hidden="true" />
-              <span>{item.label}</span>
+            <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} className="wj-tab">
+              <Icon className="w-6 h-6" aria-hidden="true" />
+              <span>{d.label}</span>
             </Link>
           );
         })}
-        <button
-          type="button"
-          className="wj-tab"
-          aria-expanded={mobileMenuOpen}
-          onClick={() => {
-            setMobileMenuOpen((v) => !v);
-            window.scrollTo({ top: 0 });
-          }}
-        >
-          {mobileMenuOpen ? <X className="w-[22px] h-[22px]" aria-hidden="true" /> : <Menu className="w-[22px] h-[22px]" aria-hidden="true" />}
-          <span>{locale === 'ar' ? 'المزيد' : 'More'}</span>
-        </button>
       </nav>
 
       <SignInModal />

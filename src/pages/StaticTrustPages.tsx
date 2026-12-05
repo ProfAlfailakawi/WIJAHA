@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import { useAuth } from '../lib/auth-client';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, Compass, FileWarning, Layers, ShieldCheck } from 'lucide-react';
-import { BRAND } from '../config/brand';
+import {
+  ArrowLeft, ArrowRight, Award, BadgeCheck, Building2, Check, Info, ListOrdered, MapPin, Search, ShieldCheck, TriangleAlert, User, Utensils, type LucideIcon,
+} from 'lucide-react';
+import {
+  MiniChecklist, MiniInvite, MiniRadar, MiniSeal, MiniSeating, MiniTimeline, ReadinessGauge,
+} from '../components/home/AboutInfographics';
 import { AppShell } from '../components/layout/AppShell';
 import {
   Button,
   DemoContentNotice,
-  ResilientImage,
   RuleLevelTag,
 } from '../components/ui/Primitives';
 import { useI18n } from '../lib/i18n';
-import { calculateContrastRatio } from '../shared/arabic';
 
 // ---------------------------------------------------------------------------
 // 1. About Wijaha (/about)
@@ -19,77 +21,102 @@ import { calculateContrastRatio } from '../shared/arabic';
 
 export function AboutPage() {
   const { locale } = useI18n();
+  const ar = locale === 'ar';
+  const L = (a: string, e: string) => (ar ? a : e);
+
+  // Everything the home page used to explain, cut to an icon and two words each (phase 1).
+  const steps: Array<[LucideIcon, string]> = [
+    [Search, L('ابحث', 'Search')],
+    [Info, L('افهم', 'Understand')],
+    [Check, L('استعد', 'Prepare')],
+    [Award, L('تدرّب', 'Practise')],
+    [Check, L('نفّذ', 'Deliver')],
+  ];
+  const outputs: Array<[React.ReactNode, string]> = [
+    [<MiniChecklist />, L('قائمة تجهيز', 'Checklist')],
+    [<MiniSeating />, L('ترتيب الجلوس', 'Seating plan')],
+    [<MiniTimeline />, L('برنامج الزيارة', 'Visit programme')],
+    [<MiniInvite />, L('دعوة رسمية', 'Formal invitation')],
+    [<MiniRadar />, L('محاكاة وتقييم', 'Simulation')],
+    [<MiniSeal />, L('مراجعة خبير', 'Expert review')],
+  ];
+  const personas: Array<[LucideIcon, string]> = [
+    [User, L('فرد', 'Individual')],
+    [Utensils, L('مطعم وفندق', 'Hospitality')],
+    [Building2, L('شركة', 'Company')],
+    [Award, L('جامعة', 'University')],
+    [Building2, L('جهة حكومية', 'Government')],
+  ];
+  const trust: Array<[LucideIcon, string]> = [
+    [BadgeCheck, L('كل معلومة بمصدرها', 'Every fact sourced')],
+    [Award, L('خبراء حقيقيون', 'Real experts')],
+    [ShieldCheck, L('بياناتك لك', 'Your data')],
+  ];
+
+  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <section className="space-y-4">
+      <h2 className="text-lg text-[var(--ink)]">{title}</h2>
+      {children}
+    </section>
+  );
+  const IconTile = ({ icon: Icon, label, n }: { icon: LucideIcon; label: string; n?: number }) => (
+    <li className="wj-about-tile">
+      <span className="wj-about-ico">
+        <Icon className="w-6 h-6" aria-hidden="true" />
+        {n !== undefined && <span className="wj-about-n tabular-nums">{n}</span>}
+      </span>
+      <span className="text-sm text-[var(--ink)]">{label}</span>
+    </li>
+  );
 
   return (
     <AppShell>
-      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 space-y-10">
-        <header className="space-y-3">
-          <p className="text-xs font-bold tracking-widest uppercase text-[var(--gold-ink)]">
-            {BRAND.taglineEn}
-          </p>
-          <h1 className="text-2xl sm:text-4xl font-bold text-[var(--ink)] leading-snug">
-            {locale === 'ar'
-              ? 'وجاهة — من البحث إلى التجربة في المراسم والإتيكيت والضيافة'
-              : 'WIJAHA — From Search to Experience in Protocol, Etiquette & Hospitality'}
-          </h1>
-          <p className="text-base text-[var(--ink-2)] leading-relaxed">
-            {locale === 'ar'
-              ? 'تحوّل وجاهة السؤال البسيط حول مناسبتك الرسمية أو الاجتماعية إلى خطة عمل منظمة وقابلة للتنفيذ: ملخص تنفيذي، قوائم تجهيز، برنامج زمني، مخططات أسبقية وجلوس ثنائية الأبعاد، ومحاكاة تطبيقية مبنية على معايير كفايات واضحة.'
-              : 'WIJAHA transforms a natural question about your formal or social occasion into an actionable operational plan: executive summary, readiness checklists, chronological schedules, 2D precedence floorplans, and competency-based simulations.'}
-          </p>
+      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+        <header>
+          <h1 className="wj-title text-3xl sm:text-4xl text-[var(--ink)]">{L('كيف تعمل وجاهة؟', 'How Wijaha works')}</h1>
         </header>
 
-        <figure className="rounded-2xl border border-[var(--line)] overflow-hidden bg-[var(--surface)]">
-          <ResilientImage
-            src={BRAND.assets.vipDining}
-            alt={
-              locale === 'ar'
-                ? 'مشهد تمثيلي توضيحي لمأدبة رسمية ومخطط أسبقية'
-                : 'Illustrative editorial scene of formal diplomatic dining protocol'
-            }
-            className="w-full h-64 sm:h-80"
-          />
-          <figcaption className="px-4 py-2 text-xs text-[var(--ink-3)] border-t border-[var(--line)]">
-            {locale === 'ar'
-              ? 'مشهد تمثيلي توضيحي للضيافة والمراسم الرسمية.'
-              : 'Illustrative editorial representation of formal hospitality and protocol.'}
-          </figcaption>
-        </figure>
+        <Section title={L('مثال النتيجة', 'A sample result')}>
+          <ul className="grid grid-cols-3 gap-2 sm:gap-4" aria-label={L('مثال توضيحي', 'Example')}>
+            <li className="wj-about-card"><MiniSeating /><span>{L('الجلوس', 'Seating')}</span></li>
+            <li className="wj-about-card"><MiniChecklist /><span className="tabular-nums">{L('3 من 6', '3 of 6')}</span></li>
+            <li className="wj-about-card">
+              <div className="relative mx-auto w-16 h-16">
+                <ReadinessGauge value={50} />
+                <span className="absolute inset-0 grid place-items-center text-sm font-bold text-[var(--ink)] tabular-nums">50%</span>
+              </div>
+              <span>{L('الجاهزية', 'Readiness')}</span>
+            </li>
+          </ul>
+        </Section>
 
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-2">
-            <h2 className="text-base font-bold text-[var(--ink)]">
-              {locale === 'ar' ? 'هدوء وفخامة بلا ضجيج' : 'Quiet Luxury, Zero Noise'}
-            </h2>
-            <p className="text-sm text-[var(--ink-2)] leading-relaxed">
-              {locale === 'ar'
-                ? 'صُممت المنصة لتمنح مكاتب المراسم، المؤسسات، والأفراد إجابات رصينة وموثقة دون حواجز تسجيل مسبقة أو ادعاءات مبالغ فيها.'
-                : 'Designed to give protocol offices, institutions, and individuals dignified, grounded guidance without upfront registration walls or exaggerated claims.'}
-            </p>
-          </div>
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-2">
-            <h2 className="text-base font-bold text-[var(--ink)]">
-              {locale === 'ar' ? 'التكامل مع الخبرة البشرية' : 'Human Expertise When It Matters'}
-            </h2>
-            <p className="text-sm text-[var(--ink-2)] leading-relaxed">
-              {locale === 'ar'
-                ? 'في المناسبات السيادية ورفيعة الحساسية، تقترح المنصة بهدوء مراجعة خبير مختص دون أن تحجب عنك المخرجات الأولية.'
-                : 'For sovereign and high-sensitivity occasions, the platform calmly offers specialist human review without withholding initial structured outputs.'}
-            </p>
-          </div>
-        </section>
+        <Section title={L('الخطوات', 'Steps')}>
+          <ol className="grid grid-cols-5 gap-2">
+            {steps.map(([I, label], i) => <IconTile key={label} icon={I} label={label} n={i + 1} />)}
+          </ol>
+        </Section>
+
+        <Section title={L('ماذا تحصل', 'What you get')}>
+          <ul className="grid grid-cols-3 gap-2 sm:gap-4">
+            {outputs.map(([art, label]) => <li key={label} className="wj-about-card">{art}<span>{label}</span></li>)}
+          </ul>
+        </Section>
+
+        <Section title={L('لمن', 'Who for')}>
+          <ul className="grid grid-cols-5 gap-2">
+            {personas.map(([I, label]) => <IconTile key={label} icon={I} label={label} />)}
+          </ul>
+        </Section>
+
+        <Section title={L('الثقة', 'Trust')}>
+          <ul className="grid grid-cols-3 gap-2">
+            {trust.map(([I, label]) => <IconTile key={label} icon={I} label={label} />)}
+          </ul>
+        </Section>
 
         <div className="flex flex-wrap gap-3">
-          <Link to="/methodology">
-            <Button variant="primary">
-              {locale === 'ar' ? 'اطّلع على المنهجية العلمية' : 'Explore Our Methodology'}
-            </Button>
-          </Link>
-          <Link to="/experts">
-            <Button variant="secondary">
-              {locale === 'ar' ? 'تعرّف على الخبراء المؤسسين' : 'Meet the Founding Experts'}
-            </Button>
-          </Link>
+          <Link to="/methodology"><Button variant="primary">{L('المنهجية', 'Methodology')}</Button></Link>
+          <Link to="/experts"><Button variant="secondary">{L('الخبراء', 'Experts')}</Button></Link>
         </div>
       </div>
     </AppShell>
@@ -125,7 +152,7 @@ export function MethodologyPage() {
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 space-y-10">
         <header className="space-y-3">
           <DemoContentNotice text={t.meta.demoBanner} />
-          <h1 className="text-2xl sm:text-4xl font-bold text-[var(--ink)]">
+          <h1 className="wj-title text-2xl sm:text-4xl font-bold text-[var(--ink)]">
             {locale === 'ar' ? 'منهجية المعرفة والتحقق في وجاهة' : 'WIJAHA Knowledge & Verification Methodology'}
           </h1>
           <p className="text-base text-[var(--ink-2)] leading-relaxed">
@@ -163,7 +190,7 @@ export function MethodologyPage() {
         {/* 3-Tier Evidence Classification */}
         <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-8 space-y-4">
           <h2 className="text-lg font-bold text-[var(--ink)] flex items-center gap-2">
-            <Layers className="w-5 h-5 text-[var(--gold-ink)]" />
+            <ListOrdered className="w-5 h-5 text-[var(--gold-ink)]" />
             <span>
               {locale === 'ar' ? 'تصنيف مستويات القواعد الثلاثة' : 'Three-Tier Evidence Classification'}
             </span>
@@ -220,7 +247,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
       <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
 {kind !== 'privacy' && (
         <div className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--ink-3)]">
-          <FileWarning className="w-3.5 h-3.5 shrink-0 text-[var(--gold-ink)]" aria-hidden="true" />
+          <TriangleAlert className="w-5 h-5 shrink-0 text-[var(--gold-ink)]" aria-hidden="true" />
           <span>
             {locale === 'ar'
               ? 'مسودة — تتطلب مراجعة قانونية معتمدة قبل الإطلاق التجاري'
@@ -229,7 +256,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
         </div>
         )}
 
-        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+        <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">
           {locale === 'ar' ? titles[kind].ar : titles[kind].en}
         </h1>
 
@@ -297,77 +324,6 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
 }
 
 // ---------------------------------------------------------------------------
-// 4. Component & WCAG Contrast Showcase (/dev/components)
-// ---------------------------------------------------------------------------
-
-export function DevComponentsPage() {
-  const lightInkContrast = calculateContrastRatio(
-    BRAND.tokens.light.ink,
-    BRAND.tokens.light.bg,
-  ).toFixed(2);
-  const lightInk3Contrast = calculateContrastRatio(
-    BRAND.tokens.light.ink3,
-    BRAND.tokens.light.bg,
-  ).toFixed(2);
-  const lightGoldInkContrast = calculateContrastRatio(
-    BRAND.tokens.light.goldInk,
-    BRAND.tokens.light.bg,
-  ).toFixed(2);
-  const darkInk3Contrast = calculateContrastRatio(
-    BRAND.tokens.dark.ink3,
-    BRAND.tokens.dark.bg,
-  ).toFixed(2);
-
-  return (
-    <AppShell>
-      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
-        <h1 className="text-2xl font-bold text-[var(--ink)]">
-          WIJAHA Design System & WCAG 2.2 AA Verification
-        </h1>
-
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-3">
-          <h2 className="text-base font-bold text-[var(--ink)]">Verified Contrast Ratios (≥ 4.5:1)</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
-            <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-bold">Light --ink / --bg</p>
-              <p className="text-lg font-bold text-[var(--success)] mt-1">{lightInkContrast}:1</p>
-            </div>
-            <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-bold">Light --ink-3 / --bg</p>
-              <p className="text-lg font-bold text-[var(--success)] mt-1">{lightInk3Contrast}:1</p>
-            </div>
-            <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-bold">Light --gold-ink / --bg</p>
-              <p className="text-lg font-bold text-[var(--success)] mt-1">{lightGoldInkContrast}:1</p>
-            </div>
-            <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-bold">Dark --ink-3 / --bg</p>
-              <p className="text-lg font-bold text-[var(--success)] mt-1">{darkInk3Contrast}:1</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4">
-          <h2 className="text-base font-bold text-[var(--ink)]">Button Variants</h2>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="primary">Primary Action</Button>
-            <Button variant="secondary">Secondary Action</Button>
-            <Button variant="outline">Outline Action</Button>
-            <Button variant="ghost">Ghost Action</Button>
-            <Button variant="danger">Danger Action</Button>
-            <Button variant="primary" loading>
-              Loading
-            </Button>
-          </div>
-        </section>
-      </div>
-    </AppShell>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 5. Calm 404 Page with Embedded Smart Search Box
-// ---------------------------------------------------------------------------
 
 export function NotFoundPage() {
   const { dir, t } = useI18n();
@@ -381,10 +337,10 @@ export function NotFoundPage() {
         <div className="relative mx-auto w-40 h-40" aria-hidden="true">
           <div className="absolute inset-0 rounded-full border border-[var(--line)] bg-[var(--surface)]" />
           <div className="absolute inset-3 rounded-full border border-dashed border-[var(--gold)]/60" />
-          <Compass className="absolute inset-0 m-auto w-14 h-14 text-[var(--gold-ink)]" strokeWidth={1.4} />
+          <MapPin className="absolute inset-0 m-auto w-14 h-14 text-[var(--gold-ink)]" strokeWidth={1.4} />
           <span className="absolute -bottom-2 inset-x-0 mx-auto w-fit rounded-full bg-[var(--primary)] text-[var(--bg)] px-3 py-1 text-sm font-bold tabular-nums" dir="ltr">404</span>
         </div>
-        <h1 className="text-2xl font-bold text-[var(--ink)]">{t.notFound.title}</h1>
+        <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">{t.notFound.title}</h1>
         <p className="text-sm text-[var(--ink-2)]">{t.notFound.subtitle}</p>
         <form
           onSubmit={(e) => {
@@ -403,7 +359,7 @@ export function NotFoundPage() {
             className="flex-1 min-w-0 min-h-[46px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)]"
           />
           <Button type="submit" variant="primary">
-            <SendIcon className="w-4 h-4" />
+            <SendIcon className="w-5 h-5" />
           </Button>
         </form>
         <div className="flex flex-wrap justify-center gap-2">

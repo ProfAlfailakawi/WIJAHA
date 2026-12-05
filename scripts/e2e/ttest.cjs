@@ -40,20 +40,22 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
   await p.waitForTimeout(2200);
   const cd2 = await p.locator('[data-testid="live-countdown"]').textContent();
   log('the countdown ticks', cd1 !== cd2, `${cd1} -> ${cd2}`);
-  const first = await p.locator('#sheet-h ~ ol li span.tabular-nums').first().textContent();
+  const first = await p.locator('[aria-labelledby="live-run-title"] ol li span.wj-time').first().textContent();
   await p.click('[data-testid="live-delay-10"]');
-  const later = await p.locator('#sheet-h ~ ol li span.tabular-nums').nth(5).textContent();
+  const later = await p.locator('[aria-labelledby="live-run-title"] ol li span.wj-time').nth(5).textContent();
   log('delay shows the accumulated minutes', /10/.test(await p.locator('[data-testid="live-delay"]').textContent()));
+  await p.click('[data-testid="live-em-open"]');
   await p.click('[data-testid="em-vip-late"]');
   log('emergency dialog shows numbered steps', (await p.locator('[role="dialog"] ol li').count()) >= 3);
-  const before = await p.locator('#sheet-h ~ ol li span.tabular-nums').nth(8).textContent();
+  const before = await p.locator('[aria-labelledby="live-run-title"] ol li span.wj-time').nth(8).textContent();
   await p.click('[data-testid="em-apply-delay"]');
-  const after = await p.locator('#sheet-h ~ ol li span.tabular-nums').nth(8).textContent();
+  const after = await p.locator('[aria-labelledby="live-run-title"] ol li span.wj-time').nth(8).textContent();
   log('the emergency can push the schedule', before !== after, `${before} -> ${after}`);
   // start in the past: current step is shown
   const past = new Date(Date.now() - 5 * 60_000);
   const pad = (n) => String(n).padStart(2, '0');
   await p.fill('[data-testid="live-start"]', `${past.getFullYear()}-${pad(past.getMonth() + 1)}-${pad(past.getDate())}T${pad(past.getHours())}:${pad(past.getMinutes())}`);
+  await p.waitForTimeout(400);
   log('a running step is displayed', (await p.locator('[data-testid="live-current"]').count()) === 1, await p.locator('[data-testid="live-current"]').textContent().catch(() => ''));
   await axe('live');
   await overflow('live');
@@ -122,18 +124,19 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
   await axe('learn');
   await overflow('learn');
   if (!NOAPI) {
+    await p.click('[data-testid="tab-exam"]');
     await p.fill('[data-testid="exam-name"]', 'مختبر آلي');
     // wrong first: pick option 3 for everything
-    for (let i = 1; i <= 15; i++) await p.check(`[data-testid="ans-q${i}-3"]`);
+    for (let i = 1; i <= 15; i++) { await p.check(`[data-testid="ans-q${i}-3"]`); if (i < 15) await p.click('[data-testid="exam-next"]'); }
     await p.click('[data-testid="exam-submit"]');
     await p.waitForSelector('[data-testid="exam-result"]');
     const failTxt = await p.locator('[data-testid="exam-result"]').textContent();
     log('a failing exam gets no certificate and shows modules to review', !(await p.locator('[data-testid="cert-download"]').count()) && /راجع/.test(failTxt));
     log('wrong answers are not revealed', !/الإجابة الصحيحة/.test(failTxt));
-    await p.click('[data-testid="exam-result"] button');
+    await p.click('[data-testid="exam-retake"]');
     await p.fill('[data-testid="exam-name"]', 'مختبر آلي');
     const key = { q1: 1, q2: 0, q3: 1, q4: 1, q5: 0, q6: 1, q7: 1, q8: 1, q9: 0, q10: 1, q11: 1, q12: 1, q13: 1, q14: 1, q15: 1 };
-    for (const [q, i] of Object.entries(key)) await p.check(`[data-testid="ans-${q}-${i}"]`);
+    for (const [q, i] of Object.entries(key)) { await p.check(`[data-testid="ans-${q}-${i}"]`); if (q !== 'q15') await p.click('[data-testid="exam-next"]'); }
     await p.click('[data-testid="exam-submit"]');
     await p.waitForSelector('[data-testid="cert-download"]');
     log('a passing exam yields a certificate', /مختبر آلي/.test(await p.locator('svg[aria-label*="شهادة"]').getAttribute('aria-label')));
@@ -172,7 +175,9 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
   await p.fill('[data-testid="ev-start"]', '2031-02-25T19:30');
   await p.waitForSelector('[data-testid="ev-clash"]', { timeout: 3000 }).catch(() => undefined);
   log('Kuwait National Day is flagged as a clash', (await p.locator('[data-testid="ev-clash"]').count()) === 1, (await p.locator('[data-testid="ev-clash"]').textContent().catch(() => '')) || '');
+  await p.click('[data-testid="ev-inv-open"]');
   const [d3] = await Promise.all([p.waitForEvent('download'), p.click('[data-testid="ev-ics"]')]);
+  await p.keyboard.press('Escape');
   const icsf = path.join(tmp, 'ev.ics');
   await d3.saveAs(icsf);
   const icsTxt = fs.readFileSync(icsf, 'utf8');
@@ -236,30 +241,7 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
       for (let i = 0; i < d.length; i += 4) set.add(((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4));
       return set.size;
     }, sel);
-    await p.goto(BASE + '/seating', { waitUntil: 'networkidle' });
-    await p.evaluate(() => localStorage.clear());
-    await p.reload({ waitUntil: 'networkidle' });
-    await p.click('[data-testid="view-3d"]');
-    await p.waitForSelector('[data-testid="hall3d"][data-ready="true"]', { timeout: 90000 });
-    await p.waitForTimeout(800);
-    const colours = await painted('[data-testid="hall3d-canvas"]');
-    log('the 3D hall renders a real scene', colours > 12, `${colours} distinct colours`);
-    for (const k of ['chief', 'host', 'door', 'overview']) {
-      await p.click(`[data-testid="cam-${k}"]`);
-      await p.waitForTimeout(1300);
-    }
-    log('all four camera views switch without errors', (await p.locator('[data-testid="hall3d-canvas"]').count()) === 1);
-    const [d4] = await Promise.all([p.waitForEvent('download'), p.click('[data-testid="hall-png"]')]);
-    const hf = path.join(tmp, 'hall.png');
-    await d4.saveAs(hf);
-    log('3D hall PNG snapshot downloads', png(fs.readFileSync(hf)) && fs.statSync(hf).size > 8000, `${fs.statSync(hf).size} bytes`);
-    await p.click('[data-testid="view-2d"]');
-    log('back to the 2D plan keeps the studio working', (await p.locator('ol[aria-label="ترتيب الجلوس"] li').count()) > 3);
-    await axe('seating 3D view');
-    await p.click('[data-testid="view-3d"]');
-    await p.waitForSelector('[data-testid="hall3d"][data-ready="true"]', { timeout: 90000 });
-    await overflow('seating 3D view');
-
+    // 3D stays on /showcase and /posture only (the seating studio is a 2D plan).
     await p.goto(BASE + '/posture', { waitUntil: 'networkidle' });
     await p.waitForSelector('[data-testid="posture"][data-ready="true"]', { timeout: 90000 });
     await p.waitForTimeout(700);

@@ -1,6 +1,6 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { AuthProvider } from './lib/auth-client';
+import { AuthProvider, useAuth } from './lib/auth-client';
 import { AiConsentProvider } from './lib/ai-consent';
 import { I18nProvider, useI18n } from './lib/i18n';
 import { HomePage } from './pages/HomePage';
@@ -39,10 +39,34 @@ const ProjectWorkspacePage = lazy(() => import('./pages/ProjectsPage').then((m) 
 const SharedProjectPage = lazy(() => import('./pages/ProjectsPage').then((m) => ({ default: m.SharedProjectPage })));
 const ResultPage = lazy(() => import('./pages/ResultPage').then((m) => ({ default: m.ResultPage })));
 const AboutPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.AboutPage })));
-const DevComponentsPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.DevComponentsPage })));
+const DevComponentsPage = lazy(() => import('./pages/ReferencePage').then((m) => ({ default: m.ReferencePage })));
 const LegalPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.LegalPage })));
 const MethodologyPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.MethodologyPage })));
 const NotFoundPage = lazy(() => import('./pages/StaticTrustPages').then((m) => ({ default: m.NotFoundPage })));
+
+/**
+ * The internal components page is for the team only (phase 6-b). In development it is open;
+ * on the live site it shows only when the admin endpoint accepts the signed-in user.
+ */
+function AdminOnly({ children }: { children: React.ReactNode }) {
+  const { getBearerHeaders } = useAuth();
+  const [ok, setOk] = useState<boolean | null>(import.meta.env.DEV ? true : null);
+  useEffect(() => {
+    if (ok !== null) return;
+    let alive = true;
+    void fetch('/api/admin/overview', { credentials: 'include', headers: getBearerHeaders() })
+      .then(async (r) => {
+        if (r.ok) return true;
+        const body = (await r.json().catch(() => ({}))) as { error?: { code?: string } };
+        return body?.error?.code === 'MFA_REQUIRED';
+      })
+      .catch(() => false)
+      .then((v) => { if (alive) setOk(v); });
+    return () => { alive = false; };
+  }, [ok, getBearerHeaders]);
+  if (ok === null) return null;
+  return ok ? <>{children}</> : <NotFoundPage />;
+}
 
 function RouteFallback() {
   return <div className="min-h-[60vh] flex items-center justify-center" role="status" aria-label="…"><span className="w-8 h-8 rounded-full border-2 border-[var(--line)] border-t-[var(--gold)] animate-spin" /></div>;
@@ -122,7 +146,7 @@ export default function App() {
             <Route path="/legal/privacy" element={<LegalPage kind="privacy" />} />
             <Route path="/legal/disclaimer" element={<LegalPage kind="disclaimer" />} />
             <Route path="/legal/delete-account" element={<DeleteAccountPage />} />
-            <Route path="/dev/components" element={<DevComponentsPage />} />
+            <Route path="/dev/components" element={<AdminOnly><DevComponentsPage /></AdminOnly>} />
 
             <Route path="/admin/*" element={<AdminPage />} />
 

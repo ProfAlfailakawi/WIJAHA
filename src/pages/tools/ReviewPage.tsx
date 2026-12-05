@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+
 import { AppShell } from '../../components/layout/AppShell';
 import { useI18n } from '../../lib/i18n';
 import { card, Page, ToolHero } from './ui';
@@ -20,12 +20,12 @@ export function ReviewPage() {
   return (
     <AppShell>
       <Page>
-        <ToolHero icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />} kicker={ar ? 'الشفافية' : 'Transparency'} title={ar ? 'حالة مراجعة المحتوى' : 'Content review status'} sub={ar ? 'نبيّن بصدق ما راجعه خبير وما لم يُراجَع بعد. لا ندّعي اعتماداً لم يحدث.' : 'We state honestly what an expert has reviewed and what has not been reviewed yet. We do not claim approval that has not happened.'} />
+        <ToolHero title={ar ? 'حالة مراجعة المحتوى' : 'Content review status'} />
         <ul className="space-y-3" data-testid="review-list">
           {ROWS.map((r) => (
             <li key={r.en} className={`${card} flex flex-wrap items-start gap-3`}>
               <span className={`rounded-full px-3 py-1 text-sm font-bold border ${r.status === 'approved' ? 'border-[var(--success)] text-[var(--success)]' : 'border-[var(--gold-ink)] text-[var(--gold-ink)]'}`}>
-                {r.status === 'approved' ? (ar ? 'معتمد' : 'Approved') : ar ? 'مسودة' : 'Draft'}
+                {r.status === 'approved' ? (ar ? 'معتمد' : 'Approved') : ar ? 'قيد المراجعة' : 'Under review'}
               </span>
               <div className="flex-1 min-w-[220px]">
                 <h2 className="font-bold text-[var(--ink)]">{ar ? r.ar : r.en}</h2>
@@ -34,10 +34,6 @@ export function ReviewPage() {
             </li>
           ))}
         </ul>
-        <p className="text-[var(--ink)]">
-          {ar ? 'وجدت خطأً أو لديك تصحيح؟ ' : 'Found a mistake or have a correction? '}
-          <a className="underline" href="https://github.com/ProfAlfailakawi/WIJAHA/issues/new" target="_blank" rel="noopener noreferrer">{ar ? 'أبلغنا عبر GitHub' : 'Tell us on GitHub'}</a>
-        </p>
       </Page>
     </AppShell>
   );
