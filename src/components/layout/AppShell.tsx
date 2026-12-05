@@ -290,7 +290,7 @@ export function AppShell({
   ];
 
   return (
-    <div className="wj-shell min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+    <div className={`wj-shell ${minimalHome ? 'wj-shell-home ' : ''}min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]`}>
       <a href="#main-content" className="skip-link">
         {t.meta.skipToContent}
       </a>
@@ -302,7 +302,9 @@ export function AppShell({
           {/* Brand Logo -> Always Home */}
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 text-[var(--ink)] hover:opacity-90 shrink-0 min-h-[44px]"
+            aria-hidden={minimalHome ? true : undefined}
+            tabIndex={minimalHome ? -1 : undefined}
+            className={`inline-flex items-center gap-2.5 text-[var(--ink)] hover:opacity-90 shrink-0 min-h-[44px] ${minimalHome ? 'invisible' : ''}`}
           >
             <WijahaEmblem className="w-7 h-7" />
             <div className="flex items-baseline gap-2 whitespace-nowrap">

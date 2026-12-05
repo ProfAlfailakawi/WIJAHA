@@ -288,51 +288,41 @@ html[lang="en"] .wj-display { font-family: "Cormorant Garamond", Georgia, serif;
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--fx-gold) 35%, transparent);
 }
 .v2-pattern { position: absolute; inset: 0; opacity: .13; pointer-events: none; }
-.v2-search { background: var(--fx-ivory); border-radius: var(--radius-card); box-shadow: 0 0 0 6px color-mix(in srgb, var(--fx-ivory) 12%, transparent), var(--shadow-card); }
-.dark .v2-search { background: var(--fx-navy); }
-.v2-orb { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 999px;
-  background: color-mix(in srgb, var(--fx-ivory) 7%, transparent); border: 1px solid color-mix(in srgb, var(--fx-gold) 45%, transparent); color: var(--fx-gold); backdrop-filter: blur(4px); }
-@keyframes v2-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-.v2-float { animation: v2-float 6s ease-in-out infinite; }
 .v2-ico { display: inline-flex; align-items: center; justify-content: center; border-radius: 16px; flex-shrink: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
 .v2-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--paper-edge); transition: transform .25s, box-shadow .25s; }
 .v2-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-card); }
 .v2-kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px; background: var(--gold-tint); color: var(--gold-ink); font-size: 13px; font-weight: 700; }
-.v2-step-line { position: absolute; top: 44px; inset-inline: 10%; border-top: 2px dashed var(--gold-soft); }
 
-/* ---------- Home v3: calmer hero + sample result cards (presentation only) ---------- */
-.wj-hero-v3 { border-radius: 0 0 28px 28px; }
-@media (max-width: 639px) { .wj-hero-v3 { border-radius: 0 0 28px 28px; } }
-.wj-pcard { position: relative; background: var(--fx-ivory); color: var(--fx-navy-2); border-radius: 28px; padding: 20px 22px;
-  box-shadow: var(--shadow-card), 0 0 0 1px color-mix(in srgb, var(--fx-gold) 12%, transparent); overflow: hidden; text-decoration: none; }
-.dark .wj-pcard { background: var(--fx-navy); color: var(--fx-ivory); box-shadow: var(--shadow-card), 0 0 0 1px color-mix(in srgb, var(--fx-gold) 16%, transparent); }
-a.wj-pcard { transition: transform .25s, box-shadow .25s; }
-a.wj-pcard:hover { transform: translateY(-3px); }
-a.wj-pcard:focus-visible { outline: 3px solid var(--fx-gold); outline-offset: 3px; }
-.wj-plab { font-size: 13px; color: var(--fx-gold-deep); font-weight: 700; }
-.dark .wj-plab { color: var(--fx-taupe); }
-.wj-ph { font-size: 19px; font-weight: 700; margin-top: 4px; }
-.wj-sample-badge { flex-shrink: 0; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--fx-ivory); color: var(--fx-wood); border: 1px solid var(--fx-sand); }
-.dark .wj-sample-badge { background: color-mix(in srgb, var(--fx-gold) 10%, transparent); color: var(--fx-gold); border-color: color-mix(in srgb, var(--fx-gold) 30%, transparent); }
-.wj-room { position: relative; min-height: 220px; border-radius: 16px; background: var(--fx-ivory); display: flex; align-items: center; justify-content: space-around; gap: 8px; overflow: hidden; padding: 24px 8px; }
-.dark .wj-room { background: color-mix(in srgb, var(--fx-ivory) 4%, transparent); }
-.wj-tb { position: relative; flex-shrink: 0; border-radius: 50%; background: var(--fx-ivory); border: 1.5px solid var(--fx-sand); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--fx-wood); }
-.wj-tb-vip { background: var(--fx-navy-2); color: var(--fx-gold); border-color: var(--fx-navy-2); }
-.wj-tb i { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--fx-gold); border: 2px solid var(--fx-ivory); }
-.wj-tb i.wj-seat-hi { background: var(--fx-gold); }
-.wj-ck { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 15px; border-bottom: 1px dashed var(--fx-sand); }
-.dark .wj-ck { border-color: color-mix(in srgb, var(--fx-gold) 18%, transparent); }
-.wj-box { width: 20px; height: 20px; border-radius: 8px; border: 1.5px solid var(--fx-gold); flex: none; display: grid; place-items: center; font-size: 13px; color: var(--fx-ivory); }
-.wj-box-done { background: var(--fx-green); border-color: var(--fx-green); }
-.wj-tip { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 12px 14px; border-radius: 16px; background: var(--fx-ivory); color: var(--fx-wood); margin-top: 16px; }
-.dark .wj-tip { background: color-mix(in srgb, var(--fx-gold) 8%, transparent); color: var(--fx-gold); }
-.wj-phases { display: flex; gap: 4px; margin-top: 16px; }
-.wj-phases li { flex: 1; font-size: 13px; text-align: center; color: var(--fx-slate); padding-top: 10px; border-top: 4px solid var(--fx-sand); }
-.wj-phases li.on { border-color: var(--fx-gold); color: var(--fx-navy-2); }
-.wj-phases li.cur { border-color: var(--fx-navy-2); color: var(--fx-navy-2); font-weight: 700; }
-.dark .wj-phases li.on, .dark .wj-phases li.cur { color: var(--fx-ivory); }
-.dark .wj-phases li.cur { border-color: var(--fx-gold); }
-@media (max-width: 479px) { .wj-room { transform-origin: center; padding: 20px 0; } .wj-room > .wj-tb { scale: .72; margin: 0 -14px; } }
+/* ---------- Home (phase 1): the logo, one search field, three examples. Nothing else. ---------- */
+.wj-home-pattern { position: absolute; inset: 0; opacity: .07; pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, var(--fx-navy), transparent); mask-image: radial-gradient(closest-side, var(--fx-navy), transparent); }
+.dark .wj-home-pattern { opacity: .06; }
+@media (max-height: 640px) { .wj-home-logo svg { width: 40px; height: 40px; } .wj-home-logo span { font-size: 32px; } .wj-home form { margin-top: 16px; } .wj-home h1 { margin-top: 8px; } }
+.wj-home-search { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.wj-home-search:focus-within { border-color: var(--gold); }
+.wj-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 15px; }
+.wj-chip-btn { cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.wj-chip-btn:hover { border-color: var(--gold); background: var(--gold-tint); }
+.wj-chip-btn:focus-visible, .wj-recent:focus-visible, .wj-home-how:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.wj-recent { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 14rem; padding: 0 12px; border-radius: 8px;
+  color: var(--ink-2); font-size: 15px; }
+.wj-recent:hover { background: var(--surface-2); color: var(--ink); }
+.wj-home-how { position: relative; margin-top: 8px; min-height: 44px; flex-shrink: 0;
+  display: inline-flex; align-items: center; padding: 0 12px; font-size: 13px; color: var(--ink-3); text-decoration: underline; text-underline-offset: 4px; }
+.wj-home-how:hover { color: var(--ink); }
+.wj-about-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border-radius: var(--radius-card);
+  background: var(--surface); border: 1px solid var(--line); font-size: 15px; color: var(--ink); text-align: center; }
+.wj-about-card > svg, .wj-about-card > div { height: 64px; }
+@media (max-width: 479px) { .wj-about-card { padding: 12px 4px; font-size: 13px; } .wj-about-card > svg, .wj-about-card > div { height: 48px; } }
+.wj-about-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.wj-about-ico { position: relative; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 16px;
+  background: var(--gold-tint); color: var(--gold-ink); }
+.wj-about-n { position: absolute; top: -6px; inset-inline-end: -6px; width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--primary); color: var(--primary-fg); font-size: 13px; font-weight: 700; }
+/* The home is exactly one screen outside the iPhone Duo: its footer links live in /about and the account menu. */
+html:not([data-device="duo"]) .wj-shell-home .wj-footer { display: none; }
+html:not([data-device="duo"]) .wj-shell-home { min-height: 100dvh; }
 
 /* Native file pickers: match the site's soft pill buttons instead of the raw browser control. */
 input[type="file"] {

@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
 import { useAuth } from '../lib/auth-client';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, Compass, FileWarning, Layers, ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft, ArrowRight, Award, BadgeCheck, Briefcase, CheckCircle2, ClipboardCheck, Compass, FileWarning, GraduationCap,
+  Landmark, Layers, Lightbulb, Lock, Search, ShieldCheck, User, UtensilsCrossed, type LucideIcon,
+} from 'lucide-react';
+import {
+  MiniChecklist, MiniInvite, MiniRadar, MiniSeal, MiniSeating, MiniTimeline, ReadinessGauge,
+} from '../components/home/AboutInfographics';
 import { BRAND } from '../config/brand';
 import { AppShell } from '../components/layout/AppShell';
 import {
   Button,
   DemoContentNotice,
-  ResilientImage,
   RuleLevelTag,
 } from '../components/ui/Primitives';
 import { useI18n } from '../lib/i18n';
@@ -19,77 +24,102 @@ import { calculateContrastRatio } from '../shared/arabic';
 
 export function AboutPage() {
   const { locale } = useI18n();
+  const ar = locale === 'ar';
+  const L = (a: string, e: string) => (ar ? a : e);
+
+  // Everything the home page used to explain, cut to an icon and two words each (phase 1).
+  const steps: Array<[LucideIcon, string]> = [
+    [Search, L('ابحث', 'Search')],
+    [Lightbulb, L('افهم', 'Understand')],
+    [ClipboardCheck, L('استعد', 'Prepare')],
+    [GraduationCap, L('تدرّب', 'Practise')],
+    [CheckCircle2, L('نفّذ', 'Deliver')],
+  ];
+  const outputs: Array<[React.ReactNode, string]> = [
+    [<MiniChecklist />, L('قائمة تجهيز', 'Checklist')],
+    [<MiniSeating />, L('ترتيب الجلوس', 'Seating plan')],
+    [<MiniTimeline />, L('برنامج الزيارة', 'Visit programme')],
+    [<MiniInvite />, L('دعوة رسمية', 'Formal invitation')],
+    [<MiniRadar />, L('محاكاة وتقييم', 'Simulation')],
+    [<MiniSeal />, L('مراجعة خبير', 'Expert review')],
+  ];
+  const personas: Array<[LucideIcon, string]> = [
+    [User, L('فرد', 'Individual')],
+    [UtensilsCrossed, L('مطعم وفندق', 'Hospitality')],
+    [Briefcase, L('شركة', 'Company')],
+    [GraduationCap, L('جامعة', 'University')],
+    [Landmark, L('جهة حكومية', 'Government')],
+  ];
+  const trust: Array<[LucideIcon, string]> = [
+    [BadgeCheck, L('كل معلومة بمصدرها', 'Every fact sourced')],
+    [Award, L('خبراء حقيقيون', 'Real experts')],
+    [Lock, L('بياناتك لك', 'Your data')],
+  ];
+
+  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <section className="space-y-4">
+      <h2 className="text-lg text-[var(--ink)]">{title}</h2>
+      {children}
+    </section>
+  );
+  const IconTile = ({ icon: Icon, label, n }: { icon: LucideIcon; label: string; n?: number }) => (
+    <li className="wj-about-tile">
+      <span className="wj-about-ico">
+        <Icon className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" />
+        {n !== undefined && <span className="wj-about-n tabular-nums">{n}</span>}
+      </span>
+      <span className="text-sm text-[var(--ink)]">{label}</span>
+    </li>
+  );
 
   return (
     <AppShell>
-      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 space-y-10">
-        <header className="space-y-3">
-          <p className="text-xs font-bold tracking-widest uppercase text-[var(--gold-ink)]">
-            {BRAND.taglineEn}
-          </p>
-          <h1 className="text-2xl sm:text-4xl font-bold text-[var(--ink)] leading-snug">
-            {locale === 'ar'
-              ? 'وجاهة — من البحث إلى التجربة في المراسم والإتيكيت والضيافة'
-              : 'WIJAHA — From Search to Experience in Protocol, Etiquette & Hospitality'}
-          </h1>
-          <p className="text-base text-[var(--ink-2)] leading-relaxed">
-            {locale === 'ar'
-              ? 'تحوّل وجاهة السؤال البسيط حول مناسبتك الرسمية أو الاجتماعية إلى خطة عمل منظمة وقابلة للتنفيذ: ملخص تنفيذي، قوائم تجهيز، برنامج زمني، مخططات أسبقية وجلوس ثنائية الأبعاد، ومحاكاة تطبيقية مبنية على معايير كفايات واضحة.'
-              : 'WIJAHA transforms a natural question about your formal or social occasion into an actionable operational plan: executive summary, readiness checklists, chronological schedules, 2D precedence floorplans, and competency-based simulations.'}
-          </p>
+      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+        <header>
+          <h1 className="text-3xl sm:text-4xl text-[var(--ink)]">{L('كيف تعمل وجاهة؟', 'How Wijaha works')}</h1>
         </header>
 
-        <figure className="rounded-2xl border border-[var(--line)] overflow-hidden bg-[var(--surface)]">
-          <ResilientImage
-            src={BRAND.assets.vipDining}
-            alt={
-              locale === 'ar'
-                ? 'مشهد تمثيلي توضيحي لمأدبة رسمية ومخطط أسبقية'
-                : 'Illustrative editorial scene of formal diplomatic dining protocol'
-            }
-            className="w-full h-64 sm:h-80"
-          />
-          <figcaption className="px-4 py-2 text-xs text-[var(--ink-3)] border-t border-[var(--line)]">
-            {locale === 'ar'
-              ? 'مشهد تمثيلي توضيحي للضيافة والمراسم الرسمية.'
-              : 'Illustrative editorial representation of formal hospitality and protocol.'}
-          </figcaption>
-        </figure>
+        <Section title={L('مثال النتيجة', 'A sample result')}>
+          <ul className="grid grid-cols-3 gap-2 sm:gap-4" aria-label={L('مثال توضيحي', 'Example')}>
+            <li className="wj-about-card"><MiniSeating /><span>{L('الجلوس', 'Seating')}</span></li>
+            <li className="wj-about-card"><MiniChecklist /><span className="tabular-nums">{L('3 من 6', '3 of 6')}</span></li>
+            <li className="wj-about-card">
+              <div className="relative mx-auto w-16 h-16">
+                <ReadinessGauge value={50} />
+                <span className="absolute inset-0 grid place-items-center text-sm font-bold text-[var(--ink)] tabular-nums">50%</span>
+              </div>
+              <span>{L('الجاهزية', 'Readiness')}</span>
+            </li>
+          </ul>
+        </Section>
 
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-2">
-            <h2 className="text-base font-bold text-[var(--ink)]">
-              {locale === 'ar' ? 'هدوء وفخامة بلا ضجيج' : 'Quiet Luxury, Zero Noise'}
-            </h2>
-            <p className="text-sm text-[var(--ink-2)] leading-relaxed">
-              {locale === 'ar'
-                ? 'صُممت المنصة لتمنح مكاتب المراسم، المؤسسات، والأفراد إجابات رصينة وموثقة دون حواجز تسجيل مسبقة أو ادعاءات مبالغ فيها.'
-                : 'Designed to give protocol offices, institutions, and individuals dignified, grounded guidance without upfront registration walls or exaggerated claims.'}
-            </p>
-          </div>
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-2">
-            <h2 className="text-base font-bold text-[var(--ink)]">
-              {locale === 'ar' ? 'التكامل مع الخبرة البشرية' : 'Human Expertise When It Matters'}
-            </h2>
-            <p className="text-sm text-[var(--ink-2)] leading-relaxed">
-              {locale === 'ar'
-                ? 'في المناسبات السيادية ورفيعة الحساسية، تقترح المنصة بهدوء مراجعة خبير مختص دون أن تحجب عنك المخرجات الأولية.'
-                : 'For sovereign and high-sensitivity occasions, the platform calmly offers specialist human review without withholding initial structured outputs.'}
-            </p>
-          </div>
-        </section>
+        <Section title={L('الخطوات', 'Steps')}>
+          <ol className="grid grid-cols-5 gap-2">
+            {steps.map(([I, label], i) => <IconTile key={label} icon={I} label={label} n={i + 1} />)}
+          </ol>
+        </Section>
+
+        <Section title={L('ماذا تحصل', 'What you get')}>
+          <ul className="grid grid-cols-3 gap-2 sm:gap-4">
+            {outputs.map(([art, label]) => <li key={label} className="wj-about-card">{art}<span>{label}</span></li>)}
+          </ul>
+        </Section>
+
+        <Section title={L('لمن', 'Who for')}>
+          <ul className="grid grid-cols-5 gap-2">
+            {personas.map(([I, label]) => <IconTile key={label} icon={I} label={label} />)}
+          </ul>
+        </Section>
+
+        <Section title={L('الثقة', 'Trust')}>
+          <ul className="grid grid-cols-3 gap-2">
+            {trust.map(([I, label]) => <IconTile key={label} icon={I} label={label} />)}
+          </ul>
+        </Section>
 
         <div className="flex flex-wrap gap-3">
-          <Link to="/methodology">
-            <Button variant="primary">
-              {locale === 'ar' ? 'اطّلع على المنهجية العلمية' : 'Explore Our Methodology'}
-            </Button>
-          </Link>
-          <Link to="/experts">
-            <Button variant="secondary">
-              {locale === 'ar' ? 'تعرّف على الخبراء المؤسسين' : 'Meet the Founding Experts'}
-            </Button>
-          </Link>
+          <Link to="/methodology"><Button variant="primary">{L('المنهجية', 'Methodology')}</Button></Link>
+          <Link to="/experts"><Button variant="secondary">{L('الخبراء', 'Experts')}</Button></Link>
         </div>
       </div>
     </AppShell>
