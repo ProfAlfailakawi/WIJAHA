@@ -78,7 +78,7 @@ export function OrgProtocolPage() {
 
   return (
     <AppShell>
-      <Page>
+      <Page narrow>
         <ToolHero title={ar ? 'اسأل دليل مؤسستك' : 'Ask your own manual'} />
 
         <section className={`${card} space-y-4`}>

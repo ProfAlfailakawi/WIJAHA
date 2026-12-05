@@ -38,7 +38,7 @@ export function VerifyPage() {
 
   return (
     <AppShell>
-      <Page>
+      <Page narrow>
         <ToolHero title={ar ? 'التحقق من شهادة وجاهة' : 'Verify a WIJAHA certificate'} />
         <section className={`${card} space-y-4`} aria-live="polite">
           {state === 'loading' && <p className="text-[var(--ink-2)]">{ar ? 'جارٍ التحقق…' : 'Verifying…'}</p>}
