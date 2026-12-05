@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { isNativeApp } from '../../lib/native-auth';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FolderKanban, GraduationCap, LayoutGrid, Moon, Search, Sun, User } from 'lucide-react';
+import {
+  Award, FolderOpen, LayoutGrid, Moon, Search, Sun, User,
+} from 'lucide-react';
 import { BRAND } from '../../config/brand';
 import { useAuth } from '../../lib/auth-client';
 import { useI18n } from '../../lib/i18n';
@@ -214,9 +216,9 @@ function useDestinations() {
   const ar = locale === 'ar';
   return [
     { to: '/', label: ar ? 'بحث' : 'Search', icon: Search, exact: true },
-    { to: '/projects', label: ar ? 'مشاريعي' : 'Projects', icon: FolderKanban },
+    { to: '/projects', label: ar ? 'مشاريعي' : 'Projects', icon: FolderOpen },
     { to: '/tools', label: t.nav.tools, icon: LayoutGrid },
-    { to: '/practice', label: t.nav.practice, icon: GraduationCap },
+    { to: '/practice', label: t.nav.practice, icon: Award },
     { to: '/account', label: ar ? 'حسابي' : 'Account', icon: User },
   ];
 }
@@ -302,7 +304,7 @@ export function AppShell({
 
           {!minimalHome && (
             <form onSubmit={submitMini} className="wj-mini-search hidden md:flex flex-1 max-w-sm" role="search">
-              <Search className="w-5 h-5 text-[var(--ink-3)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+              <Search className="w-5 h-5 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
               <label htmlFor="wj-mini-search" className="sr-only">{locale === 'ar' ? 'بحث' : 'Search'}</label>
               <input
                 id="wj-mini-search"
@@ -335,7 +337,7 @@ export function AppShell({
               }
               className="wj-icon-btn"
             >
-              {resolvedDark ? <Sun className="w-5 h-5" strokeWidth={1.5} /> : <Moon className="w-5 h-5" strokeWidth={1.5} />}
+              {resolvedDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
             <button
               type="button"
@@ -347,7 +349,7 @@ export function AppShell({
             </button>
             {state.authenticated && state.actor && (
               <Link to="/account" aria-current={location.pathname.startsWith('/account') ? 'page' : undefined} className="wj-desk-account">
-                <User className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />
+                <User className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
                 <span className="max-w-[130px] truncate">{state.actor.name}</span>
               </Link>
             )}
@@ -384,7 +386,7 @@ export function AppShell({
             const Icon = d.icon;
             return (
               <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} aria-label={d.label} className="wj-duo-tab">
-                <Icon className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                <Icon className="w-5 h-5" aria-hidden="true" />
                 <span>{d.label}</span>
               </Link>
             );
@@ -398,7 +400,7 @@ export function AppShell({
           const Icon = d.icon;
           return (
             <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} className="wj-tab">
-              <Icon className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" />
+              <Icon className="w-6 h-6" aria-hidden="true" />
               <span>{d.label}</span>
             </Link>
           );

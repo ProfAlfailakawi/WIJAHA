@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Camera, CheckCircle2, XCircle } from 'lucide-react';
+import {
+  ArrowLeft, ArrowRight, Camera, Check, X,
+} from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { PostureViewer, type PostureHandle } from '../../components/three/PostureViewer';
 import { downloadBlob } from '../../components/visuals/export.ts';
@@ -34,14 +36,14 @@ export function PosturePage() {
             <div className="flex flex-wrap gap-2 justify-between">
               <div className="flex gap-2">
                 <button type="button" className={btn} onClick={() => go(-1)} aria-label={ar ? 'الوضعية السابقة' : 'Previous pose'} data-testid="pose-prev">
-                  {ar ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : <ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+                  {ar ? <ArrowRight className="w-5 h-5" aria-hidden="true" /> : <ArrowLeft className="w-5 h-5" aria-hidden="true" />}
                 </button>
                 <button type="button" className={btn} onClick={() => go(1)} aria-label={ar ? 'الوضعية التالية' : 'Next pose'} data-testid="pose-next">
-                  {ar ? <ArrowLeft className="w-4 h-4" aria-hidden="true" /> : <ArrowRight className="w-4 h-4" aria-hidden="true" />}
+                  {ar ? <ArrowLeft className="w-5 h-5" aria-hidden="true" /> : <ArrowRight className="w-5 h-5" aria-hidden="true" />}
                 </button>
               </div>
               <button type="button" className={btn} disabled={unsupported} onClick={() => void ref.current?.snapshot().then((b) => downloadBlob(b, `wijaha-${id}.png`))} data-testid="pose-png">
-                <Camera className="w-4 h-4" aria-hidden="true" />
+                <Camera className="w-5 h-5" aria-hidden="true" />
                 {ar ? 'حفظ لقطة PNG' : 'Save PNG snapshot'}
               </button>
             </div>
@@ -50,7 +52,7 @@ export function PosturePage() {
           <aside className="space-y-4">
             <div className={`${card} space-y-2`} aria-live="polite" data-testid="pose-info">
               <p className={`inline-flex items-center gap-2 text-sm font-bold ${info.verdict === 'do' ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
-                {info.verdict === 'do' ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <XCircle className="w-4 h-4" aria-hidden="true" />}
+                {info.verdict === 'do' ? <Check className="w-5 h-5" aria-hidden="true" /> : <X className="w-5 h-5" aria-hidden="true" />}
                 {info.verdict === 'do' ? (ar ? 'الصحيح' : 'Recommended') : ar ? 'يُتجنَّب' : 'Avoid'}
               </p>
               <h2 className="text-2xl font-bold text-[var(--ink)]">{tr(locale, info.ar, info.en)}</h2>

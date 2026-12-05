@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Images, Info, Layers } from 'lucide-react';
+import {
+  Camera, Info, ListOrdered,
+} from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Sheet } from '../../components/ui/Sheet';
 import { ShowcaseViewer, type ShowcaseHandle } from '../../components/three/ShowcaseViewer';
@@ -51,7 +53,7 @@ export function ShowcasePage() {
               <ShowcaseViewer key={kind} ref={ref} kind={kind} ariaLabel={ar ? 'مشهد ثلاثي الأبعاد' : '3D scene'} onUnsupported={() => setUnsupported(true)} />
             )}
             <button type="button" className={btn} disabled={unsupported} onClick={() => void ref.current?.snapshot().then((b) => downloadBlob(b, `wijaha-${kind}-3d.png`))} data-testid="showcase-png">
-              <Camera className="w-4 h-4" aria-hidden="true" />
+              <Camera className="w-5 h-5" aria-hidden="true" />
               {ar ? 'حفظ لقطة PNG' : 'Save PNG snapshot'}
             </button>
           </section>
@@ -59,15 +61,15 @@ export function ShowcasePage() {
             <h2 className="text-xl font-bold text-[var(--ink)]">{ar ? s.ar : s.en}</h2>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btn} onClick={() => setPanel('points')} data-testid="showcase-points">
-                <Info className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                <Info className="w-5 h-5" aria-hidden="true" />
                 {ar ? 'القواعد' : 'Rules'}
               </button>
               <button type="button" className={btn} onClick={() => setPanel('build')} data-testid="showcase-build">
-                <Layers className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                <ListOrdered className="w-5 h-5" aria-hidden="true" />
                 {ar ? 'خطوة بخطوة' : 'Step by step'}
               </button>
               <Link to="/visuals" className={btn}>
-                <Images className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                <Camera className="w-5 h-5" aria-hidden="true" />
                 {ar ? 'المرئيات' : 'Visuals'}
               </Link>
             </div>

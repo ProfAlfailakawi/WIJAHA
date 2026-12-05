@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, Armchair, Building2, CalendarDays, FolderOpen, Gift, Handshake, Mail, MapPin,
-  PenLine, Plane, Search, ShieldCheck, Users, UtensilsCrossed, type LucideIcon,
+  Armchair, ArrowLeft, ArrowRight, Building2, CalendarDays, FolderOpen, Gift, Handshake, Mail, MapPin, PenLine, Plane, Search, ShieldCheck, Users, Utensils, type LucideIcon,
 } from 'lucide-react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import { BRAND } from '../config/brand';
 import { AppShell } from '../components/layout/AppShell';
 import { WijahaEmblem } from '../components/ui/Primitives';
@@ -21,7 +21,7 @@ const DRAFT_QUERY_KEY = 'wijaha_draft_query';
 const SHOW_TITLE = true;
 
 const CHIP_ICONS: Record<PreviewIcon, LucideIcon> = {
-  delegation: Handshake, meal: UtensilsCrossed, signing: PenLine, gift: Gift, invite: Mail, trip: Plane,
+  delegation: Handshake, meal: Utensils, signing: PenLine, gift: Gift, invite: Mail, trip: Plane,
   seating: Armchair, country: MapPin, count: Users, when: CalendarDays, venue: Building2, level: ShieldCheck,
 };
 
@@ -75,10 +75,14 @@ export function HomePage() {
     const s = raw.trim();
     if (s.length < 2 || s.length > 2000) return;
     window.sessionStorage.setItem(DRAFT_QUERY_KEY, s);
-    navigate(`/r/live?q=${encodeURIComponent(s)}`);
+    const go = () => navigate(`/r/live?q=${encodeURIComponent(s)}`);
+    // The one page transition: the query box becomes the result title.
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition && !reducedMotion) doc.startViewTransition(() => flushSync(go));
+    else go();
   };
   const SendIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
-  const exampleIcons = [UtensilsCrossed, Handshake, Plane];
+  const exampleIcons = [Utensils, Handshake, Plane];
   const recent = state.authenticated ? (state.recentProjects ?? []).slice(0, 3) : [];
 
   return (
@@ -101,7 +105,7 @@ export function HomePage() {
 
           <form onSubmit={(e) => { e.preventDefault(); submitSearch(query); }} className="mt-6 sm:mt-8 text-start">
             <div className="wj-home-search p-2 flex items-end gap-2">
-              <Search className="w-6 h-6 ms-2 mb-4 text-[var(--ink-3)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+              <Search className="w-6 h-6 ms-2 mb-4 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
               <label htmlFor="wijaha-home-search" className="sr-only">{ar ? BRAND.promiseAr : BRAND.promiseEn}</label>
               <textarea
                 id="wijaha-home-search" ref={textareaRef} rows={1} maxLength={2000} value={query}
@@ -114,39 +118,37 @@ export function HomePage() {
                 type="submit" disabled={query.trim().length < 2} aria-label={t.home.sendAria}
                 className="min-w-[52px] min-h-[52px] rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] inline-flex items-center justify-center transition-opacity disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed shrink-0"
               >
-                <SendIcon className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" />
+                <SendIcon className="w-6 h-6" aria-hidden="true" />
               </button>
             </div>
 
             <div className="min-h-[52px] mt-4" aria-live="polite">
-              <AnimatePresence initial={false} mode="wait">
-                {understood.length > 0 ? (
-                  <motion.div key="u" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-wrap items-center justify-center gap-2">
+              {understood.length > 0 ? (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
                     <span className="text-sm font-bold text-[var(--gold-ink)] me-1">{L('فهمنا:', 'We understood:')}</span>
                     {understood.map((c) => {
                       const I = CHIP_ICONS[c.icon];
                       return (
-                        <motion.span key={c.key} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="wj-chip">
-                          <I className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />
+                        <span key={c.key} className="wj-chip">
+                          <I className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
                           {c.label}
-                        </motion.span>
+                        </span>
                       );
                     })}
-                  </motion.div>
+                  </div>
                 ) : (
-                  <motion.div key="e" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-wrap items-center justify-center gap-2">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
                     {t.home.examples.map((ex, i) => {
                       const I = exampleIcons[i % exampleIcons.length];
                       return (
                         <button key={i} type="button" onClick={() => { setQuery(ex.query); submitSearch(ex.query); }} className="wj-chip wj-chip-btn">
-                          <I className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />
+                          <I className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
                           {ex.label}
                         </button>
                       );
                     })}
-                  </motion.div>
+                  </div>
                 )}
-              </AnimatePresence>
             </div>
           </form>
 
@@ -154,7 +156,7 @@ export function HomePage() {
             <nav aria-label={t.home.recentProjects} className="mt-4 flex flex-wrap items-center justify-center gap-2">
               {recent.map((p) => (
                 <Link key={p.id} to={`/projects/${p.id}`} className="wj-recent" title={p.title}>
-                  <FolderOpen className="w-5 h-5 text-[var(--gold-ink)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <FolderOpen className="w-5 h-5 text-[var(--gold-ink)] shrink-0" aria-hidden="true" />
                   <span className="truncate">{p.title}</span>
                 </Link>
               ))}

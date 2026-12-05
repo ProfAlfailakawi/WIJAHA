@@ -1,28 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Award,
-  BookOpen,
-  CheckCircle2,
-  Clock,
-  Compass,
-  Gift,
-  Handshake,
-  Mic,
-  Play,
-  Plane,
-  TrendingUp,
-  Users,
-  UtensilsCrossed,
-  type LucideIcon,
+  Award, BarChart3, BookOpen, Check, Clock, Gift, Handshake, MapPin, Mic, Plane, Play, Users, Utensils, type LucideIcon,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { ExpertBridgeCard } from '../components/result-blocks/ResultBlocks';
-import { PostureViewer } from '../components/three/PostureViewer';
-import { CounterpartStage } from '../components/three/CounterpartStage';
-import { reactionFor } from '../shared/tools/counterpart.ts';
 import { PassportSeals } from '../components/visuals/PassportSeals';
-import { POSE_INFO } from '../shared/tools/poses.ts';
 import {
   Button,
   DemoContentNotice,
@@ -33,7 +16,7 @@ import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import type { CompetencyCode, ScenarioNode, SimulationReport } from '../shared/types';
 
-const SCENARIO_ICONS: LucideIcon[] = [Handshake, UtensilsCrossed, Mic, Plane, Gift, Users];
+const SCENARIO_ICONS: LucideIcon[] = [Handshake, Utensils, Mic, Plane, Gift, Users];
 
 interface ScenarioSummary {
   id: string;
@@ -87,15 +70,15 @@ export function PracticeListPage() {
               return (
                 <li key={sc.id}>
                   <Link to={`/practice/${sc.id}`} className="wj-item" data-testid={`scenario-${sc.id}`}>
-                    <span className="wj-item-icon"><Icon className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" /></span>
+                    <span className="wj-item-icon"><Icon className="w-6 h-6" aria-hidden="true" /></span>
                     <span className="wj-item-body">
                       <span className="wj-item-title">{locale === 'ar' ? sc.titleAr : sc.titleEn}</span>
                       <span className="wj-item-badges">
                         <span className="wj-tag">{levelLabel(sc.level)}</span>
-                        <span className="wj-tag tabular-nums"><Clock className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />{sc.estimatedMinutes} {t.practice.minutes}</span>
+                        <span className="wj-tag tabular-nums"><Clock className="w-5 h-5" aria-hidden="true" />{sc.estimatedMinutes} {t.practice.minutes}</span>
                       </span>
                     </span>
-                    <Play className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" strokeWidth={1.5} aria-hidden="true" />
+                    <Play className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" aria-hidden="true" />
                   </Link>
                 </li>
               );
@@ -164,13 +147,6 @@ export function SimulationRunnerPage() {
     [playableNodes, currentNodeId],
   );
   const currentIndex = playableNodes.findIndex((n) => n.id === currentNodeId);
-  // The counterpart's posture follows the chosen option's own rubric scores (display only).
-  const reaction = !stepOutcome
-    ? 'waiting'
-    : currentNode?.kind === 'choice'
-      ? reactionFor(currentNode.options?.find((o) => o.id === selectedOptionId)?.scores)
-      : 'approving';
-  const counterpart = scenario?.nodes.find((n) => n.persona)?.persona;
   const progressPct =
     playableNodes.length > 0
       ? Math.round(((Math.max(0, currentIndex) + 1) / playableNodes.length) * 100)
@@ -254,12 +230,6 @@ export function SimulationRunnerPage() {
             </header>
 
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-5">
-              <CounterpartStage
-                reaction={reaction}
-                ar={locale === 'ar'}
-                name={(currentNode.persona ?? counterpart) ? (locale === 'ar' ? (currentNode.persona ?? counterpart)!.nameAr : (currentNode.persona ?? counterpart)!.nameEn) : undefined}
-                role={(currentNode.persona ?? counterpart) ? (locale === 'ar' ? (currentNode.persona ?? counterpart)!.roleAr : (currentNode.persona ?? counterpart)!.roleEn) : undefined}
-              />
               {currentNode.persona && (
                 <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 text-xs space-y-0.5">
                   <p className="font-bold text-[var(--ink)]">
@@ -336,7 +306,7 @@ export function SimulationRunnerPage() {
               ) : (
                 <div className="rounded-xl border border-[var(--gold)]/55 bg-[var(--surface-2)] p-5 space-y-4">
                   <div className="flex items-start gap-2.5">
-                    <BookOpen className="w-4 h-4 text-[var(--gold-ink)] shrink-0 mt-1" />
+                    <BookOpen className="w-5 h-5 text-[var(--gold-ink)] shrink-0 mt-1" />
                     <div className="space-y-1.5">
                       <p className="text-sm text-[var(--ink)] leading-relaxed">
                         {stepOutcome.feedback}
@@ -371,8 +341,6 @@ export function SimulationReportPage() {
   const [report, setReport] = useState<SimulationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dismissedBridge, setDismissedBridge] = useState(false);
-  const [pose, setPose] = useState('seated');
-  const [no3d, setNo3d] = useState(false);
 
   useEffect(() => {
     if (!runId) return;
@@ -405,28 +373,11 @@ export function SimulationReportPage() {
 
             {/* Mandatory Methodology Disclaimer (Section 14.3) */}
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 text-xs text-[var(--ink-2)] flex items-center gap-2.5">
-              <Compass className="w-4 h-4 text-[var(--gold-ink)] shrink-0" aria-hidden="true" />
+              <MapPin className="w-5 h-5 text-[var(--gold-ink)] shrink-0" aria-hidden="true" />
               <span>{t.practice.disclaimer}</span>
             </div>
 
-            {/* 3D reminder of the right posture, alongside the report */}
-            {!no3d && (
-              <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3" aria-labelledby="sim-3d-h" data-testid="sim-3d">
-                <h2 id="sim-3d-h" className="text-base font-bold text-[var(--ink)]">
-                  {locale === 'ar' ? 'شاهد الوضعية الصحيحة بثلاثة أبعاد' : 'See the right posture in 3D'}
-                </h2>
-                <PostureViewer pose={pose} ariaLabel={locale === 'ar' ? 'مجسم ثلاثي الأبعاد لوضعية الجسد' : '3D figure showing the body posture'} onUnsupported={() => setNo3d(true)} />
-                <div className="flex flex-wrap gap-2" role="group" aria-label={locale === 'ar' ? 'الوضعيات' : 'Poses'}>
-                  {POSE_INFO.map((p) => (
-                    <button key={p.id} type="button" aria-pressed={pose === p.id} onClick={() => setPose(p.id)} className={`min-h-[40px] rounded-full border px-3.5 text-xs font-bold cursor-pointer ${pose === p.id ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`}>
-                      {locale === 'ar' ? p.ar : p.en}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-sm text-[var(--ink)] leading-relaxed">{locale === 'ar' ? POSE_INFO.find((p) => p.id === pose)?.tipAr : POSE_INFO.find((p) => p.id === pose)?.tipEn}</p>
-                <Link to="/posture" className="text-sm font-bold underline text-[var(--ink)]">{locale === 'ar' ? 'كل الوضعيات والمعرض ثلاثي الأبعاد' : 'All poses and the 3D showcase'}</Link>
-              </section>
-            )}
+            <Link to="/posture" className="wj-btn-text" data-testid="sim-posture-link">{locale === 'ar' ? 'شاهد الوضعية الصحيحة' : 'See the right posture'}</Link>
 
             <PassportSeals
               ar={locale === 'ar'}
@@ -484,7 +435,7 @@ export function SimulationReportPage() {
             {report.historyPoints && report.historyPoints.length > 1 && (
               <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]">
-                  <TrendingUp className="w-4 h-4 text-[var(--gold-ink)]" />
+                  <BarChart3 className="w-5 h-5 text-[var(--gold-ink)]" />
                   <span>{t.practice.progressOverTime}</span>
                 </div>
                 <div className="flex items-end gap-4 pt-2">
@@ -512,13 +463,13 @@ export function SimulationReportPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold text-[var(--success)]">
-                  <Award className="w-4 h-4" />
+                  <Award className="w-5 h-5" />
                   <span>{t.practice.strengthsTitle}</span>
                 </div>
                 <ul className="space-y-2.5 text-sm text-[var(--ink)]">
                   {report.strengths.map((st, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[var(--success)] shrink-0 mt-0.5" />
+                      <Check className="w-5 h-5 text-[var(--success)] shrink-0 mt-0.5" />
                       <span>{locale === 'ar' ? st.noteAr : st.noteEn}</span>
                     </li>
                   ))}
@@ -527,7 +478,7 @@ export function SimulationReportPage() {
 
               <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold text-[var(--gold-ink)]">
-                  <Compass className="w-4 h-4" />
+                  <MapPin className="w-5 h-5" />
                   <span>{t.practice.gapsTitle}</span>
                 </div>
                 {report.gaps.length === 0 ? (

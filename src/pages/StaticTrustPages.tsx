@@ -2,13 +2,11 @@ import React, { useState } from 'react';
 import { useAuth } from '../lib/auth-client';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, Award, BadgeCheck, Briefcase, CheckCircle2, ClipboardCheck, Compass, FileWarning, GraduationCap,
-  Landmark, Layers, Lightbulb, Lock, Search, ShieldCheck, User, UtensilsCrossed, type LucideIcon,
+  ArrowLeft, ArrowRight, Award, BadgeCheck, Building2, Check, Info, ListOrdered, MapPin, Search, ShieldCheck, TriangleAlert, User, Utensils, type LucideIcon,
 } from 'lucide-react';
 import {
   MiniChecklist, MiniInvite, MiniRadar, MiniSeal, MiniSeating, MiniTimeline, ReadinessGauge,
 } from '../components/home/AboutInfographics';
-import { BRAND } from '../config/brand';
 import { AppShell } from '../components/layout/AppShell';
 import {
   Button,
@@ -16,7 +14,6 @@ import {
   RuleLevelTag,
 } from '../components/ui/Primitives';
 import { useI18n } from '../lib/i18n';
-import { calculateContrastRatio } from '../shared/arabic';
 
 // ---------------------------------------------------------------------------
 // 1. About Wijaha (/about)
@@ -30,10 +27,10 @@ export function AboutPage() {
   // Everything the home page used to explain, cut to an icon and two words each (phase 1).
   const steps: Array<[LucideIcon, string]> = [
     [Search, L('ابحث', 'Search')],
-    [Lightbulb, L('افهم', 'Understand')],
-    [ClipboardCheck, L('استعد', 'Prepare')],
-    [GraduationCap, L('تدرّب', 'Practise')],
-    [CheckCircle2, L('نفّذ', 'Deliver')],
+    [Info, L('افهم', 'Understand')],
+    [Check, L('استعد', 'Prepare')],
+    [Award, L('تدرّب', 'Practise')],
+    [Check, L('نفّذ', 'Deliver')],
   ];
   const outputs: Array<[React.ReactNode, string]> = [
     [<MiniChecklist />, L('قائمة تجهيز', 'Checklist')],
@@ -45,15 +42,15 @@ export function AboutPage() {
   ];
   const personas: Array<[LucideIcon, string]> = [
     [User, L('فرد', 'Individual')],
-    [UtensilsCrossed, L('مطعم وفندق', 'Hospitality')],
-    [Briefcase, L('شركة', 'Company')],
-    [GraduationCap, L('جامعة', 'University')],
-    [Landmark, L('جهة حكومية', 'Government')],
+    [Utensils, L('مطعم وفندق', 'Hospitality')],
+    [Building2, L('شركة', 'Company')],
+    [Award, L('جامعة', 'University')],
+    [Building2, L('جهة حكومية', 'Government')],
   ];
   const trust: Array<[LucideIcon, string]> = [
     [BadgeCheck, L('كل معلومة بمصدرها', 'Every fact sourced')],
     [Award, L('خبراء حقيقيون', 'Real experts')],
-    [Lock, L('بياناتك لك', 'Your data')],
+    [ShieldCheck, L('بياناتك لك', 'Your data')],
   ];
 
   const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -65,7 +62,7 @@ export function AboutPage() {
   const IconTile = ({ icon: Icon, label, n }: { icon: LucideIcon; label: string; n?: number }) => (
     <li className="wj-about-tile">
       <span className="wj-about-ico">
-        <Icon className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" />
+        <Icon className="w-6 h-6" aria-hidden="true" />
         {n !== undefined && <span className="wj-about-n tabular-nums">{n}</span>}
       </span>
       <span className="text-sm text-[var(--ink)]">{label}</span>
@@ -76,7 +73,7 @@ export function AboutPage() {
     <AppShell>
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
         <header>
-          <h1 className="text-3xl sm:text-4xl text-[var(--ink)]">{L('كيف تعمل وجاهة؟', 'How Wijaha works')}</h1>
+          <h1 className="wj-title text-3xl sm:text-4xl text-[var(--ink)]">{L('كيف تعمل وجاهة؟', 'How Wijaha works')}</h1>
         </header>
 
         <Section title={L('مثال النتيجة', 'A sample result')}>
@@ -155,7 +152,7 @@ export function MethodologyPage() {
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 space-y-10">
         <header className="space-y-3">
           <DemoContentNotice text={t.meta.demoBanner} />
-          <h1 className="text-2xl sm:text-4xl font-bold text-[var(--ink)]">
+          <h1 className="wj-title text-2xl sm:text-4xl font-bold text-[var(--ink)]">
             {locale === 'ar' ? 'منهجية المعرفة والتحقق في وجاهة' : 'WIJAHA Knowledge & Verification Methodology'}
           </h1>
           <p className="text-base text-[var(--ink-2)] leading-relaxed">
@@ -193,7 +190,7 @@ export function MethodologyPage() {
         {/* 3-Tier Evidence Classification */}
         <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-8 space-y-4">
           <h2 className="text-lg font-bold text-[var(--ink)] flex items-center gap-2">
-            <Layers className="w-5 h-5 text-[var(--gold-ink)]" />
+            <ListOrdered className="w-5 h-5 text-[var(--gold-ink)]" />
             <span>
               {locale === 'ar' ? 'تصنيف مستويات القواعد الثلاثة' : 'Three-Tier Evidence Classification'}
             </span>
@@ -250,7 +247,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
       <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
 {kind !== 'privacy' && (
         <div className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--ink-3)]">
-          <FileWarning className="w-3.5 h-3.5 shrink-0 text-[var(--gold-ink)]" aria-hidden="true" />
+          <TriangleAlert className="w-5 h-5 shrink-0 text-[var(--gold-ink)]" aria-hidden="true" />
           <span>
             {locale === 'ar'
               ? 'مسودة — تتطلب مراجعة قانونية معتمدة قبل الإطلاق التجاري'
@@ -259,7 +256,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
         </div>
         )}
 
-        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+        <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">
           {locale === 'ar' ? titles[kind].ar : titles[kind].en}
         </h1>
 
@@ -327,77 +324,6 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
 }
 
 // ---------------------------------------------------------------------------
-// 4. Component & WCAG Contrast Showcase (/dev/components)
-// ---------------------------------------------------------------------------
-
-export function DevComponentsPage() {
-  const lightInkContrast = calculateContrastRatio(
-    BRAND.tokens.light.ink,
-    BRAND.tokens.light.bg,
-  ).toFixed(2);
-  const lightInk3Contrast = calculateContrastRatio(
-    BRAND.tokens.light.ink3,
-    BRAND.tokens.light.bg,
-  ).toFixed(2);
-  const lightGoldInkContrast = calculateContrastRatio(
-    BRAND.tokens.light.goldInk,
-    BRAND.tokens.light.bg,
-  ).toFixed(2);
-  const darkInk3Contrast = calculateContrastRatio(
-    BRAND.tokens.dark.ink3,
-    BRAND.tokens.dark.bg,
-  ).toFixed(2);
-
-  return (
-    <AppShell>
-      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
-        <h1 className="text-2xl font-bold text-[var(--ink)]">
-          WIJAHA Design System & WCAG 2.2 AA Verification
-        </h1>
-
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-3">
-          <h2 className="text-base font-bold text-[var(--ink)]">Verified Contrast Ratios (≥ 4.5:1)</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
-            <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-bold">Light --ink / --bg</p>
-              <p className="text-lg font-bold text-[var(--success)] mt-1">{lightInkContrast}:1</p>
-            </div>
-            <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-bold">Light --ink-3 / --bg</p>
-              <p className="text-lg font-bold text-[var(--success)] mt-1">{lightInk3Contrast}:1</p>
-            </div>
-            <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-bold">Light --gold-ink / --bg</p>
-              <p className="text-lg font-bold text-[var(--success)] mt-1">{lightGoldInkContrast}:1</p>
-            </div>
-            <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--line)]">
-              <p className="font-bold">Dark --ink-3 / --bg</p>
-              <p className="text-lg font-bold text-[var(--success)] mt-1">{darkInk3Contrast}:1</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4">
-          <h2 className="text-base font-bold text-[var(--ink)]">Button Variants</h2>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="primary">Primary Action</Button>
-            <Button variant="secondary">Secondary Action</Button>
-            <Button variant="outline">Outline Action</Button>
-            <Button variant="ghost">Ghost Action</Button>
-            <Button variant="danger">Danger Action</Button>
-            <Button variant="primary" loading>
-              Loading
-            </Button>
-          </div>
-        </section>
-      </div>
-    </AppShell>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 5. Calm 404 Page with Embedded Smart Search Box
-// ---------------------------------------------------------------------------
 
 export function NotFoundPage() {
   const { dir, t } = useI18n();
@@ -411,10 +337,10 @@ export function NotFoundPage() {
         <div className="relative mx-auto w-40 h-40" aria-hidden="true">
           <div className="absolute inset-0 rounded-full border border-[var(--line)] bg-[var(--surface)]" />
           <div className="absolute inset-3 rounded-full border border-dashed border-[var(--gold)]/60" />
-          <Compass className="absolute inset-0 m-auto w-14 h-14 text-[var(--gold-ink)]" strokeWidth={1.4} />
+          <MapPin className="absolute inset-0 m-auto w-14 h-14 text-[var(--gold-ink)]" strokeWidth={1.4} />
           <span className="absolute -bottom-2 inset-x-0 mx-auto w-fit rounded-full bg-[var(--primary)] text-[var(--bg)] px-3 py-1 text-sm font-bold tabular-nums" dir="ltr">404</span>
         </div>
-        <h1 className="text-2xl font-bold text-[var(--ink)]">{t.notFound.title}</h1>
+        <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">{t.notFound.title}</h1>
         <p className="text-sm text-[var(--ink-2)]">{t.notFound.subtitle}</p>
         <form
           onSubmit={(e) => {
@@ -433,7 +359,7 @@ export function NotFoundPage() {
             className="flex-1 min-w-0 min-h-[46px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)]"
           />
           <Button type="submit" variant="primary">
-            <SendIcon className="w-4 h-4" />
+            <SendIcon className="w-5 h-5" />
           </Button>
         </form>
         <div className="flex flex-wrap justify-center gap-2">

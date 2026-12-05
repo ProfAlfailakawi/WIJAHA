@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Armchair, BookOpen, CalendarClock, Coffee, Download, Flag, Handshake, MessageSquareQuote, RotateCw, type LucideIcon } from 'lucide-react';
+import {
+  Armchair, ArrowLeft, ArrowRight, BookOpen, CalendarDays, Download, Flag, Handshake, MessagesSquare, RotateCcw, Utensils, type LucideIcon,
+} from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { downloadPng } from '../../components/visuals/export.ts';
 import { tr } from '../../components/visuals/svg-kit.tsx';
@@ -9,7 +11,7 @@ import { PassportSeals } from '../../components/visuals/PassportSeals';
 import { EXAM, MODULES, PASS_MARK } from '../../shared/tools/learn.ts';
 import { btn, btnPrimary, card, input, Page, ToolHero } from './ui';
 
-const MODULE_ICONS: Record<string, LucideIcon> = { m1: Handshake, m2: MessageSquareQuote, m3: Armchair, m4: Flag, m5: Coffee, m6: CalendarClock };
+const MODULE_ICONS: Record<string, LucideIcon> = { m1: Handshake, m2: MessagesSquare, m3: Armchair, m4: Flag, m5: Utensils, m6: CalendarDays };
 
 /** A thin progress bar with its count. */
 export function Progress({ value, total, label }: { value: number; total: number; label: string }) {
@@ -112,9 +114,9 @@ export function LearnPage() {
                   aria-label={flipped ? (ar ? 'اعرض وجه البطاقة' : 'Show the front') : ar ? `اقلب بطاقة ${tr(locale, m.ar, m.en)}` : `Flip the ${m.en} card`}>
                   <span className="wj-flip-inner">
                     <span className="wj-flip-face wj-flip-front" aria-hidden={flipped}>
-                      <span className="wj-flip-art"><Icon className="w-12 h-12" strokeWidth={1.5} aria-hidden="true" /><span className="wj-flip-dot" /></span>
+                      <span className="wj-flip-art"><Icon className="w-12 h-12" aria-hidden="true" /><span className="wj-flip-dot" /></span>
                       <span className="text-2xl font-bold text-[var(--ink)]">{tr(locale, m.ar, m.en)}</span>
-                      <span className="text-sm text-[var(--ink-3)] inline-flex items-center gap-2"><RotateCw className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />{ar ? 'اقلب' : 'Flip'}</span>
+                      <span className="text-sm text-[var(--ink-3)] inline-flex items-center gap-2"><RotateCcw className="w-5 h-5" aria-hidden="true" />{ar ? 'اقلب' : 'Flip'}</span>
                     </span>
                     <span className="wj-flip-face wj-flip-back" aria-hidden={!flipped}>
                       <span className="text-lg font-bold text-[var(--ink)]">{tr(locale, m.ar, m.en)}</span>
@@ -200,7 +202,7 @@ export function LearnPage() {
                 <p className="wj-cert-code">{ar ? 'رمز التحقق' : 'Verification code'}: <span className="font-mono" dir="ltr">{result.code}</span></p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={btnPrimary} onClick={() => svgRef.current && void downloadPng(svgRef.current, 'wijaha-certificate', 1.5)} data-testid="cert-download">
-                    <Download className="w-4 h-4" aria-hidden="true" />
+                    <Download className="w-5 h-5" aria-hidden="true" />
                     {ar ? 'نزّل الشهادة PNG' : 'Download certificate PNG'}
                   </button>
                   <Link to={`/verify/${result.code}`} className={btn} data-testid="cert-verify-link">{ar ? 'صفحة التحقق (للمشاركة)' : 'Verification page (to share)'}</Link>

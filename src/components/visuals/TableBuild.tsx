@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react';
-import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import {
+  Check, RotateCcw, X,
+} from 'lucide-react';
 
 /**
  * "The table builds itself": as the visitor scrolls, the place-setting pieces lower onto the table from the
@@ -238,7 +240,7 @@ function SpotTheMistake({ ar }: { ar: boolean }) {
         <div className="mt-3 space-y-3">
           <p className="text-[var(--ink)] font-bold">{ar ? `انتهت الجولات: أصبت ${score} من ${ROUNDS.length} من أول محاولة.` : `All rounds done: ${score} of ${ROUNDS.length} on the first try.`}</p>
           <button type="button" onClick={reset} className="wj-spot-btn" data-testid="spot-reset">
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            <RotateCcw className="w-5 h-5" aria-hidden="true" />
             {ar ? 'العب مرة أخرى' : 'Play again'}
           </button>
         </div>
@@ -277,11 +279,11 @@ function SpotTheMistake({ ar }: { ar: boolean }) {
           <div className="min-h-[52px] mt-2" aria-live="polite">
             {picked && (solved ? (
               <div className="flex flex-wrap items-center gap-3">
-                <p className="flex items-center gap-2 text-[var(--success)] font-bold"><CheckCircle2 className="w-5 h-5" aria-hidden="true" />{ar ? r.whyAr : r.whyEn}</p>
+                <p className="flex items-center gap-2 text-[var(--success)] font-bold"><Check className="w-5 h-5" aria-hidden="true" />{ar ? r.whyAr : r.whyEn}</p>
                 <button type="button" onClick={next} className="wj-spot-btn" data-testid="spot-next">{ar ? 'التالي' : 'Next'}</button>
               </div>
             ) : (
-              <p className="flex items-center gap-2 text-[var(--danger)] font-bold"><XCircle className="w-5 h-5" aria-hidden="true" />{ar ? 'هذه في مكانها الصحيح. جرّب قطعة أخرى.' : 'That one is in the right place. Try another piece.'}</p>
+              <p className="flex items-center gap-2 text-[var(--danger)] font-bold"><X className="w-5 h-5" aria-hidden="true" />{ar ? 'هذه في مكانها الصحيح. جرّب قطعة أخرى.' : 'That one is in the right place. Try another piece.'}</p>
             ))}
           </div>
         </>

@@ -1,27 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  BadgeCheck,
-  BookOpen,
-  Building2,
-  Check,
-  CircleHelp,
-  FolderKanban,
-  Sparkles,
-  Stamp,
-  type LucideIcon,
-  ClipboardCheck,
-  CreditCard,
-  Download,
-  FileText,
-  Info,
-  LayoutDashboard,
-  LogOut,
-  Scale,
-  ShieldCheck,
-  Trash2,
-  UserPlus,
-  Users,
+  BadgeCheck, BookOpen, Building2, Check, CreditCard, Download, FileText, FolderOpen, Info, LayoutGrid, LogOut, ShieldCheck, Sparkles, Trash2, User, Users, type LucideIcon,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { Sheet } from '../components/ui/Sheet';
@@ -147,7 +127,7 @@ export function PricingPage() {
     return (
       <AppShell>
         <div className="max-w-xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6 text-center" data-testid="native-plan-notice">
-          <h1 className="text-2xl font-bold text-[var(--ink)]">
+          <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">
             {locale === 'ar' ? 'باقتك في وجاهة' : 'Your WIJAHA plan'}
           </h1>
           {state.authenticated && (
@@ -180,7 +160,7 @@ export function PricingPage() {
         <header className="wj-page-head justify-between flex-wrap">
           <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{t.pricing.title}</h1>
           <button type="button" className="wj-btn-text" onClick={() => setFaqOpen(true)} aria-haspopup="dialog">
-            <CircleHelp className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+            <Info className="w-5 h-5" aria-hidden="true" />
             {t.pricing.faqTitle}
           </button>
         </header>
@@ -216,9 +196,9 @@ export function PricingPage() {
               const featured = p.id === featuredId;
               const feats: Array<[LucideIcon, string]> = [
                 [Sparkles, `${p.entitlements.results_per_month} ${L('نتيجة', 'results')}`],
-                [FolderKanban, `${p.entitlements.projects_max} ${L('مشاريع', 'projects')}`],
+                [FolderOpen, `${p.entitlements.projects_max} ${L('مشاريع', 'projects')}`],
                 [Users, `${p.entitlements.seats} ${L('مقاعد', 'seats')}`],
-                [Stamp, p.entitlements.watermark === 'true' ? L('بعلامة مائية', 'Watermarked') : L('بلا علامة', 'No watermark')],
+                [BadgeCheck, p.entitlements.watermark === 'true' ? L('بعلامة مائية', 'Watermarked') : L('بلا علامة', 'No watermark')],
               ];
               return (
                 <article key={p.id} className={`wj-plancard${featured ? ' wj-plancard-featured' : ''}`} data-testid={`plan-${p.id}`}>
@@ -234,7 +214,7 @@ export function PricingPage() {
                   <ul className="space-y-3 tabular-nums">
                     {feats.map(([Icon, label]) => (
                       <li key={label} className="flex items-center gap-3 text-[var(--ink)]">
-                        <Icon className="w-5 h-5 text-[var(--gold-ink)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                        <Icon className="w-5 h-5 text-[var(--gold-ink)] shrink-0" aria-hidden="true" />
                         <span>{label}</span>
                       </li>
                     ))}
@@ -256,7 +236,7 @@ export function PricingPage() {
         )}
 
         <Link to="/experts" className="wj-btn-text">
-          <BadgeCheck className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+          <BadgeCheck className="w-5 h-5" aria-hidden="true" />
           {L('مراجعة الخبراء تُطلب منفصلة', 'Expert review is billed separately')}
         </Link>
       </div>
@@ -398,10 +378,10 @@ export function AccountPage() {
     <AppShell>
       <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.account.title}</h1>
+          <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.account.title}</h1>
           {state.authenticated && (
             <Button variant="ghost" size="sm" onClick={() => void signOut()}>
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-5 h-5" />
               <span>{t.nav.signOut}</span>
             </Button>
           )}
@@ -488,7 +468,7 @@ export function AccountPage() {
               </div>
               <Link to="/org">
                 <Button variant="secondary" size="sm">
-                  <Building2 className="w-4 h-4" />
+                  <Building2 className="w-5 h-5" />
                   <span>{t.nav.organization}</span>
                 </Button>
               </Link>
@@ -512,7 +492,7 @@ export function AccountPage() {
                 {commerceVisible() && (
                   <Link to="/pricing">
                     <Button variant="secondary" size="sm">
-                      <CreditCard className="w-3.5 h-3.5" />
+                      <CreditCard className="w-5 h-5" />
                       <span>{t.nav.pricing}</span>
                     </Button>
                   </Link>
@@ -561,14 +541,14 @@ export function AccountPage() {
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-wrap items-center justify-between gap-3">
               <a href="/api/account/export" download>
                 <Button variant="secondary" size="sm">
-                  <Download className="w-4 h-4" />
+                  <Download className="w-5 h-5" />
                   <span>{t.account.exportData}</span>
                 </Button>
               </a>
 
               {!confirmDelete ? (
                 <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(true)}>
-                  <Trash2 className="w-4 h-4 text-[var(--danger)]" />
+                  <Trash2 className="w-5 h-5 text-[var(--danger)]" />
                   <span className="text-[var(--danger)]">{t.account.deleteAccount}</span>
                 </Button>
               ) : (
@@ -584,17 +564,17 @@ export function AccountPage() {
           {[
             ...(state.authenticated ? [{ to: '/org', label: t.nav.organization, icon: Building2 }] : []),
             { to: '/experts', label: t.nav.experts, icon: Users },
-            { to: '/check', label: t.nav.checkPlan, icon: ClipboardCheck },
+            { to: '/check', label: t.nav.checkPlan, icon: Check },
             ...(commerceVisible() ? [{ to: '/pricing', label: t.nav.pricing, icon: CreditCard }] : []),
             { to: '/about', label: t.footer.about, icon: Info },
             { to: '/methodology', label: t.footer.methodology, icon: BookOpen },
             { to: '/legal/privacy', label: t.footer.privacy, icon: ShieldCheck },
             { to: '/legal/terms', label: t.footer.terms, icon: FileText },
-            { to: '/legal/disclaimer', label: t.footer.disclaimer, icon: Scale },
-            ...(isAdminActor ? [{ to: '/admin', label: t.nav.admin, icon: LayoutDashboard }] : []),
+            { to: '/legal/disclaimer', label: t.footer.disclaimer, icon: ShieldCheck },
+            ...(isAdminActor ? [{ to: '/admin', label: t.nav.admin, icon: LayoutGrid }] : []),
           ].map(({ to, label, icon: Icon }) => (
             <Link key={to} to={to} className="wj-linkrow">
-              <Icon className="w-5 h-5 text-[var(--gold-ink)]" strokeWidth={1.5} aria-hidden="true" />
+              <Icon className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
               <span>{label}</span>
             </Link>
           ))}
@@ -691,7 +671,7 @@ export function OrgPage() {
   return (
     <AppShell>
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.org.title}</h1>
+        <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.org.title}</h1>
 
         {!state.authenticated ? (
           <EmptyState
@@ -725,7 +705,7 @@ export function OrgPage() {
               className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3"
             >
               <h3 className="text-sm font-bold text-[var(--ink)] flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-[var(--gold-ink)]" />
+                <User className="w-5 h-5 text-[var(--gold-ink)]" />
                 <span>{t.org.inviteTitle}</span>
               </h3>
               <div className="flex flex-col sm:flex-row gap-2">
@@ -781,7 +761,7 @@ export function OrgPage() {
                             }
                             onClick={() => void handleRemoveMember(m.userUid)}
                           >
-                            <Trash2 className="w-3.5 h-3.5 text-[var(--danger)]" />
+                            <Trash2 className="w-5 h-5 text-[var(--danger)]" />
                           </Button>
                         )}
                     </div>
@@ -851,7 +831,7 @@ export function InviteAcceptPage() {
   return (
     <AppShell>
       <div className="max-w-xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <h1 className="text-2xl font-bold text-[var(--ink)]">{t.org.title}</h1>
+        <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">{t.org.title}</h1>
         {loading && <Skeleton className="h-32 w-full" />}
         {errorMsg && <EmptyState title={errorMsg} />}
         {meta && !errorMsg && (

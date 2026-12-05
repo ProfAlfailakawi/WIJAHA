@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Camera, Download, MapPin } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
+import { FilePick } from '../../components/ui/Pickers';
 import { downloadBlob } from '../../components/visuals/export.ts';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
@@ -125,8 +126,7 @@ export function PhotoCheckPage() {
     c.toBlob((b) => b && downloadBlob(b, 'wijaha-photo-review.png'), 'image/png');
   };
 
-  const seg = (active: boolean) =>
-    `min-h-[44px] px-3 rounded-lg border text-sm font-bold cursor-pointer ${active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`;
+  const seg = (_active: boolean) => 'wj-chip wj-chip-toggle';
 
   return (
     <AppShell>
@@ -143,11 +143,7 @@ export function PhotoCheckPage() {
               </button>
             ))}
           </div>
-          <label className="wj-filepick">
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { setFileName(e.target.files?.[0]?.name ?? ''); void onFile(e.target.files?.[0]); }} data-testid="photo-file" />
-            <span className="wj-filepick-btn"><Camera className="w-4 h-4" aria-hidden="true" />{ar ? 'اختر صورة' : 'Choose an image'}</span>
-            <span className="wj-filepick-name">{fileName || (ar ? 'لم تُختر صورة بعد' : 'No image chosen yet')}</span>
-          </label>
+          <FilePick accept="image/jpeg,image/png,image/webp" label={ar ? 'اختر صورة' : 'Choose an image'} emptyText={ar ? 'لم تُختر صورة بعد' : 'No image chosen yet'} fileName={fileName} icon={<Camera className="w-5 h-5" aria-hidden="true" />} onFile={(f) => { setFileName(f?.name ?? ''); void onFile(f); }} testId="photo-file" />
           {error && <p role="alert" className="text-[var(--danger)] font-bold">{error}</p>}
         </section>
 
@@ -167,12 +163,12 @@ export function PhotoCheckPage() {
                   })}
                 </div>
                 <button type="button" className={btnPrimary} onClick={() => void exportPng()} data-testid="photo-export">
-                  <Download className="w-4 h-4" aria-hidden="true" />
+                  <Download className="w-5 h-5" aria-hidden="true" />
                   {ar ? 'نزّل الصورة مع الملاحظات' : 'Download photo with notes'}
                 </button>
               </>
             ) : (
-              <div className="wj-empty-photo" aria-hidden="true"><Camera className="w-6 h-6" strokeWidth={1.5} /></div>
+              <div className="wj-empty-photo" aria-hidden="true"><Camera className="w-6 h-6" /></div>
             )}
           </section>
           </div>
@@ -192,7 +188,7 @@ export function PhotoCheckPage() {
                     ))}
                     {marks[it.id] === 'bad' && src && (
                       <button type="button" className={btn} onClick={() => setPinFor(it.id)}>
-                        <MapPin className="w-4 h-4" aria-hidden="true" />
+                        <MapPin className="w-5 h-5" aria-hidden="true" />
                         {ar ? 'حدّد الموضع' : 'Pin location'}
                       </button>
                     )}

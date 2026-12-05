@@ -193,7 +193,7 @@ export const PlaceSetting = forwardRef<SVGSVGElement, Props>(function PlaceSetti
           className="ms-auto w-10 h-10 rounded-full bg-[var(--primary)] text-[var(--bg)] flex items-center justify-center cursor-pointer"
           aria-label={playing ? tr(locale, 'إيقاف مؤقت', 'Pause') : tr(locale, 'تشغيل', 'Play')}
         >
-          {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+          {playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
         </button>
       </div>
 
