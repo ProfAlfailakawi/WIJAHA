@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { AlertOctagon, AlertTriangle, CheckCircle2, ClipboardCheck, Sparkles } from 'lucide-react';
+import {
+  Check, Sparkles, TriangleAlert,
+} from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { Button, DemoContentNotice } from '../components/ui/Primitives';
 import { useAuth } from '../lib/auth-client';
@@ -46,7 +48,7 @@ export function CheckPlanPage() {
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
         <header className="space-y-2">
           <DemoContentNotice text={t.result.demoRuleBadge} compact />
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.check.title}</h1>
+          <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.check.title}</h1>
           <p className="text-sm sm:text-base text-[var(--ink-2)] leading-relaxed">
             {t.check.subtitle}
           </p>
@@ -57,7 +59,7 @@ export function CheckPlanPage() {
           className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4"
         >
           <div className="space-y-2">
-            <label htmlFor="check-plan-text" className="block text-sm font-semibold text-[var(--ink)]">
+            <label htmlFor="check-plan-text" className="block text-sm font-bold text-[var(--ink)]">
               {t.check.planLabel}
             </label>
             <textarea
@@ -73,7 +75,7 @@ export function CheckPlanPage() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="check-context-note" className="block text-xs font-medium text-[var(--ink-2)]">
+            <label htmlFor="check-context-note" className="block text-xs font-normal text-[var(--ink-2)]">
               {t.check.contextLabel}
             </label>
             <input
@@ -96,13 +98,13 @@ export function CheckPlanPage() {
                     : '10:00 Guest Minister arrives at gate; 10:05 immediate MoU signing without holding room break, followed by public gift opening in front of press.',
                 )
               }
-              className="text-xs text-[var(--gold-ink)] font-medium underline underline-offset-4 cursor-pointer"
+              className="text-xs text-[var(--gold-ink)] font-normal underline underline-offset-4 cursor-pointer"
             >
               {locale === 'ar' ? 'تجربة نص برنامج جاهز للمعاينة' : 'Fill sample visit itinerary'}
             </button>
 
             <Button type="submit" variant="primary" loading={loading}>
-              <ClipboardCheck className="w-4 h-4" />
+              <Check className="w-5 h-5" />
               <span>{t.check.submitBtn}</span>
             </Button>
           </div>
@@ -132,15 +134,15 @@ export function CheckPlanPage() {
               </div>
             </div>
 
-            <p className="text-sm font-medium text-[var(--ink)]">{report.summary}</p>
+            <p className="text-sm font-normal text-[var(--ink)]">{report.summary}</p>
 
             <div className="space-y-4">
               {report.findings.map((f) => {
                 const Icon =
                   f.severity === 'critical'
-                    ? AlertOctagon
+                    ? TriangleAlert
                     : f.severity === 'important'
-                      ? AlertTriangle
+                      ? TriangleAlert
                       : Sparkles;
                 const tone =
                   f.severity === 'critical'
@@ -156,7 +158,7 @@ export function CheckPlanPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className={`inline-flex items-center gap-2 text-xs font-bold ${tone}`}>
-                        <Icon className="w-4 h-4" aria-hidden="true" />
+                        <Icon className="w-5 h-5" aria-hidden="true" />
                         <span>{t.check.severities[f.severity]}</span>
                       </div>
                       {f.ruleId && (
@@ -166,18 +168,18 @@ export function CheckPlanPage() {
                       )}
                     </div>
 
-                    <h3 className="text-base font-semibold text-[var(--ink)]">{f.what}</h3>
+                    <h3 className="text-base font-bold text-[var(--ink)]">{f.what}</h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pt-1">
                       <div className="rounded-lg bg-[var(--surface-2)] p-3.5 space-y-1">
-                        <p className="text-xs font-semibold text-[var(--ink-3)]">
+                        <p className="text-xs font-bold text-[var(--ink-3)]">
                           {t.check.whyLabel}
                         </p>
                         <p className="text-[var(--ink)] leading-relaxed">{f.why}</p>
                       </div>
                       <div className="rounded-lg bg-[var(--bg)] border border-[var(--line)] p-3.5 space-y-1">
-                        <p className="text-xs font-semibold text-[var(--gold-ink)] flex items-center gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--success)]" />
+                        <p className="text-xs font-bold text-[var(--gold-ink)] flex items-center gap-1.5">
+                          <Check className="w-5 h-5 text-[var(--success)]" />
                           <span>{t.check.suggestionLabel}</span>
                         </p>
                         <p className="text-[var(--ink)] leading-relaxed">{f.suggestion}</p>

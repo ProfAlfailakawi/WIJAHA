@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Camera, Download, MapPin } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
+import { FilePick } from '../../components/ui/Pickers';
 import { downloadBlob } from '../../components/visuals/export.ts';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
@@ -94,7 +95,7 @@ export function PhotoCheckPage() {
     c.width = img.width;
     c.height = img.height + strip;
     const g = c.getContext('2d')!;
-    g.fillStyle = '#0a1330';
+    g.fillStyle = 'var(--fx-navy)';
     g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, 0, 0);
     const r = Math.max(16, img.width / 45);
@@ -103,18 +104,18 @@ export function PhotoCheckPage() {
       if (!n) return;
       g.beginPath();
       g.arc((p.x / 100) * img.width, (p.y / 100) * img.height, r, 0, Math.PI * 2);
-      g.fillStyle = '#e5484d';
+      g.fillStyle = 'var(--fx-red)';
       g.fill();
       g.lineWidth = 3;
-      g.strokeStyle = '#fff';
+      g.strokeStyle = 'var(--fx-ivory)';
       g.stroke();
-      g.fillStyle = '#fff';
+      g.fillStyle = 'var(--fx-ivory)';
       g.font = `bold ${r * 1.1}px sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(String(n), (p.x / 100) * img.width, (p.y / 100) * img.height);
     });
-    g.fillStyle = '#fff';
+    g.fillStyle = 'var(--fx-ivory)';
     g.font = '28px sans-serif';
     g.textBaseline = 'alphabetic';
     g.textAlign = ar ? 'right' : 'left';
@@ -125,19 +126,15 @@ export function PhotoCheckPage() {
     c.toBlob((b) => b && downloadBlob(b, 'wijaha-photo-review.png'), 'image/png');
   };
 
-  const seg = (active: boolean) =>
-    `min-h-[40px] px-3 rounded-lg border text-sm font-semibold cursor-pointer ${active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)]'}`;
+  const seg = (_active: boolean) => 'wj-chip wj-chip-toggle';
 
   return (
     <AppShell>
       <Page>
-        <ToolHero
-          icon={<Camera className="w-3.5 h-3.5" aria-hidden="true" />}
-          kicker={ar ? 'افحص صورتي' : 'Check my photo'}
-          title={ar ? 'افحص قاعتك أو طاولتك أو دعوتك' : 'Review your hall, table or invitation'}
-          sub={ar ? 'ارفع الصورة وافحصها ببنود جاهزة؛ علّم الملاحظات على الصورة نفسها ونزّلها. الصورة تبقى في جهازك ولا تُرفع إلى أي خادم.' : 'Load the photo and review it against ready checklist items; pin notes on the picture and download it. The photo stays on your device and is never uploaded.'}
-        />
+        <ToolHero title={ar ? 'افحص قاعتك أو طاولتك أو دعوتك' : 'Review your hall, table or invitation'} />
 
+        <div className="wj-tool-grid">
+          <div className="space-y-6 min-w-0">
         <section className={`${card} space-y-4`}>
           <div className="flex flex-wrap gap-2" role="group" aria-label={ar ? 'نوع الصورة' : 'Photo type'}>
             {PHOTO_KINDS.map((k) => (
@@ -146,47 +143,43 @@ export function PhotoCheckPage() {
               </button>
             ))}
           </div>
-          <label className="wj-filepick">
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { setFileName(e.target.files?.[0]?.name ?? ''); void onFile(e.target.files?.[0]); }} data-testid="photo-file" />
-            <span className="wj-filepick-btn"><Camera className="w-4 h-4" aria-hidden="true" />{ar ? 'اختر صورة' : 'Choose an image'}</span>
-            <span className="wj-filepick-name">{fileName || (ar ? 'لم تُختر صورة بعد' : 'No image chosen yet')}</span>
-          </label>
-          {error && <p role="alert" className="text-[var(--c-rose)] font-semibold">{error}</p>}
+          <FilePick accept="image/jpeg,image/png,image/webp" label={ar ? 'اختر صورة' : 'Choose an image'} emptyText={ar ? 'لم تُختر صورة بعد' : 'No image chosen yet'} fileName={fileName} icon={<Camera className="w-5 h-5" aria-hidden="true" />} onFile={(f) => { setFileName(f?.name ?? ''); void onFile(f); }} testId="photo-file" />
+          {error && <p role="alert" className="text-[var(--danger)] font-bold">{error}</p>}
         </section>
 
-        <div className="grid lg:grid-cols-2 gap-6 items-start">
           <section className={`${card} space-y-3`} aria-label={ar ? 'الصورة' : 'Photo'}>
             {src ? (
               <>
-                {pinFor && <p className="text-sm font-semibold text-[var(--c-gold)]" role="status">{ar ? 'انقر على الصورة لتحديد موضع الملاحظة.' : 'Click the photo to place the note.'}</p>}
+                {pinFor && <p className="text-sm font-bold text-[var(--gold-ink)]" role="status">{ar ? 'انقر على الصورة لتحديد موضع الملاحظة.' : 'Click the photo to place the note.'}</p>}
                 <div className="relative inline-block max-w-full" onClick={place} style={{ cursor: pinFor ? 'crosshair' : 'default' }} data-testid="photo-stage">
                   <img ref={imgRef} src={src} alt={ar ? 'الصورة المرفوعة للفحص' : 'Photo being reviewed'} className="max-w-full h-auto rounded-xl" draggable={false} />
                   {pins.map((p) => {
                     const n = result.bad.findIndex((b) => b.id === p.item) + 1;
                     return n ? (
-                      <span key={p.item} className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#e5484d] text-white text-sm font-bold flex items-center justify-center border-2 border-white" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+                      <span key={p.item} className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[var(--fx-red)] text-[var(--fx-ivory)] text-sm font-bold flex items-center justify-center border-2 border-[var(--fx-ivory)]" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
                         {n}
                       </span>
                     ) : null;
                   })}
                 </div>
                 <button type="button" className={btnPrimary} onClick={() => void exportPng()} data-testid="photo-export">
-                  <Download className="w-4 h-4" aria-hidden="true" />
+                  <Download className="w-5 h-5" aria-hidden="true" />
                   {ar ? 'نزّل الصورة مع الملاحظات' : 'Download photo with notes'}
                 </button>
               </>
             ) : (
-              <p className="text-[var(--ink-2)]">{ar ? 'لم تُختر صورة بعد. يمكنك استخدام القائمة دون صورة.' : 'No photo yet. You can still use the checklist without one.'}</p>
+              <div className="wj-empty-photo" aria-hidden="true"><Camera className="w-6 h-6" /></div>
             )}
           </section>
+          </div>
 
-          <section className={`${card} space-y-3`} aria-label={ar ? 'قائمة الفحص' : 'Checklist'}>
+          <aside className={`${card} space-y-3`} aria-label={ar ? 'قائمة الفحص' : 'Checklist'}>
             <p className="text-sm text-[var(--ink-2)]">{ar ? 'النتيجة' : 'Score'}: <strong className="text-[var(--ink)]" data-testid="photo-score">{result.score}%</strong> ({result.answered}/{result.total})</p>
             <ul className="space-y-3">
               {items.map((it) => (
                 <li key={it.id} className="rounded-2xl border border-[var(--line)] p-3">
-                  <p className="font-semibold text-[var(--ink)]">{tr(locale, it.ar, it.en)}</p>
-                  <p className="text-sm text-[var(--ink-2)]">{tr(locale, it.whyAr, it.whyEn)}</p>
+                  <p className="font-bold text-[var(--ink)]">{tr(locale, it.ar, it.en)}</p>
+                  {marks[it.id] === 'bad' && <p className="text-sm text-[var(--ink-2)]">{tr(locale, it.whyAr, it.whyEn)}</p>}
                   <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={tr(locale, it.ar, it.en)}>
                     {(['ok', 'bad', 'na'] as Mark[]).map((m) => (
                       <button key={m} type="button" aria-pressed={marks[it.id] === m} className={seg(marks[it.id] === m)} onClick={() => mark(it.id, m)} data-testid={`mark-${it.id}-${m}`}>
@@ -195,7 +188,7 @@ export function PhotoCheckPage() {
                     ))}
                     {marks[it.id] === 'bad' && src && (
                       <button type="button" className={btn} onClick={() => setPinFor(it.id)}>
-                        <MapPin className="w-4 h-4" aria-hidden="true" />
+                        <MapPin className="w-5 h-5" aria-hidden="true" />
                         {ar ? 'حدّد الموضع' : 'Pin location'}
                       </button>
                     )}
@@ -203,8 +196,8 @@ export function PhotoCheckPage() {
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-[var(--ink-2)]">{ar ? 'الفحص يدوي بحكمك أنت؛ لا يحلّل الصورة آلياً. استشر مراسم الجهة في الحالات الحساسة.' : 'The review is manual and based on your judgement; the photo is not analysed automatically. Consult the host’s protocol office on sensitive matters.'}</p>
-          </section>
+            <p className="text-sm text-[var(--ink-3)]">{ar ? 'فحص يدوي بحكمك؛ الصورة لا تغادر جهازك.' : 'A manual review; the photo never leaves your device.'}</p>
+          </aside>
         </div>
       </Page>
     </AppShell>

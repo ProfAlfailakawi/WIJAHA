@@ -1,7 +1,9 @@
 import { useAuth } from '../../lib/auth-client';
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, WifiOff, X } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import {
+  Check, Loader2, TriangleAlert, WifiOff, X,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useI18n } from '../../lib/i18n';
 
 /**
@@ -50,25 +52,22 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-colors duration-150 select-none whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center gap-2 font-bold rounded-xl transition-colors duration-150 select-none whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
   const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
     sm: 'min-h-[44px] px-3.5 py-1.5 text-sm',
-    md: 'min-h-[44px] px-4.5 py-2.5 text-[15px]',
+    md: 'min-h-[44px] px-4.5 py-2.5 text-sm',
     lg: 'min-h-[48px] px-6 py-3 text-base',
   };
 
+  // Three button styles only (phase 6-b): primary navy, secondary outlined, text.
+  const outlined = 'bg-[var(--surface)] text-[var(--ink)] border border-[var(--line)] hover:bg-[var(--surface-2)]';
   const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
-    primary:
-      'bg-[var(--primary)] text-[var(--bg)] hover:opacity-92 shadow-xs',
-    secondary:
-      'bg-[var(--surface-2)] text-[var(--ink)] border border-[var(--line)] hover:bg-[var(--surface)]',
-    outline:
-      'bg-transparent text-[var(--ink)] border border-[var(--line)] hover:bg-[var(--surface-2)]',
-    ghost:
-      'bg-transparent text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]',
-    danger:
-      'bg-[var(--danger)] text-white hover:opacity-90',
+    primary: 'bg-[var(--primary)] text-[var(--primary-fg)] border border-[var(--primary)] hover:opacity-90',
+    secondary: outlined,
+    outline: outlined,
+    ghost: 'bg-transparent text-[var(--gold-ink)] font-bold hover:underline underline-offset-4',
+    danger: 'bg-[var(--surface)] text-[var(--danger)] border border-[var(--danger)] hover:bg-[var(--surface-2)]',
   };
 
   return (
@@ -77,7 +76,7 @@ export function Button({
       className={`${base} ${sizes[size]} ${variants[variant]} ${className}`}
       {...rest}
     >
-      {loading && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />}
+      {loading && <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />}
       {children}
     </button>
   );
@@ -95,9 +94,9 @@ export function RuleLevelTag({
 }) {
   const tone =
     level === 'official'
-      ? 'text-[var(--ink)] font-semibold'
+      ? 'text-[var(--ink)] font-bold'
       : level === 'customary'
-        ? 'text-[var(--gold-ink)] font-medium'
+        ? 'text-[var(--gold-ink)] font-normal'
         : 'text-[var(--ink-3)]';
 
   return <span className={`text-xs tracking-wide ${tone}`}>{label}</span>;
@@ -138,7 +137,6 @@ export function Dialog({
   maxWidthClass?: string;
 }) {
   const { t } = useI18n();
-  const reducedMotion = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -154,7 +152,7 @@ export function Dialog({
     <AnimatePresence>
       {open && (
         <div
-          className="wj-dialog fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
+          className="wj-dialog fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--fx-navy)]/45 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="wijaha-dialog-title"
@@ -164,15 +162,12 @@ export function Dialog({
         >
           <motion.div
             ref={panelRef}
-            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 10, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
-            transition={{ duration: 0.18 }}
+            initial={false}
             className={`w-full ${maxWidthClass} rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-xl p-6 max-h-[90vh] overflow-y-auto`}
           >
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--line)]">
               <div>
-                <h2 id="wijaha-dialog-title" className="text-lg font-semibold text-[var(--ink)]">
+                <h2 id="wijaha-dialog-title" className="text-lg font-bold text-[var(--ink)]">
                   {title}
                 </h2>
                 {subtitle && <p className="mt-1 text-sm text-[var(--ink-2)]">{subtitle}</p>}
@@ -203,6 +198,49 @@ export function Skeleton({ className = 'h-5 w-full' }: { className?: string }) {
   );
 }
 
+/**
+ * One template for every non-content state: loading, empty, error and offline.
+ * An icon, one line, and at most one action. Nothing else.
+ */
+export type StateKind = 'loading' | 'empty' | 'error' | 'offline';
+export function StateView({
+  kind,
+  title,
+  description,
+  icon,
+  action,
+  compact = false,
+}: {
+  kind: StateKind;
+  title: string;
+  description?: string;
+  icon?: React.ReactNode;
+  action?: React.ReactNode;
+  compact?: boolean;
+}) {
+  const glyph = icon ?? (
+    kind === 'loading' ? <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
+    : kind === 'error' ? <TriangleAlert className="w-6 h-6" aria-hidden="true" />
+    : kind === 'offline' ? <WifiOff className="w-6 h-6" aria-hidden="true" />
+    : null
+  );
+  return (
+    <div
+      role={kind === 'error' ? 'alert' : 'status'}
+      aria-live={kind === 'error' ? undefined : 'polite'}
+      data-state={kind}
+      className={`wj-state${compact ? ' wj-state-compact' : ''}`}
+    >
+      {glyph && <span className="wj-state-icon">{glyph}</span>}
+      <div className="wj-state-text">
+        <p className="wj-state-title">{title}</p>
+        {description && <p className="wj-state-desc">{description}</p>}
+      </div>
+      {action && <div className="wj-state-action">{action}</div>}
+    </div>
+  );
+}
+
 export function EmptyState({
   icon,
   title,
@@ -214,18 +252,7 @@ export function EmptyState({
   description?: string;
   action?: React.ReactNode;
 }) {
-  return (
-    <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-8 sm:p-10 text-center max-w-xl mx-auto">
-      {icon && (
-        <div className="w-11 h-11 mx-auto mb-4 rounded-lg bg-[var(--surface-2)] text-[var(--gold-ink)] flex items-center justify-center">
-          {icon}
-        </div>
-      )}
-      <h3 className="text-lg font-semibold text-[var(--ink)]">{title}</h3>
-      {description && <p className="mt-2 text-sm text-[var(--ink-2)] leading-relaxed">{description}</p>}
-      {action && <div className="mt-6 flex justify-center">{action}</div>}
-    </div>
-  );
+  return <StateView kind="empty" icon={icon} title={title} description={description} action={action} />;
 }
 
 export function ErrorBanner({
@@ -238,24 +265,21 @@ export function ErrorBanner({
   retryLabel?: string;
 }) {
   return (
-    <div
-      role="alert"
-      className="rounded-xl border border-[var(--danger)]/35 bg-[var(--surface)] p-4 flex flex-wrap items-center justify-between gap-3"
-    >
-      <div className="flex items-center gap-3 text-sm text-[var(--danger)]">
-        <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
-        <span>{message}</span>
-      </div>
-      {onRetry && retryLabel && (
+    <StateView
+      kind="error"
+      compact
+      title={message}
+      action={onRetry && retryLabel ? (
         <Button variant="secondary" size="sm" onClick={onRetry}>
           {retryLabel}
         </Button>
-      )}
-    </div>
+      ) : undefined}
+    />
   );
 }
 
 export function ToastNotice({ message, onDismiss }: { message: string | null; onDismiss: () => void }) {
+  const { t } = useI18n();
   useEffect(() => {
     if (!message) return;
     const id = window.setTimeout(onDismiss, 3800);
@@ -270,14 +294,15 @@ export function ToastNotice({ message, onDismiss }: { message: string | null; on
       aria-live="polite"
       className="wj-toast fixed bottom-5 inset-x-4 sm:inset-x-auto sm:end-6 z-50 max-w-md rounded-xl border border-[var(--line)] bg-[var(--ink)] text-[var(--bg)] px-4 py-3 shadow-lg flex items-center gap-3 text-sm"
     >
-      <CheckCircle2 className="w-4 h-4 text-[var(--gold)] shrink-0" aria-hidden="true" />
+      <Check className="w-5 h-5 text-[var(--gold)] shrink-0" aria-hidden="true" />
       <span className="flex-1">{message}</span>
       <button
         type="button"
         onClick={onDismiss}
-        className="text-xs opacity-80 hover:opacity-100 px-2 py-1 cursor-pointer"
+        aria-label={t.auth.close}
+        className="-m-2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center opacity-80 hover:opacity-100 cursor-pointer"
       >
-        ✕
+        <X className="w-5 h-5" aria-hidden="true" />
       </button>
     </div>
   );
@@ -304,7 +329,7 @@ export function ResilientImage({
       <div
         role="img"
         aria-label={alt}
-        className={`flex items-center justify-center bg-[var(--surface-2)] border border-[var(--line)] text-[var(--gold-ink)] font-semibold select-none ${className}`}
+        className={`flex items-center justify-center bg-[var(--surface-2)] border border-[var(--line)] text-[var(--gold-ink)] font-bold select-none ${className}`}
       >
         <span>{fallbackInitials || 'وجاهة'}</span>
       </div>
@@ -347,7 +372,7 @@ export function OfflineBanner() {
       aria-live="polite"
       className="wj-offline bg-[var(--surface-2)] border-b border-[var(--line)] px-4 py-2 text-xs text-[var(--ink-2)] flex items-center justify-center gap-2"
     >
-      <WifiOff className="w-3.5 h-3.5 text-[var(--warning)]" aria-hidden="true" />
+      <WifiOff className="w-5 h-5 text-[var(--warning)]" aria-hidden="true" />
       <span>{t.meta.offlineBanner}</span>
     </div>
   );

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, CheckCircle2, Clock, Sparkles, UserCheck } from 'lucide-react';
+import {
+  BadgeCheck, Check, Clock, Share2, Sparkles,
+} from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import {
   Button,
@@ -63,7 +65,7 @@ function getExpertInitials(nameAr: string, nameEn: string, locale: 'ar' | 'en'):
 
 export function ExpertsListPage() {
   const { locale, t } = useI18n();
-  const navigate = useNavigate();
+  const [tab, setTab] = useState<'experts' | 'services'>('experts');
   const [experts, setExperts] = useState<ExpertRecord[]>([]);
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,137 +80,76 @@ export function ExpertsListPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const L = (ar: string, en: string) => (locale === 'ar' ? ar : en);
   return (
     <AppShell>
-      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 space-y-10">
-        <header className="max-w-2xl space-y-2.5">
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.experts.title}</h1>
-          <p className="text-sm sm:text-base text-[var(--ink-2)] leading-relaxed">
-            {t.experts.subtitle}
-          </p>
+      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        <header className="wj-page-head">
+          <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{t.experts.title}</h1>
         </header>
 
+        <div className="wj-tablist" role="tablist" aria-label={L('الأقسام', 'Sections')}>
+          {(['experts', 'services'] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className="wj-tabbtn" onClick={() => setTab(k)}>
+              {k === 'experts' ? L('الخبراء', 'Experts') : L('الخدمات', 'Services')}
+            </button>
+          ))}
+        </div>
+
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Skeleton className="h-64" />
-            <Skeleton className="h-64" />
+          <div className="wj-itemgrid">
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
           </div>
+        ) : tab === 'experts' ? (
+          <ul className="wj-itemgrid" aria-label={L('الخبراء', 'Experts')}>
+            {experts.map((ex) => (
+              <li key={ex.id}>
+                <Link to={`/experts/${ex.slug}`} className="wj-item" data-testid={`expert-${ex.slug}`}>
+                  <span className="wj-item-icon">
+                    <ResilientImage
+                      src={ex.avatarUrl || ''}
+                      alt=""
+                      fallbackInitials={getExpertInitials(ex.nameAr, ex.nameEn, locale)}
+                      className="w-14 h-14"
+                    />
+                  </span>
+                  <span className="wj-item-body">
+                    <span className="wj-item-title">{locale === 'ar' ? ex.nameAr : ex.nameEn}</span>
+                    <span className="wj-item-badges">
+                      <span className="wj-tag wj-tag-clamp">{locale === 'ar' ? ex.titleAr : ex.titleEn}</span>
+                    </span>
+                  </span>
+                  <Share2 className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <>
-            {/* Founding Experts Cards (Dignified, zero star ratings or review counters — Section 13.4) */}
-            <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {experts.map((ex) => (
-                <article
-                  key={ex.id}
-                  className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 flex flex-col justify-between gap-5"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-start gap-4">
-                      <ResilientImage
-                        src={ex.avatarUrl || ''}
-                        alt={locale === 'ar' ? ex.nameAr : ex.nameEn}
-                        fallbackInitials={getExpertInitials(ex.nameAr, ex.nameEn, locale)}
-                        className="w-20 h-20 rounded-xl border border-[var(--line)] shrink-0"
-                      />
-                      <div className="space-y-1">
-                        <h2 className="text-lg font-bold text-[var(--ink)]">
-                          {locale === 'ar' ? ex.nameAr : ex.nameEn}
-                        </h2>
-                        <p className="text-xs font-medium text-[var(--gold-ink)] leading-relaxed">
-                          {locale === 'ar' ? ex.titleAr : ex.titleEn}
-                        </p>
-                      </div>
-                    </div>
-
-                    <p className="text-sm text-[var(--ink-2)] leading-relaxed">
-                      {locale === 'ar' ? ex.bioAr : ex.bioEn}
-                    </p>
-                  </div>
-
-                  <Link to={`/experts/${ex.slug}`}>
-                    <Button variant="secondary" className="w-full">
-                      <span>{t.experts.viewProfile}</span>
-                      <ArrowUpRight className="w-4 h-4" />
-                    </Button>
-                  </Link>
-                </article>
-              ))}
-            </section>
-
-            {/* Advisory & Smart Training Services */}
-            <section className="space-y-4">
-              <h2 className="text-xl font-bold text-[var(--ink)]">
-                {locale === 'ar'
-                  ? 'الخدمات الاستشارية والتدريبية المتخصصة'
-                  : 'Specialized Advisory & Training Services'}
-              </h2>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {services.map((srv) => (
-                  <article
-                    key={srv.id}
-                    className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 flex flex-col justify-between gap-5"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--gold-ink)] tabular-nums">
-                        <span>
-                          {!commerceVisible()
-                            ? null
-                            : srv.pricingType === 'fixed' && srv.priceAmountKwd
-                            ? locale === 'ar'
-                              ? `${srv.priceAmountKwd} د.ك (سعر ثابت)`
-                              : `${srv.priceAmountKwd} KWD (Fixed)`
-                            : t.pricing.quote}
-                        </span>
-                        {(srv.turnaroundAr || srv.durationAr) && (
-                          <span className="inline-flex items-center gap-1 text-[var(--ink-3)] font-normal">
-                            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>
-                              {locale === 'ar'
-                                ? srv.turnaroundAr || srv.durationAr
-                                : srv.turnaroundEn || srv.durationEn}
-                            </span>
+          <ul className="wj-itemgrid" aria-label={L('الخدمات', 'Services')}>
+            {services.map((srv) => {
+              const time = locale === 'ar' ? srv.turnaroundAr || srv.durationAr : srv.turnaroundEn || srv.durationEn;
+              return (
+                <li key={srv.id}>
+                  <Link to={`/request/${srv.id}`} className="wj-item" data-testid={`service-${srv.id}`}>
+                    <span className="wj-item-icon"><Sparkles className="w-6 h-6" aria-hidden="true" /></span>
+                    <span className="wj-item-body">
+                      <span className="wj-item-title">{locale === 'ar' ? srv.titleAr : srv.titleEn}</span>
+                      <span className="wj-item-badges">
+                        {commerceVisible() && (
+                          <span className="wj-tag tabular-nums">
+                            {srv.pricingType === 'fixed' && srv.priceAmountKwd ? L(`${srv.priceAmountKwd} د.ك`, `${srv.priceAmountKwd} KWD`) : t.pricing.quote}
                           </span>
                         )}
-                      </div>
-
-                      <h3 className="text-base font-bold text-[var(--ink)]">
-                        {locale === 'ar' ? srv.titleAr : srv.titleEn}
-                      </h3>
-
-                      <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-                        <strong className="text-[var(--ink)]">{t.experts.forWhom}</strong>{' '}
-                        {locale === 'ar' ? srv.forWhomAr : srv.forWhomEn}
-                      </p>
-
-                      <div className="space-y-1">
-                        <p className="text-xs font-semibold text-[var(--ink-3)]">
-                          {t.experts.deliverables}
-                        </p>
-                        <ul className="space-y-1 text-xs text-[var(--ink)]">
-                          {(
-                            (locale === 'ar' ? srv.deliverablesAr : srv.deliverablesEn) || []
-                          ).map((del, idx) => (
-                            <li key={idx}>• {del}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    <Button
-                      variant="primary"
-                      onClick={() => navigate(`/request/${srv.id}`)}
-                      className="w-full"
-                    >
-                      {srv.pricingType === 'fixed'
-                        ? t.experts.requestService
-                        : t.experts.requestQuote}
-                    </Button>
-                  </article>
-                ))}
-              </div>
-            </section>
-          </>
+                        {time && <span className="wj-tag wj-tag-clamp"><Clock className="w-5 h-5" aria-hidden="true" />{time}</span>}
+                      </span>
+                    </span>
+                    <Share2 className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </AppShell>
@@ -262,7 +203,7 @@ export function ExpertDetailPage() {
                   <h1 className="text-2xl font-bold text-[var(--ink)]">
                     {locale === 'ar' ? expert.nameAr : expert.nameEn}
                   </h1>
-                  <p className="text-sm font-medium text-[var(--gold-ink)] mt-0.5">
+                  <p className="text-sm font-normal text-[var(--gold-ink)] mt-0.5">
                     {locale === 'ar' ? expert.titleAr : expert.titleEn}
                   </p>
                 </div>
@@ -284,7 +225,7 @@ export function ExpertDetailPage() {
                   >
                     <div className="space-y-2">
                       {commerceVisible() && (
-                        <p className="text-xs font-semibold text-[var(--gold-ink)] tabular-nums">
+                        <p className="text-xs font-bold text-[var(--gold-ink)] tabular-nums">
                           {srv.pricingType === 'fixed' && srv.priceAmountKwd
                             ? `${srv.priceAmountKwd} KWD`
                             : t.pricing.quote}
@@ -418,8 +359,8 @@ export function ServiceRequestPage() {
     <AppShell>
       <div className="max-w-2xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         <header className="space-y-1.5">
-          <p className="text-xs font-semibold text-[var(--gold-ink)] flex items-center gap-1.5">
-            <UserCheck className="w-4 h-4" />
+          <p className="text-xs font-bold text-[var(--gold-ink)] flex items-center gap-1.5">
+            <BadgeCheck className="w-5 h-5" />
             <span>{t.experts.requestFormTitle}</span>
           </p>
           <h1 className="text-2xl font-bold text-[var(--ink)]">
@@ -433,7 +374,7 @@ export function ServiceRequestPage() {
 
         {ticketId ? (
           <div className="rounded-2xl border border-[var(--gold)] bg-[var(--surface)] p-8 text-center space-y-4">
-            <CheckCircle2 className="w-10 h-10 text-[var(--success)] mx-auto" />
+            <Check className="w-10 h-10 text-[var(--success)] mx-auto" />
             <h2 className="text-lg font-bold text-[var(--ink)]">{t.experts.requestSuccess}</h2>
             <p className="text-xl font-mono font-bold text-[var(--gold-ink)] tabular-nums" dir="ltr">
               {ticketId}
@@ -450,7 +391,7 @@ export function ServiceRequestPage() {
             {submitError && <ErrorBanner message={submitError} />}
             {service?.pricingType === 'fixed' && commerceVisible() && (
               <div className="rounded-lg bg-[var(--surface-2)] p-3.5 text-xs text-[var(--ink-2)] flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[var(--gold-ink)] shrink-0" />
+                <Sparkles className="w-5 h-5 text-[var(--gold-ink)] shrink-0" />
                 <span>
                   {t.experts.fixedPayNotice} ({service.priceAmountKwd} KWD)
                 </span>
@@ -458,7 +399,7 @@ export function ServiceRequestPage() {
             )}
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[var(--ink)]">
+              <label className="block text-xs font-bold text-[var(--ink)]">
                 {t.experts.nameLabel}
               </label>
               <input
@@ -472,7 +413,7 @@ export function ServiceRequestPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[var(--ink)]">
+              <label className="block text-xs font-bold text-[var(--ink)]">
                 {t.experts.emailLabel}
               </label>
               <input
@@ -486,7 +427,7 @@ export function ServiceRequestPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[var(--ink)]">
+              <label className="block text-xs font-bold text-[var(--ink)]">
                 {t.experts.notesLabel}
               </label>
               <textarea

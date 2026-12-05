@@ -4,10 +4,10 @@ import { makeMeasure, svgDir, useSvgIds, wrapText } from './svg-kit.tsx';
 export type CardAccent = 'gold' | 'teal' | 'rose' | 'indigo';
 
 export const ACCENTS: Record<CardAccent, { main: string; soft: string; ink: string; name: { ar: string; en: string } }> = {
-  gold: { main: '#e2c07a', soft: '#f6e7c1', ink: '#14213d', name: { ar: 'ذهبي', en: 'Gold' } },
-  teal: { main: '#5eead4', soft: '#d6faf3', ink: '#06302c', name: { ar: 'فيروزي', en: 'Teal' } },
-  rose: { main: '#f5a097', soft: '#fde3df', ink: '#3a120e', name: { ar: 'وردي', en: 'Rose' } },
-  indigo: { main: '#a5b4fc', soft: '#e3e8ff', ink: '#14193d', name: { ar: 'نيلي', en: 'Indigo' } },
+  gold: { main: 'var(--fx-gold)', soft: 'var(--fx-cream)', ink: 'var(--fx-navy)', name: { ar: 'ذهبي', en: 'Gold' } },
+  teal: { main: 'var(--fx-sand)', soft: 'var(--fx-ivory)', ink: 'var(--fx-navy)', name: { ar: 'رملي', en: 'Sand' } },
+  rose: { main: 'var(--fx-taupe)', soft: 'var(--fx-sand)', ink: 'var(--fx-wood)', name: { ar: 'حنطي', en: 'Taupe' } },
+  indigo: { main: 'var(--fx-slate)', soft: 'var(--fx-ivory)', ink: 'var(--fx-navy)', name: { ar: 'رمادي', en: 'Slate' } },
 };
 
 export const CARD_W = 1080;
@@ -100,9 +100,9 @@ export const ShareCard = forwardRef<SVGSVGElement, ShareCardProps>(function Shar
     >
       <defs>
         <linearGradient id={`${p}-bg`} x1="0" y1="0" x2="0.6" y2="1">
-          <stop offset="0" stopColor="#0a1330" />
-          <stop offset="0.55" stopColor="#15275a" />
-          <stop offset="1" stopColor="#1e3a8a" />
+          <stop offset="0" stopColor="var(--fx-navy)" />
+          <stop offset="0.55" stopColor="var(--fx-navy-2)" />
+          <stop offset="1" stopColor="var(--fx-navy-2)" />
         </linearGradient>
         <radialGradient id={`${p}-glow`} cx="0.85" cy="0.1" r="0.7">
           <stop offset="0" stopColor={a.main} stopOpacity="0.38" />
@@ -122,7 +122,7 @@ export const ShareCard = forwardRef<SVGSVGElement, ShareCardProps>(function Shar
       <g transform={`translate(${rtl ? CARD_W - margin : margin} 112)`}>
         <rect x={rtl ? -64 : 0} y="-44" width="64" height="64" rx="18" fill="none" stroke={a.main} strokeWidth="3" />
         <path d={`M${rtl ? -32 : 32} -34l20 20-20 20-20-20z`} fill={a.main} />
-        <text x={rtl ? -84 : 84} y="-6" textAnchor={anchor} fontSize="44" fontWeight="800" fill="#ffffff">
+        <text x={rtl ? -84 : 84} y="-6" textAnchor={anchor} fontSize="44" fontWeight="700" fill="var(--fx-ivory)">
           {rtl ? 'وجاهة' : 'WIJAHA'}
         </text>
         <text x={rtl ? -84 : 84} y="22" textAnchor={anchor} fontSize="19" letterSpacing="4" fill={a.soft} opacity="0.85">
@@ -138,7 +138,7 @@ export const ShareCard = forwardRef<SVGSVGElement, ShareCardProps>(function Shar
         return (
           <g>
             <rect x={x} y="190" width={w} height="56" rx="28" fill={a.main} />
-            <text x={x + w / 2} y="228" textAnchor="middle" fontSize="27" fontWeight="800" fill={a.ink}>
+            <text x={x + w / 2} y="228" textAnchor="middle" fontSize="27" fontWeight="700" fill={a.ink}>
               {text}
             </text>
           </g>
@@ -147,7 +147,7 @@ export const ShareCard = forwardRef<SVGSVGElement, ShareCardProps>(function Shar
 
       {/* title */}
       {layout.titleLines.map((line, i) => (
-        <text key={i} x={rtl ? CARD_W - margin : margin} y={324 + i * 80} textAnchor={anchor} fontSize={layout.titleSize} fontWeight="800" fill="#ffffff">
+        <text key={i} x={rtl ? CARD_W - margin : margin} y={324 + i * 80} textAnchor={anchor} fontSize={layout.titleSize} fontWeight="700" fill="var(--fx-ivory)">
           {line}
         </text>
       ))}
@@ -157,9 +157,9 @@ export const ShareCard = forwardRef<SVGSVGElement, ShareCardProps>(function Shar
         const numX = rtl ? CARD_W - margin - 38 : margin + 38;
         return (
           <g key={i}>
-            <rect x={margin} y={c.y} width={CARD_W - margin * 2} height={c.h} rx="26" fill="#ffffff" opacity="0.1" stroke={a.main} strokeOpacity="0.35" strokeWidth="1.5" />
+            <rect x={margin} y={c.y} width={CARD_W - margin * 2} height={c.h} rx="26" fill="var(--fx-ivory)" opacity="0.1" stroke={a.main} strokeOpacity="0.35" strokeWidth="1.5" />
             <circle cx={numX} cy={c.y + c.h / 2} r="30" fill={a.main} />
-            <text x={numX} y={c.y + c.h / 2 + 12} textAnchor="middle" fontSize="34" fontWeight="800" fill={a.ink}>
+            <text x={numX} y={c.y + c.h / 2 + 12} textAnchor="middle" fontSize="34" fontWeight="700" fill={a.ink}>
               {i + 1}
             </text>
             {c.lines.map((line, li) => (
@@ -169,8 +169,8 @@ export const ShareCard = forwardRef<SVGSVGElement, ShareCardProps>(function Shar
                 y={c.y + 20 + c.size * 1.05 + li * c.lineH + (c.h - 40 - c.lines.length * c.lineH) / 2}
                 textAnchor={anchor}
                 fontSize={c.size}
-                fontWeight="500"
-                fill="#ffffff"
+                fontWeight="400"
+                fill="var(--fx-ivory)"
                
               >
                 {line}

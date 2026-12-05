@@ -66,8 +66,8 @@ export function PassportSeals({ items, ar, title, testId = 'passport' }: { items
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="wj-passport-title">{title}</h2>
         {!reduced && (
-          <button type="button" onClick={() => setRun((n) => n + 1)} className="min-h-[40px] inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer" data-testid={`${testId}-replay`}>
-            <Volume2 className="w-4 h-4" aria-hidden="true" />
+          <button type="button" onClick={() => setRun((n) => n + 1)} className="min-h-[40px] inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer" data-testid={`${testId}-replay`}>
+            <Volume2 className="w-5 h-5" aria-hidden="true" />
             {ar ? 'أعد الختم بالصوت' : 'Stamp again with sound'}
           </button>
         )}

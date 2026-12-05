@@ -1,18 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  CheckCircle2,
-  Clock,
-  Download,
-  FileSpreadsheet,
-  FolderKanban,
-  History,
-  RotateCcw,
-  Save,
-  Search,
-  Share2,
-  Sparkles,
-  Trash2,
+  Check, Clock, Download, FileText, FolderOpen, RotateCcw, Search, Share2, Sparkles, Trash2,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { ExpertBridgeCard, ResultBlockRenderer } from '../components/result-blocks/ResultBlocks';
@@ -103,12 +92,12 @@ export function ProjectsListPage() {
     <AppShell>
       <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.projects.title}</h1>
+          <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.projects.title}</h1>
 
           {projects.length > 0 && (
             <div className="relative w-full sm:w-72">
               <Search
-                className="w-4 h-4 text-[var(--ink-3)] absolute top-3.5 start-3.5 pointer-events-none"
+                className="w-5 h-5 text-[var(--ink-3)] absolute top-3.5 start-3.5 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -124,7 +113,7 @@ export function ProjectsListPage() {
 
         {!state.authenticated && !authLoading ? (
           <EmptyState
-            icon={<FolderKanban className="w-5 h-5" />}
+            icon={<FolderOpen className="w-5 h-5" />}
             title={t.auth.dialogTitle}
             description={t.auth.dialogSubtitle}
             action={
@@ -140,7 +129,7 @@ export function ProjectsListPage() {
           </div>
         ) : filtered.length === 0 ? (
           <EmptyState
-            icon={<FolderKanban className="w-5 h-5" />}
+            icon={<FolderOpen className="w-5 h-5" />}
             title={t.projects.empty}
             action={
               <Button variant="primary" onClick={() => navigate('/')}>
@@ -157,13 +146,13 @@ export function ProjectsListPage() {
                 className="rounded-xl border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--gold)] transition-colors p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-1.5">
-                  <p className="text-xs text-[var(--gold-ink)] font-medium">{proj.intent}</p>
-                  <h2 className="text-base font-semibold text-[var(--ink)] leading-snug">
+                  <p className="text-xs text-[var(--gold-ink)] font-normal">{proj.intent}</p>
+                  <h2 className="text-base font-bold text-[var(--ink)] leading-snug">
                     {proj.title}
                   </h2>
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-[var(--ink-3)] tabular-nums">
-                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Clock className="w-5 h-5" aria-hidden="true" />
                   <span>
                     {t.projects.lastUpdated}{' '}
                     {new Date(proj.updatedAt).toLocaleDateString(
@@ -453,7 +442,7 @@ export function ProjectWorkspacePage() {
                 <div className="flex items-center gap-2 text-xs text-[var(--ink-3)] tabular-nums">
                   <DemoContentNotice text={t.result.demoRuleBadge} compact />
                   <span>·</span>
-                  <span className="font-semibold text-[var(--gold-ink)]">
+                  <span className="font-bold text-[var(--gold-ink)]">
                     v{currentVersionNumber}
                   </span>
                 </div>
@@ -464,13 +453,13 @@ export function ProjectWorkspacePage() {
                     size="sm"
                     onClick={() => setVersionsDrawerOpen(true)}
                   >
-                    <History className="w-3.5 h-3.5" />
+                    <Clock className="w-5 h-5" />
                     <span>
                       {t.projects.versions} ({versions.length})
                     </span>
                   </Button>
                   <Button variant="secondary" size="sm" onClick={() => void handleShareLink()}>
-                    <Share2 className="w-3.5 h-3.5" />
+                    <Share2 className="w-5 h-5" />
                     <span>{t.result.actions.share}</span>
                   </Button>
                   {activeShares.length > 0 && (
@@ -490,7 +479,7 @@ export function ProjectWorkspacePage() {
                     loading={exporting === 'pdf'}
                     onClick={() => void handleExport('pdf')}
                   >
-                    <Download className="w-3.5 h-3.5" />
+                    <Download className="w-5 h-5" />
                     <span>PDF</span>
                   </Button>
                   <Button
@@ -499,7 +488,7 @@ export function ProjectWorkspacePage() {
                     loading={exporting === 'docx'}
                     onClick={() => void handleExport('docx')}
                   >
-                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <FileText className="w-5 h-5" />
                     <span>DOCX</span>
                   </Button>
                   <Button
@@ -508,7 +497,7 @@ export function ProjectWorkspacePage() {
                     aria-label={t.projects.deleteProject}
                     onClick={() => setDeleteDialogOpen(true)}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-5 h-5" />
                   </Button>
                 </div>
               </div>
@@ -531,7 +520,7 @@ export function ProjectWorkspacePage() {
                     loading={saving}
                     onClick={() => void handleSaveManualVersion()}
                   >
-                    <Save className="w-4 h-4" />
+                    <Download className="w-5 h-5" />
                     <span>{t.projects.saveEdits}</span>
                   </Button>
                 )}
@@ -540,8 +529,8 @@ export function ProjectWorkspacePage() {
 
             {/* "Update Plan" Natural-Language Engine (Section 8.3) */}
             <section className="rounded-xl border border-[var(--gold)]/45 bg-[var(--surface)] p-5 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-                <Sparkles className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]">
+                <Sparkles className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
                 <span>{t.projects.updatePlanTitle}</span>
               </div>
               <form onSubmit={(e) => void handleNaturalUpdate(e)} className="flex flex-col sm:flex-row gap-2">
@@ -559,13 +548,13 @@ export function ProjectWorkspacePage() {
 
               {latestDiff.length > 0 && (
                 <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-3.5 space-y-1.5">
-                  <p className="text-xs font-semibold text-[var(--gold-ink)]">
+                  <p className="text-xs font-bold text-[var(--gold-ink)]">
                     {t.projects.whatChanged}
                   </p>
                   <ul className="space-y-1 text-xs text-[var(--ink)]">
                     {latestDiff.map((d, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[var(--success)] shrink-0 mt-0.5" />
+                        <Check className="w-5 h-5 text-[var(--success)] shrink-0 mt-0.5" />
                         <span>{d}</span>
                       </li>
                     ))}
@@ -576,7 +565,7 @@ export function ProjectWorkspacePage() {
 
             {/* Summary */}
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/65 p-5 space-y-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--gold-ink)]">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--gold-ink)]">
                 {t.result.summaryTitle}
               </h2>
               <ul className="space-y-1.5 text-sm text-[var(--ink)]">
@@ -614,7 +603,7 @@ export function ProjectWorkspacePage() {
         )}
       </div>
 
-      {/* Version History Drawer */}
+      {/* Version Clock Drawer */}
       <Dialog
         open={versionsDrawerOpen}
         onClose={() => setVersionsDrawerOpen(false)}
@@ -638,7 +627,7 @@ export function ProjectWorkspacePage() {
                       v{ver.versionNumber}
                     </span>
                     {isCurrent && (
-                      <span className="text-[var(--gold-ink)] font-semibold">
+                      <span className="text-[var(--gold-ink)] font-bold">
                         ({t.projects.currentVersion})
                       </span>
                     )}
@@ -652,7 +641,7 @@ export function ProjectWorkspacePage() {
                     size="sm"
                     onClick={() => void handleRestoreVersion(ver.id)}
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-5 h-5" />
                     <span>{t.projects.restore}</span>
                   </Button>
                 )}

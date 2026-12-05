@@ -54,20 +54,20 @@ function Flag({ x, y, h = 150, kind, p, scale = 1 }: { x: number; y: number; h?:
   const fh = 62 * scale;
   return (
     <g>
-      <rect x={x - 2.5} y={y} width="5" height={h} rx="2.5" fill="#a8834a" />
-      <circle cx={x} cy={y} r="5.5" fill="#e2c07a" />
+      <rect x={x - 2.5} y={y} width="5" height={h} rx="2.5" fill="var(--fx-gold-deep)" />
+      <circle cx={x} cy={y} r="5.5" fill="var(--fx-gold)" />
       <g transform={`translate(${x + 3} ${y + 6})`} filter={`url(#${p}-soft)`}>
         {kind === 'host' ? (
           <>
-            <path d={`M0 0Q${w * 0.25} -8 ${w * 0.5} 0T${w} 0V${fh}Q${w * 0.75} ${fh + 8} ${w * 0.5} ${fh}T0 ${fh}Z`} fill="#0f1b33" />
-            <path d={`M0 ${fh * 0.7}H${w}V${fh}Q${w * 0.75} ${fh + 8} ${w * 0.5} ${fh}T0 ${fh}Z`} fill="#a8834a" />
-            <path d={`M${w * 0.5} ${fh * 0.16}l${w * 0.12} ${fh * 0.22}l-${w * 0.12} ${fh * 0.22}l-${w * 0.12} -${fh * 0.22}z`} fill="#e2c07a" />
+            <path d={`M0 0Q${w * 0.25} -8 ${w * 0.5} 0T${w} 0V${fh}Q${w * 0.75} ${fh + 8} ${w * 0.5} ${fh}T0 ${fh}Z`} fill="var(--fx-navy)" />
+            <path d={`M0 ${fh * 0.7}H${w}V${fh}Q${w * 0.75} ${fh + 8} ${w * 0.5} ${fh}T0 ${fh}Z`} fill="var(--fx-gold-deep)" />
+            <path d={`M${w * 0.5} ${fh * 0.16}l${w * 0.12} ${fh * 0.22}l-${w * 0.12} ${fh * 0.22}l-${w * 0.12} -${fh * 0.22}z`} fill="var(--fx-gold)" />
           </>
         ) : (
           <>
-            <path d={`M0 0Q${w * 0.25} -8 ${w * 0.5} 0T${w} 0V${fh}Q${w * 0.75} ${fh + 8} ${w * 0.5} ${fh}T0 ${fh}Z`} fill="#0f766e" />
-            <path d={`M0 ${fh * 0.34}H${w}V${fh * 0.66}H0Z`} fill="#fffdf8" opacity="0.95" />
-            <circle cx={w * 0.5} cy={fh * 0.5} r={fh * 0.17} fill="#e2c07a" />
+            <path d={`M0 0Q${w * 0.25} -8 ${w * 0.5} 0T${w} 0V${fh}Q${w * 0.75} ${fh + 8} ${w * 0.5} ${fh}T0 ${fh}Z`} fill="var(--fx-green)" />
+            <path d={`M0 ${fh * 0.34}H${w}V${fh * 0.66}H0Z`} fill="var(--fx-ivory)" opacity="0.95" />
+            <circle cx={w * 0.5} cy={fh * 0.5} r={fh * 0.17} fill="var(--fx-gold)" />
           </>
         )}
       </g>
@@ -77,16 +77,16 @@ function Flag({ x, y, h = 150, kind, p, scale = 1 }: { x: number; y: number; h?:
 
 /** Abstract front-view person (no skin tones): shoulders, head and a rank badge. */
 function Bust({ x, y, rank, tone, s = 1, p }: { x: number; y: number; rank?: number; tone: 'host' | 'chief' | 'guest' | 'aide'; s?: number; p: string }) {
-  const body = tone === 'host' ? '#0f1b33' : tone === 'chief' ? '#0f766e' : tone === 'aide' ? '#6b7a99' : '#b79a63';
+  const body = tone === 'host' ? 'var(--fx-navy)' : tone === 'chief' ? 'var(--fx-green)' : tone === 'aide' ? 'var(--fx-slate)' : 'var(--fx-gold-deep)';
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`} filter={`url(#${p}-soft)`}>
       <path d="M-34 52Q-34 6 0 6Q34 6 34 52Z" fill={body} />
-      <path d="M-8 6L0 22L8 6" fill="#fffdf8" opacity="0.9" />
-      <circle cx="0" cy="-14" r="16" fill="#efe3c8" stroke={body} strokeWidth="3" />
+      <path d="M-8 6L0 22L8 6" fill="var(--fx-ivory)" opacity="0.9" />
+      <circle cx="0" cy="-14" r="16" fill="var(--fx-sand)" stroke={body} strokeWidth="3" />
       {rank !== undefined && (
         <g>
-          <circle cx="0" cy="38" r="11" fill="#e2c07a" stroke="#0f1b33" strokeWidth="1.4" />
-          <text x="0" y="42.5" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#14213d">{rank}</text>
+          <circle cx="0" cy="38" r="11" fill="var(--fx-gold)" stroke="var(--fx-navy)" strokeWidth="1.4" />
+          <text x="0" y="42.5" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="var(--fx-navy)">{rank}</text>
         </g>
       )}
     </g>
@@ -114,7 +114,7 @@ export const PodiumFlags = forwardRef<SVGSVGElement, Props>(function PodiumFlags
           {scene === 'signing' && (
             <g>
               <rect x="40" y="36" width="720" height="250" rx="16" fill={`url(#${p}-stage)`} />
-              <rect x="52" y="48" width="696" height="226" rx="10" fill="none" stroke="#e2c07a" strokeWidth="1.2" opacity="0.7" />
+              <rect x="52" y="48" width="696" height="226" rx="10" fill="none" stroke="var(--fx-gold)" strokeWidth="1.2" opacity="0.7" />
               <Flag x={250} y={70} h={216} kind="guest" p={p} />
               <Flag x={546} y={70} h={216} kind="host" p={p} />
               {/* standing aides behind the principals */}
@@ -126,20 +126,20 @@ export const PodiumFlags = forwardRef<SVGSVGElement, Props>(function PodiumFlags
               <Bust x={484} y={236} rank={1} tone="host" s={1.15} p={p} />
               {/* table */}
               <g filter={`url(#${p}-shadow)`}>
-                <rect x="150" y="320" width="500" height="64" rx="10" fill="#fffdf8" stroke="#e2c07a" strokeWidth="2" />
-                <rect x="150" y="320" width="500" height="22" rx="10" fill="#f1e8d2" />
+                <rect x="150" y="320" width="500" height="64" rx="10" fill="var(--fx-ivory)" stroke="var(--fx-gold)" strokeWidth="2" />
+                <rect x="150" y="320" width="500" height="22" rx="10" fill="var(--fx-sand)" />
               </g>
               {[316, 484].map((px) => (
                 <g key={px}>
-                  <rect x={px - 34} y="332" width="68" height="42" rx="4" fill="#0f1b33" />
-                  <rect x={px - 34} y="332" width="68" height="42" rx="4" fill="none" stroke="#e2c07a" strokeWidth="1.2" />
-                  <rect x={px + 22} y="344" width="26" height="4" rx="2" fill="#a8834a" transform={`rotate(-18 ${px + 22} 346)`} />
+                  <rect x={px - 34} y="332" width="68" height="42" rx="4" fill="var(--fx-navy)" />
+                  <rect x={px - 34} y="332" width="68" height="42" rx="4" fill="none" stroke="var(--fx-gold)" strokeWidth="1.2" />
+                  <rect x={px + 22} y="344" width="26" height="4" rx="2" fill="var(--fx-gold-deep)" transform={`rotate(-18 ${px + 22} 346)`} />
                 </g>
               ))}
               <text x="316" y="414" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-2)">{tr(locale, 'ضيف الشرف · يمين المضيف', "Guest of honor · host's right")}</text>
               <text x="484" y="414" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-2)">{tr(locale, 'المضيف', 'Host')}</text>
-              <text x="298" y="62" textAnchor="middle" fontSize="13" fontWeight="700" fill="#f6e7c1">{tr(locale, 'علم الضيف', "Guest's flag")}</text>
-              <text x="594" y="62" textAnchor="middle" fontSize="13" fontWeight="700" fill="#f6e7c1">{tr(locale, 'علم المضيف', "Host's flag")}</text>
+              <text x="298" y="62" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--fx-cream)">{tr(locale, 'علم الضيف', "Guest's flag")}</text>
+              <text x="594" y="62" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--fx-cream)">{tr(locale, 'علم المضيف', "Host's flag")}</text>
               <g transform="translate(400 448)">
                 <circle r="15" fill="var(--primary)" />
                 <Camera x={-8} y={-8} width={16} height={16} stroke="var(--bg)" strokeWidth={2} />
@@ -150,7 +150,7 @@ export const PodiumFlags = forwardRef<SVGSVGElement, Props>(function PodiumFlags
           {scene === 'stage' && (
             <g>
               <FurnitureView f={{ kind: 'rrect', x: 120, y: 28, w: 560, h: 124, r: 16, tone: 'stage' }} p={p} />
-              <text x="400" y="52" textAnchor="middle" fontSize="13.5" fontWeight="700" fill="#e2c07a">{tr(locale, 'خلفية المنصة', 'Stage backdrop')}</text>
+              <text x="400" y="52" textAnchor="middle" fontSize="13.5" fontWeight="700" fill="var(--fx-gold)">{tr(locale, 'خلفية المنصة', 'Stage backdrop')}</text>
               <FurnitureView f={{ kind: 'podium', x: 400, y: 104 }} p={p} />
               <Flag x={196} y={44} h={96} kind="guest" p={p} scale={0.8} />
               <Flag x={600} y={44} h={96} kind="host" p={p} scale={0.8} />
@@ -196,7 +196,7 @@ export const PodiumFlags = forwardRef<SVGSVGElement, Props>(function PodiumFlags
               ].map((b) => (
                 <Bust key={b.rank} x={b.x} y={236} rank={b.rank} tone={b.rank === 1 ? 'host' : b.rank === 2 ? 'chief' : 'guest'} s={b.rank <= 2 ? 1.12 : 1} p={p} />
               ))}
-              <rect x="120" y="334" width="560" height="14" rx="7" fill="#a8834a" opacity="0.55" />
+              <rect x="120" y="334" width="560" height="14" rx="7" fill="var(--fx-gold-deep)" opacity="0.55" />
               <path d="M400 440L170 340M400 440L630 340" stroke="var(--gold)" strokeWidth="2" strokeDasharray="4 7" opacity="0.8" />
               <g transform="translate(400 442)">
                 <circle r="19" fill="var(--primary)" />
@@ -220,7 +220,7 @@ export const PodiumFlags = forwardRef<SVGSVGElement, Props>(function PodiumFlags
           ))}
         </ul>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => onRuleClick?.(copy.rule)} className="font-mono text-[11px] rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer" dir="ltr">
+          <button type="button" onClick={() => onRuleClick?.(copy.rule)} className="font-mono text-xs rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer" dir="ltr">
             {copy.rule}
           </button>
           <span className="text-xs text-[var(--ink-3)]">{tr(locale, NOTE.ar, NOTE.en)}</span>

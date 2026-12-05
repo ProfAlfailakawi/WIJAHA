@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link2, Maximize2, Radio, TriangleAlert } from 'lucide-react';
+import {
+  ListOrdered, Maximize2, Share2, TriangleAlert,
+} from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
 import { Dialog } from '../../components/ui/Primitives';
+import { Sheet } from '../../components/ui/Sheet';
+import { DateTimeField } from '../../components/ui/Pickers';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
 import { OpsRoom } from '../../components/visuals/OpsRoom';
@@ -73,116 +77,113 @@ export function LivePage() {
   const clock = new Intl.DateTimeFormat(ar ? 'ar-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
   const title = (s: Step) => tr(locale, s.ar, s.en);
 
+  const [sheet, setSheet] = useState<'none' | 'run' | 'em'>('none');
+
   return (
     <AppShell>
       <Page>
-        <ToolHero
-          icon={<Radio className="w-3.5 h-3.5" aria-hidden="true" />}
-          kicker={ar ? 'وجاهة مباشر' : 'Protocol LIVE'}
-          title={ar ? 'رفيقك يوم الفعالية' : 'Your event-day companion'}
-          sub={ar ? 'جدول حي بعدّ تنازلي، وزر تأخير يزيح بقية الفقرات، وأزرار طوارئ تعطيك الخطوات الصحيحة في ثوانٍ.' : 'A live run sheet with countdown, a delay button that shifts the rest, and emergency buttons with the right steps in seconds.'}
-        />
+        <ToolHero title={ar ? 'رفيقك يوم الفعالية' : 'Your event-day companion'} />
 
-        <section className={`${card} grid gap-4 sm:grid-cols-3`} aria-label={ar ? 'الإعداد' : 'Setup'}>
-          <label className="block text-sm font-semibold text-[var(--ink)]">
-            {ar ? 'نوع الفعالية' : 'Event type'}
-            <select className={`${input} mt-1`} value={templateId} onChange={(e) => setTemplateId(e.target.value)} data-testid="live-template">
-              {TEMPLATES.map((t) => (
-                <option key={t.id} value={t.id}>{tr(locale, t.ar, t.en)}</option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm font-semibold text-[var(--ink)]">
-            {ar ? 'وقت بدء الفعالية (لحظة الوصول أو الافتتاح)' : 'Event start (arrival or opening moment)'}
-            <input type="datetime-local" className={`${input} mt-1`} value={startStr} onChange={(e) => setStartStr(e.target.value)} data-testid="live-start" />
-          </label>
-          <div className="flex flex-wrap items-end gap-2">
-            <button type="button" className={btn} onClick={shareLink} data-testid="live-share">
-              <Link2 className="w-4 h-4" aria-hidden="true" />
-              {linkCopied ? (ar ? 'نُسخ الرابط' : 'Link copied') : ar ? 'انسخ رابط الجدول الحالي للفريق' : 'Copy current schedule link for the team'}
-            </button>
-            <button type="button" className={btn} onClick={fullscreen} data-testid="live-fullscreen">
-              <Maximize2 className="w-4 h-4" aria-hidden="true" />
-              {ar ? 'ملء الشاشة وإبقاء الشاشة مضاءة' : 'Fullscreen and keep screen on'}
-            </button>
-          </div>
-        </section>
+        <div className="wj-tool-grid">
+          <div className="space-y-6 min-w-0">
+            <section className={`${card} space-y-4`} aria-live="polite" data-testid="live-status">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-[var(--ink-2)]">{ar ? 'الآن' : 'Now'} <strong className="wj-time text-[var(--ink)]">{clock.format(now)}</strong></p>
+                {delayTotal !== 0 && (
+                  <p className="text-sm font-bold text-[var(--gold-ink)]" data-testid="live-delay">
+                    {ar ? `تأخير ${delayTotal} د` : `Delay ${delayTotal} min`}
+                  </p>
+                )}
+              </div>
+              <div className="h-2 rounded-full bg-[var(--surface-2)] overflow-hidden" role="presentation">
+                <div className="h-full bg-[var(--gold)]" style={{ width: `${Math.round(status.progress * 100)}%` }} />
+              </div>
+              {status.phase === 'before' && status.next && (
+                <div>
+                  <p className="text-[var(--ink-2)]">{ar ? 'تبدأ بعد' : 'Starts in'} <strong className="wj-time text-[var(--ink)] text-lg" dir="ltr" data-testid="live-countdown">{formatCountdown(status.secondsToNext ?? 0)}</strong></p>
+                  <p className="mt-2 text-[var(--ink)] font-bold">{title(status.next)}</p>
+                </div>
+              )}
+              {status.phase === 'running' && status.current && (
+                <div>
+                  <p className="text-2xl sm:text-3xl font-bold text-[var(--ink)]" data-testid="live-current">{title(status.current)}</p>
+                  <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--success)]" dir="ltr">{formatCountdown(status.secondsLeftInCurrent ?? 0)}</p>
+                  {status.next && <p className="mt-2 text-[var(--ink-2)]">{ar ? 'التالي:' : 'Next:'} <strong className="text-[var(--ink)]">{title(status.next)}</strong></p>}
+                </div>
+              )}
+              {status.phase === 'between' && status.next && (
+                <div>
+                  <p className="wj-time text-2xl font-bold text-[var(--ink)]" dir="ltr">{formatCountdown(status.secondsToNext ?? 0)}</p>
+                  <p className="text-[var(--ink)] font-bold">{title(status.next)}</p>
+                </div>
+              )}
+              {status.phase === 'done' && <p className="text-xl font-bold text-[var(--ink)]">{ar ? 'انتهى الجدول.' : 'Run sheet complete.'}</p>}
+              <div className="flex flex-wrap gap-2" role="group" aria-label={ar ? 'تأخير الجدول' : 'Delay the schedule'}>
+                {[5, 10, 15].map((m) => (
+                  <button key={m} type="button" className={btn} onClick={() => delay(m)} data-testid={`live-delay-${m}`} aria-label={ar ? `تأخير ${m} دقائق` : `Delay ${m} min`}>
+                    <span dir="ltr">+{m}</span>
+                  </button>
+                ))}
+                <button type="button" className={btn} onClick={() => delay(-5)} aria-label={ar ? 'تقديم 5 دقائق' : 'Advance 5 min'}><span dir="ltr">−5</span></button>
+                <button type="button" className={`${btn} ms-auto !border-[var(--danger)] !text-[var(--danger)]`} onClick={() => setSheet('em')} data-testid="live-em-open">
+                  <TriangleAlert className="w-5 h-5" aria-hidden="true" />
+                  {ar ? 'طوارئ' : 'Emergency'}
+                </button>
+              </div>
+            </section>
 
-        <OpsRoom steps={steps} status={status} now={now} emergency={emergency !== null} ar={ar} title={title} />
+            <OpsRoom steps={steps} status={status} now={now} emergency={emergency !== null} ar={ar} title={title} />
+          </div>
 
-        <section className={`${card} space-y-4`} aria-live="polite" data-testid="live-status">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[var(--ink-2)]">{ar ? 'الوقت الآن' : 'Now'}: <strong className="wj-time text-[var(--ink)]">{clock.format(now)}</strong></p>
-            {delayTotal !== 0 && (
-              <p className="text-sm font-semibold text-[var(--c-gold)]" data-testid="live-delay">
-                {ar ? `تأخير متراكم: ${delayTotal} دقيقة` : `Accumulated delay: ${delayTotal} min`}
-              </p>
-            )}
-          </div>
-          <div className="h-2 rounded-full bg-[var(--surface-2)] overflow-hidden" role="presentation">
-            <div className="h-full bg-[var(--gold)] transition-all" style={{ width: `${Math.round(status.progress * 100)}%` }} />
-          </div>
-          {status.phase === 'before' && status.next && (
-            <div>
-              <p className="text-[var(--ink-2)]">{ar ? 'تبدأ الفعالية بعد' : 'Starts in'} <strong className="wj-time text-[var(--ink)] text-lg" dir="ltr" data-testid="live-countdown">{formatCountdown(status.secondsToNext ?? 0)}</strong></p>
-              <p className="mt-2 text-[var(--ink-2)]">{ar ? 'أول خطوة:' : 'First step:'} <strong className="text-[var(--ink)]">{title(status.next)}</strong></p>
-            </div>
-          )}
-          {status.phase === 'running' && status.current && (
-            <div>
-              <p className="text-[var(--ink-2)]">{ar ? 'الآن' : 'Now'}</p>
-              <p className="text-2xl sm:text-4xl font-extrabold text-[var(--ink)]" data-testid="live-current">{title(status.current)}</p>
-              {(ar ? status.current.noteAr : status.current.noteEn) && <p className="mt-1 text-[var(--ink-2)]">{ar ? status.current.noteAr : status.current.noteEn}</p>}
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--c-teal)]" dir="ltr">{formatCountdown(status.secondsLeftInCurrent ?? 0)}</p>
-              {status.next && <p className="mt-2 text-[var(--ink-2)]">{ar ? 'التالي:' : 'Next:'} <strong className="text-[var(--ink)]">{title(status.next)}</strong></p>}
-            </div>
-          )}
-          {status.phase === 'between' && status.next && (
-            <div>
-              <p className="text-[var(--ink-2)]">{ar ? 'التالي بعد' : 'Next in'}</p>
-              <p className="wj-time text-2xl font-extrabold text-[var(--ink)]" dir="ltr">{formatCountdown(status.secondsToNext ?? 0)}</p>
-              <p className="text-[var(--ink)] font-semibold">{title(status.next)}</p>
-            </div>
-          )}
-          {status.phase === 'done' && <p className="text-xl font-bold text-[var(--ink)]">{ar ? 'انتهى الجدول. شكراً لكم.' : 'The run sheet is complete. Thank you.'}</p>}
-          <div className="flex flex-wrap gap-2" role="group" aria-label={ar ? 'تأخير الجدول' : 'Delay the schedule'}>
-            {[5, 10, 15].map((m) => (
-              <button key={m} type="button" className={btn} onClick={() => delay(m)} data-testid={`live-delay-${m}`}>
-                {ar ? `تأخير ${m} دقائق` : `Delay ${m} min`}
+          <aside className={`${card} space-y-4`} aria-label={ar ? 'الإعداد' : 'Setup'}>
+            <label className="block text-sm font-bold text-[var(--ink)]">
+              {ar ? 'نوع الفعالية' : 'Event type'}
+              <select className={`${input} mt-2`} value={templateId} onChange={(e) => setTemplateId(e.target.value)} data-testid="live-template">
+                {TEMPLATES.map((t) => (
+                  <option key={t.id} value={t.id}>{tr(locale, t.ar, t.en)}</option>
+                ))}
+              </select>
+            </label>
+            <DateTimeField value={startStr} onChange={setStartStr} label={ar ? 'وقت البدء' : 'Start time'} ar={ar} testId="live-start" />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btn} onClick={() => setSheet('run')} data-testid="live-run-open">
+                <ListOrdered className="w-5 h-5" aria-hidden="true" />
+                {ar ? 'الجدول' : 'Run sheet'}
               </button>
-            ))}
-            <button type="button" className={btn} onClick={() => delay(-5)}>{ar ? 'تقديم 5 دقائق' : 'Advance 5 min'}</button>
-          </div>
-        </section>
+              <button type="button" className={btn} onClick={shareLink} data-testid="live-share" aria-label={ar ? 'انسخ رابط الجدول للفريق' : 'Copy schedule link for the team'}>
+                <Share2 className="w-5 h-5" aria-hidden="true" />
+                {linkCopied ? (ar ? 'نُسخ' : 'Copied') : ar ? 'رابط' : 'Link'}
+              </button>
+              <button type="button" className={btn} onClick={fullscreen} data-testid="live-fullscreen" aria-label={ar ? 'ملء الشاشة وإبقاؤها مضاءة' : 'Fullscreen and keep screen on'}>
+                <Maximize2 className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+          </aside>
+        </div>
 
-        <section aria-labelledby="em-h" className="space-y-3">
-          <h2 id="em-h" className="text-xl font-bold text-[var(--ink)] flex items-center gap-2">
-            <TriangleAlert className="w-5 h-5 text-[var(--c-rose)]" aria-hidden="true" />
-            {ar ? 'طوارئ: اضغط وستظهر الخطوات' : 'Emergencies: tap for the steps'}
-          </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <Sheet open={sheet === 'em'} onClose={() => setSheet('none')} title={ar ? 'طوارئ' : 'Emergencies'} id="live-em">
+          <div className="grid gap-2">
             {EMERGENCIES.map((e) => (
-              <button key={e.id} type="button" className={`${btn} !justify-start !text-start min-h-[56px]`} onClick={() => setEmergency(e)} data-testid={`em-${e.id}`}>
+              <button key={e.id} type="button" className={`${btn} !justify-start !text-start min-h-[56px]`} onClick={() => { setSheet('none'); setEmergency(e); }} data-testid={`em-${e.id}`}>
                 {tr(locale, e.ar, e.en)}
               </button>
             ))}
           </div>
-        </section>
+        </Sheet>
 
-        <section aria-labelledby="sheet-h" className={card}>
-          <h2 id="sheet-h" className="text-xl font-bold text-[var(--ink)] mb-3">{ar ? 'الجدول الكامل' : 'Full run sheet'}</h2>
+        <Sheet open={sheet === 'run'} onClose={() => setSheet('none')} title={ar ? 'الجدول الكامل' : 'Full run sheet'} id="live-run">
           <ol className="space-y-2">
             {steps.map((s) => {
               const state = status.current?.index === s.index ? 'now' : s.end <= now ? 'done' : 'todo';
               return (
                 <li key={s.index} className={`flex items-start gap-3 rounded-xl border p-3 ${state === 'now' ? 'border-[var(--gold)] bg-[var(--surface-2)]' : 'border-[var(--line)]'} ${state === 'done' ? 'opacity-60' : ''}`}>
                   <span className="wj-time font-bold text-[var(--ink)] shrink-0 min-w-[4.5rem]">{clock.format(s.start)}</span>
-                  <span className="text-[var(--ink)]">{title(s)}{state === 'done' ? (ar ? ' ✓' : ' ✓') : ''}</span>
+                  <span className="text-[var(--ink)]">{title(s)}{state === 'done' ? ' ✓' : ''}</span>
                 </li>
               );
             })}
           </ol>
-        </section>
+        </Sheet>
 
         <Dialog open={emergency !== null} onClose={() => setEmergency(null)} title={emergency ? tr(locale, emergency.ar, emergency.en) : ''} subtitle={ar ? 'إرشادات استرشادية؛ اتبع تعليمات الجهة المضيفة وجهات الطوارئ.' : 'Advisory guidance; follow the host organisation and emergency services.'}>
           {emergency && (

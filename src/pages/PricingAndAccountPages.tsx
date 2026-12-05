@@ -1,16 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Building2,
-  Check,
-  CreditCard,
-  Download,
-  LogOut,
-  Trash2,
-  UserPlus,
-  Users,
+  BadgeCheck, BookOpen, Building2, Check, CreditCard, Download, FileText, FolderOpen, Info, LayoutGrid, LogOut, ShieldCheck, Sparkles, Trash2, User, Users, type LucideIcon,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
+import { Sheet } from '../components/ui/Sheet';
 import {
   Button,
   EmptyState,
@@ -61,6 +55,8 @@ export function PricingPage() {
   const [loading, setLoading] = useState(true);
   const [checkingOutId, setCheckingOutId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [audience, setAudience] = useState<'people' | 'org'>('people');
+  const [faqOpen, setFaqOpen] = useState(false);
 
   useEffect(() => {
     fetch('/api/plans')
@@ -131,13 +127,13 @@ export function PricingPage() {
     return (
       <AppShell>
         <div className="max-w-xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6 text-center" data-testid="native-plan-notice">
-          <h1 className="text-2xl font-bold text-[var(--ink)]">
+          <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">
             {locale === 'ar' ? 'باقتك في وجاهة' : 'Your WIJAHA plan'}
           </h1>
           {state.authenticated && (
             <p className="text-sm text-[var(--ink-2)]">
               {locale === 'ar' ? 'الباقة الحالية:' : 'Current plan:'}{' '}
-              <span className="font-semibold text-[var(--ink)]">{activePlanId.toUpperCase()}</span>
+              <span className="font-bold text-[var(--ink)]">{activePlanId.toUpperCase()}</span>
             </p>
           )}
           <p className="text-sm text-[var(--ink-2)] leading-relaxed">
@@ -153,137 +149,83 @@ export function PricingPage() {
     );
   }
 
+  const L = (ar_: string, en: string) => (locale === 'ar' ? ar_ : en);
+  const groupOf = (id: string) => (id === 'team' || id === 'enterprise' ? 'org' : 'people');
+  const featuredId = audience === 'org' ? 'team' : 'pro';
+  const shown = plans.filter((p) => groupOf(p.id) === audience).slice(0, 3);
+
   return (
     <AppShell>
-      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-12">
-        <header className="text-center max-w-2xl mx-auto space-y-4">
-          <h1 className="text-2xl sm:text-4xl font-bold text-[var(--ink)]">{t.pricing.title}</h1>
-          <p className="text-sm sm:text-base text-[var(--ink-2)]">{t.pricing.subtitle}</p>
-
-          {/* Monthly / Annual Toggle */}
-          <div className="inline-flex rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
-            <button
-              type="button"
-              onClick={() => setCycle('monthly')}
-              className={`min-h-[38px] px-4 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                cycle === 'monthly'
-                  ? 'bg-[var(--primary)] text-[var(--bg)]'
-                  : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
-              }`}
-            >
-              {t.pricing.monthly}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCycle('annual')}
-              className={`min-h-[38px] px-4 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                cycle === 'annual'
-                  ? 'bg-[var(--primary)] text-[var(--bg)]'
-                  : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
-              }`}
-            >
-              {t.pricing.annual}
-            </button>
-          </div>
+      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        <header className="wj-page-head justify-between flex-wrap">
+          <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{t.pricing.title}</h1>
+          <button type="button" className="wj-btn-text" onClick={() => setFaqOpen(true)} aria-haspopup="dialog">
+            <Info className="w-5 h-5" aria-hidden="true" />
+            {t.pricing.faqTitle}
+          </button>
         </header>
 
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="wj-tablist" role="tablist" aria-label={L('الفئة', 'Audience')}>
+            {(['people', 'org'] as const).map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={audience === k} className="wj-tabbtn" onClick={() => setAudience(k)}>
+                {k === 'people' ? L('للأفراد', 'People') : L('للمؤسسات', 'Organisations')}
+              </button>
+            ))}
+          </div>
+          <div className="wj-tablist" role="tablist" aria-label={L('الدورة', 'Billing cycle')}>
+            {(['monthly', 'annual'] as const).map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={cycle === k} className="wj-tabbtn" onClick={() => setCycle(k)}>
+                {k === 'monthly' ? t.pricing.monthly : t.pricing.annual}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="wj-plans">
             <Skeleton className="h-72" />
             <Skeleton className="h-72" />
             <Skeleton className="h-72" />
           </div>
         ) : (
-          <section className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {plans.map((p) => {
+          <section className="wj-plans" aria-label={L('الباقات', 'Plans')}>
+            {shown.map((p) => {
               const isCurrent = state.authenticated && activePlanId === p.id;
               const price = cycle === 'annual' ? p.annualPriceKwd : p.monthlyPriceKwd;
-
+              const featured = p.id === featuredId;
+              const feats: Array<[LucideIcon, string]> = [
+                [Sparkles, `${p.entitlements.results_per_month} ${L('نتيجة', 'results')}`],
+                [FolderOpen, `${p.entitlements.projects_max} ${L('مشاريع', 'projects')}`],
+                [Users, `${p.entitlements.seats} ${L('مقاعد', 'seats')}`],
+                [BadgeCheck, p.entitlements.watermark === 'true' ? L('بعلامة مائية', 'Watermarked') : L('بلا علامة', 'No watermark')],
+              ];
               return (
-                <article
-                  key={p.id}
-                  className={`rounded-2xl border p-5 flex flex-col justify-between gap-6 ${
-                    p.id === 'team'
-                      ? 'wj-plan-featured relative border-2 border-[var(--gold)] bg-[var(--surface)]'
-                      : 'border-[var(--line)] bg-[var(--surface)]'
-                  }`}
-                >
-                  <div className="space-y-4">
-                    {p.id === 'team' && (
-                      <span className="wj-plan-badge">{locale === 'ar' ? 'الأنسب للفرق' : 'Best for teams'}</span>
-                    )}
-                    <div>
-                      <h2 className="text-lg font-bold text-[var(--ink)]">
-                        {locale === 'ar' ? p.nameAr : p.nameEn}
-                      </h2>
-                      <p className="text-xs text-[var(--ink-2)] mt-1 leading-relaxed">
-                        {locale === 'ar' ? p.audienceAr : p.audienceEn}
-                      </p>
-                    </div>
-
-                    <div className="pt-2 border-t border-[var(--line)]">
-                      {p.isQuote ? (
-                        <p className="text-xl font-bold text-[var(--ink)]">{t.pricing.quote}</p>
-                      ) : (
-                        <p className="text-2xl font-bold text-[var(--ink)] tabular-nums">
-                          {price ?? 0}{' '}
-                          <span className="text-xs font-normal text-[var(--ink-3)]">
-                            {cycle === 'annual' ? t.pricing.perYear : t.pricing.perMonth}
-                          </span>
-                        </p>
-                      )}
-                    </div>
-
-                    <ul className="space-y-2 text-xs text-[var(--ink)] tabular-nums">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
-                        <span>
-                          {p.entitlements.results_per_month}{' '}
-                          {locale === 'ar' ? 'نتيجة / شهر' : 'results / mo'}
-                        </span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
-                        <span>
-                          {p.entitlements.projects_max}{' '}
-                          {locale === 'ar' ? 'مشروع محفوظ' : 'saved projects'}
-                        </span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
-                        <span>
-                          {p.entitlements.seats} {locale === 'ar' ? 'مقاعد مستخدمين' : 'seats'}
-                        </span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
-                        <span>
-                          {p.entitlements.watermark === 'true'
-                            ? locale === 'ar'
-                              ? 'تصدير بعلامة وجاهة'
-                              : 'Watermarked export'
-                            : locale === 'ar'
-                              ? 'تصدير رسمي بلا علامة مائية'
-                              : 'Clean unwatermarked export'}
-                        </span>
-                      </li>
-                    </ul>
-
-                    <p className="text-[11px] text-[var(--ink-3)] pt-2 border-t border-[var(--line)]">
-                      <strong>{t.pricing.excludedLabel}</strong>{' '}
-                      {locale === 'ar'
-                        ? 'مراجعة الخبراء والتدريب الحضوري (تُطلب منفصلة).'
-                        : 'Human expert review & live workshops (billed separately).'}
+                <article key={p.id} className={`wj-plancard${featured ? ' wj-plancard-featured' : ''}`} data-testid={`plan-${p.id}`}>
+                  {featured && <span className="wj-plan-badge">{L('موصى بها', 'Recommended')}</span>}
+                  <h2 className="text-lg font-bold text-[var(--ink)]">{locale === 'ar' ? p.nameAr : p.nameEn}</h2>
+                  {p.isQuote ? (
+                    <p className="text-2xl font-bold text-[var(--ink)]">{t.pricing.quote}</p>
+                  ) : (
+                    <p className="text-3xl font-bold text-[var(--ink)] tabular-nums">
+                      {price ?? 0} <span className="text-sm font-normal text-[var(--ink-3)]">{cycle === 'annual' ? t.pricing.perYear : t.pricing.perMonth}</span>
                     </p>
-                  </div>
-
+                  )}
+                  <ul className="space-y-3 tabular-nums">
+                    {feats.map(([Icon, label]) => (
+                      <li key={label} className="flex items-center gap-3 text-[var(--ink)]">
+                        <Icon className="w-5 h-5 text-[var(--gold-ink)] shrink-0" aria-hidden="true" />
+                        <span>{label}</span>
+                      </li>
+                    ))}
+                  </ul>
                   <Button
-                    variant={isCurrent ? 'secondary' : 'primary'}
+                    variant={isCurrent ? 'secondary' : featured ? 'primary' : 'secondary'}
                     size="sm"
                     disabled={isCurrent}
                     loading={checkingOutId === p.id}
                     onClick={() => void handleSubscribe(p)}
-                    className="w-full"
+                    className="w-full mt-auto"
                   >
                     {isCurrent ? t.pricing.currentPlan : t.pricing.choosePlan}
                   </Button>
@@ -293,65 +235,42 @@ export function PricingPage() {
           </section>
         )}
 
-        {/* Separate Expert Services Table (Section 17.1) */}
-        {services.length > 0 && (
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-bold text-[var(--ink)]">{t.experts.title}</h2>
-              <Link to="/experts" className="text-xs font-semibold text-[var(--gold-ink)] underline">
-                {t.experts.viewProfile}
-              </Link>
-            </div>
-            <div className="divide-y divide-[var(--line)]">
-              {services.map((s) => (
-                <div
-                  key={s.id}
-                  className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
-                >
-                  <div>
-                    <p className="font-semibold text-[var(--ink)]">
-                      {locale === 'ar' ? s.titleAr : s.titleEn}
-                    </p>
-                    <p className="text-xs text-[var(--ink-3)]">
-                      {locale === 'ar' ? s.turnaroundAr : s.turnaroundEn}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-semibold text-[var(--gold-ink)] tabular-nums">
-                      {s.pricingType === 'fixed' && s.priceAmountKwd
-                        ? `${s.priceAmountKwd} KWD`
-                        : t.pricing.quote}
-                    </span>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => navigate(`/request/${s.id}`)}
-                    >
-                      {t.experts.requestService}
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* 3 Mandatory Transparent FAQs */}
-        <section className="max-w-3xl mx-auto space-y-4">
-          <h2 className="text-xl font-bold text-[var(--ink)] text-center">{t.pricing.faqTitle}</h2>
-          <div className="space-y-3">
-            {t.pricing.faqs.map((faq, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-1.5"
-              >
-                <h3 className="text-sm font-bold text-[var(--ink)]">{faq.q}</h3>
-                <p className="text-sm text-[var(--ink-2)] leading-relaxed">{faq.a}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+        <Link to="/experts" className="wj-btn-text">
+          <BadgeCheck className="w-5 h-5" aria-hidden="true" />
+          {L('مراجعة الخبراء تُطلب منفصلة', 'Expert review is billed separately')}
+        </Link>
       </div>
+
+      <Sheet open={faqOpen} onClose={() => setFaqOpen(false)} title={t.pricing.faqTitle} id="pricing-faq">
+        <div className="space-y-4">
+          {t.pricing.faqs.map((faq, idx) => (
+            <div key={idx} className="space-y-2">
+              <h3 className="text-base font-bold text-[var(--ink)]">{faq.q}</h3>
+              <p className="text-[var(--ink-2)] leading-relaxed">{faq.a}</p>
+            </div>
+          ))}
+          <p className="text-sm text-[var(--ink-3)]">
+            <strong>{t.pricing.excludedLabel}</strong>{' '}
+            {L('مراجعة الخبراء والتدريب الحضوري (تُطلب منفصلة).', 'Human expert review & live workshops (billed separately).')}
+          </p>
+          {services.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-base font-bold text-[var(--ink)]">{t.experts.title}</h3>
+              <ul className="divide-y divide-[var(--line)]">
+                {services.map((sv) => (
+                  <li key={sv.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                    <span className="font-bold text-[var(--ink)]">{locale === 'ar' ? sv.titleAr : sv.titleEn}</span>
+                    <span className="flex items-center gap-3">
+                      <span className="text-sm font-bold text-[var(--gold-ink)] tabular-nums">{sv.pricingType === 'fixed' && sv.priceAmountKwd ? `${sv.priceAmountKwd} KWD` : t.pricing.quote}</span>
+                      <Button variant="secondary" size="sm" onClick={() => navigate(`/request/${sv.id}`)}>{t.experts.requestService}</Button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </Sheet>
       <ToastNotice message={toast} onDismiss={() => setToast(null)} />
     </AppShell>
   );
@@ -373,6 +292,10 @@ export function AccountPage() {
   const { locale, setLocale, theme, setTheme, t } = useI18n();
   const { state, openSignInModal, signOut, getBearerHeaders, refreshAuth } = useAuth();
   const navigate = useNavigate();
+  const isAdminActor = Boolean(
+    state.actor &&
+      ['platform_admin', 'senior_reviewer', 'protocol_reviewer', 'content_editor', 'expert', 'expert_partner'].includes(state.actor.platformRole),
+  );
 
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [expertEnabled, setExpertEnabled] = useState<boolean>(
@@ -455,14 +378,71 @@ export function AccountPage() {
     <AppShell>
       <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.account.title}</h1>
+          <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.account.title}</h1>
           {state.authenticated && (
             <Button variant="ghost" size="sm" onClick={() => void signOut()}>
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-5 h-5" />
               <span>{t.nav.signOut}</span>
             </Button>
           )}
         </div>
+
+        {/* Preferences: Language, Theme, Expert Toggle */}
+        <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-normal text-[var(--ink)]">{t.account.language}</span>
+            <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
+              {(['ar', 'en'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => void updatePreference({ locale: l })}
+                  className={`px-3.5 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
+                    locale === l
+                      ? 'bg-[var(--surface)] text-[var(--ink)]'
+                      : 'text-[var(--ink-2)]'
+                  }`}
+                >
+                  {l === 'ar' ? 'العربية' : 'English'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-normal text-[var(--ink)]">{t.account.theme}</span>
+            <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
+              {(['light', 'dark', 'system'] as const).map((th) => (
+                <button
+                  key={th}
+                  type="button"
+                  onClick={() => void updatePreference({ theme: th })}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
+                    theme === th
+                      ? 'bg-[var(--surface)] text-[var(--ink)]'
+                      : 'text-[var(--ink-2)]'
+                  }`}
+                >
+                  {t.account.themes[th]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {state.authenticated && (
+          <label className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--line)] cursor-pointer">
+              <span className="text-sm text-[var(--ink)]">{t.account.expertToggle}</span>
+              <input
+                type="checkbox"
+                checked={expertEnabled}
+                onChange={(e) =>
+                  void updatePreference({ expertSuggestionsEnabled: e.target.checked })
+                }
+                className="w-4 h-4"
+              />
+            </label>
+          )}
+        </section>
 
         <AiConsentSection />
 
@@ -488,71 +468,16 @@ export function AccountPage() {
               </div>
               <Link to="/org">
                 <Button variant="secondary" size="sm">
-                  <Building2 className="w-4 h-4" />
+                  <Building2 className="w-5 h-5" />
                   <span>{t.nav.organization}</span>
                 </Button>
               </Link>
             </section>
 
-            {/* Preferences: Language, Theme, Expert Toggle */}
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-medium text-[var(--ink)]">{t.account.language}</span>
-                <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
-                  {(['ar', 'en'] as const).map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      onClick={() => void updatePreference({ locale: l })}
-                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
-                        locale === l
-                          ? 'bg-[var(--surface)] text-[var(--ink)]'
-                          : 'text-[var(--ink-2)]'
-                      }`}
-                    >
-                      {l === 'ar' ? 'العربية' : 'English'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-medium text-[var(--ink)]">{t.account.theme}</span>
-                <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
-                  {(['light', 'dark', 'system'] as const).map((th) => (
-                    <button
-                      key={th}
-                      type="button"
-                      onClick={() => void updatePreference({ theme: th })}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
-                        theme === th
-                          ? 'bg-[var(--surface)] text-[var(--ink)]'
-                          : 'text-[var(--ink-2)]'
-                      }`}
-                    >
-                      {t.account.themes[th]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <label className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--line)] cursor-pointer">
-                <span className="text-sm text-[var(--ink)]">{t.account.expertToggle}</span>
-                <input
-                  type="checkbox"
-                  checked={expertEnabled}
-                  onChange={(e) =>
-                    void updatePreference({ expertSuggestionsEnabled: e.target.checked })
-                  }
-                  className="w-4 h-4"
-                />
-              </label>
-            </section>
-
             {/* Monthly Usage Meter & Subscription Control */}
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold text-[var(--ink)]">{t.account.usageTitle}</span>
+                <span className="font-bold text-[var(--ink)]">{t.account.usageTitle}</span>
                 <span className="font-mono tabular-nums text-xs text-[var(--gold-ink)]">
                   {state.entitlements?.planId.toUpperCase()} · {used} / {limit}
                 </span>
@@ -567,7 +492,7 @@ export function AccountPage() {
                 {commerceVisible() && (
                   <Link to="/pricing">
                     <Button variant="secondary" size="sm">
-                      <CreditCard className="w-3.5 h-3.5" />
+                      <CreditCard className="w-5 h-5" />
                       <span>{t.nav.pricing}</span>
                     </Button>
                   </Link>
@@ -587,7 +512,7 @@ export function AccountPage() {
             {/* Invoices (web only: amounts are prices) */}
             {commerceVisible() && (
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-              <h2 className="text-sm font-semibold text-[var(--ink)]">{t.account.invoicesTitle}</h2>
+              <h2 className="text-sm font-bold text-[var(--ink)]">{t.account.invoicesTitle}</h2>
               {invoices.length === 0 ? (
                 <p className="text-xs text-[var(--ink-3)]">
                   {locale === 'ar' ? 'لا توجد فواتير مسجلة بعد.' : 'No invoices issued yet.'}
@@ -597,7 +522,7 @@ export function AccountPage() {
                   {invoices.map((inv) => (
                     <div key={inv.id} className="py-2.5 flex items-center justify-between gap-2">
                       <div>
-                        <p className="font-medium text-[var(--ink)]">{inv.description}</p>
+                        <p className="font-normal text-[var(--ink)]">{inv.description}</p>
                         <p className="text-[var(--ink-3)] font-mono" dir="ltr">
                           {inv.id}
                         </p>
@@ -616,14 +541,14 @@ export function AccountPage() {
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-wrap items-center justify-between gap-3">
               <a href="/api/account/export" download>
                 <Button variant="secondary" size="sm">
-                  <Download className="w-4 h-4" />
+                  <Download className="w-5 h-5" />
                   <span>{t.account.exportData}</span>
                 </Button>
               </a>
 
               {!confirmDelete ? (
                 <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(true)}>
-                  <Trash2 className="w-4 h-4 text-[var(--danger)]" />
+                  <Trash2 className="w-5 h-5 text-[var(--danger)]" />
                   <span className="text-[var(--danger)]">{t.account.deleteAccount}</span>
                 </Button>
               ) : (
@@ -634,6 +559,26 @@ export function AccountPage() {
             </section>
           </>
         )}
+        {/* Everything that used to live in the «More» menu and the footer. */}
+        <nav aria-label={locale === 'ar' ? 'روابط' : 'Links'} className="wj-linklist">
+          {[
+            ...(state.authenticated ? [{ to: '/org', label: t.nav.organization, icon: Building2 }] : []),
+            { to: '/experts', label: t.nav.experts, icon: Users },
+            { to: '/check', label: t.nav.checkPlan, icon: Check },
+            ...(commerceVisible() ? [{ to: '/pricing', label: t.nav.pricing, icon: CreditCard }] : []),
+            { to: '/about', label: t.footer.about, icon: Info },
+            { to: '/methodology', label: t.footer.methodology, icon: BookOpen },
+            { to: '/legal/privacy', label: t.footer.privacy, icon: ShieldCheck },
+            { to: '/legal/terms', label: t.footer.terms, icon: FileText },
+            { to: '/legal/disclaimer', label: t.footer.disclaimer, icon: ShieldCheck },
+            ...(isAdminActor ? [{ to: '/admin', label: t.nav.admin, icon: LayoutGrid }] : []),
+          ].map(({ to, label, icon: Icon }) => (
+            <Link key={to} to={to} className="wj-linkrow">
+              <Icon className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
+          ))}
+        </nav>
       </div>
       <ToastNotice message={toast} onDismiss={() => setToast(null)} />
     </AppShell>
@@ -726,7 +671,7 @@ export function OrgPage() {
   return (
     <AppShell>
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.org.title}</h1>
+        <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.org.title}</h1>
 
         {!state.authenticated ? (
           <EmptyState
@@ -743,7 +688,7 @@ export function OrgPage() {
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold text-[var(--ink)]">{orgData.org?.name}</h2>
-                <p className="text-xs text-[var(--gold-ink)] uppercase font-semibold">
+                <p className="text-xs text-[var(--gold-ink)] uppercase font-bold">
                   {orgData.org?.planId}
                 </p>
               </div>
@@ -759,8 +704,8 @@ export function OrgPage() {
               onSubmit={(e) => void handleInvite(e)}
               className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3"
             >
-              <h3 className="text-sm font-semibold text-[var(--ink)] flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-[var(--gold-ink)]" />
+              <h3 className="text-sm font-bold text-[var(--ink)] flex items-center gap-2">
+                <User className="w-5 h-5 text-[var(--gold-ink)]" />
                 <span>{t.org.inviteTitle}</span>
               </h3>
               <div className="flex flex-col sm:flex-row gap-2">
@@ -789,12 +734,12 @@ export function OrgPage() {
             </form>
 
             <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-              <h3 className="text-sm font-semibold text-[var(--ink)]">{t.org.membersTitle}</h3>
+              <h3 className="text-sm font-bold text-[var(--ink)]">{t.org.membersTitle}</h3>
               <div className="divide-y divide-[var(--line)] text-sm">
                 {orgData.members.map((m) => (
                   <div key={m.id} className="py-3 flex items-center justify-between gap-2">
                     <div>
-                      <p className="font-medium text-[var(--ink)]">{m.name}</p>
+                      <p className="font-normal text-[var(--ink)]">{m.name}</p>
                       <p className="text-xs text-[var(--ink-3)]" dir="ltr">
                         {m.email}
                       </p>
@@ -816,7 +761,7 @@ export function OrgPage() {
                             }
                             onClick={() => void handleRemoveMember(m.userUid)}
                           >
-                            <Trash2 className="w-3.5 h-3.5 text-[var(--danger)]" />
+                            <Trash2 className="w-5 h-5 text-[var(--danger)]" />
                           </Button>
                         )}
                     </div>
@@ -886,7 +831,7 @@ export function InviteAcceptPage() {
   return (
     <AppShell>
       <div className="max-w-xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <h1 className="text-2xl font-bold text-[var(--ink)]">{t.org.title}</h1>
+        <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">{t.org.title}</h1>
         {loading && <Skeleton className="h-32 w-full" />}
         {errorMsg && <EmptyState title={errorMsg} />}
         {meta && !errorMsg && (

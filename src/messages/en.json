@@ -320,9 +320,11 @@
     "intro": "WIJAHA uses a third-party AI service to understand your question and draft the answer. Nothing is sent until you agree.",
     "whatLabel": "What is sent",
     "what": "The question text you type, any follow-up or clarification text you add to a result, the interface language, and the relevant protocol rules from the WIJAHA library. We do not send your name, email, organisation, or any account identifier.",
+    "whatShort": "Only the text of your question, never your name or email.",
     "whoLabel": "Who receives it",
     "whyLabel": "Why",
     "why": "Only to understand your request and draft a protocol answer grounded in our reviewed rules. The text is sent directly from the WIJAHA server, and the provider processes it under its commercial API terms, which do not allow using inputs to train its models, with protection equivalent to our privacy policy.",
+    "whyShort": "To write an answer grounded in protocol rules.",
     "privacyLink": "Read the privacy policy",
     "accept": "I agree, continue",
     "decline": "No, thanks",
@@ -336,6 +338,7 @@
     "accountGranted": "You agreed to send your question text to: ",
     "accountNone": "No consent given on this device. We will ask at your first question.",
     "withdraw": "Withdraw consent",
-    "withdrawn": "Consent withdrawn. No text will be sent until you agree again."
+    "withdrawn": "Consent withdrawn. No text will be sent until you agree again.",
+    "details": "Details"
   }
 }

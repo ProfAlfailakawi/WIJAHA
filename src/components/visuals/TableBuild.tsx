@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react';
-import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import {
+  Check, RotateCcw, X,
+} from 'lucide-react';
 
 /**
  * "The table builds itself": as the visitor scrolls, the place-setting pieces lower onto the table from the
@@ -43,16 +45,16 @@ const SETTING: PieceDef[] = [
   { id: 'card', kind: 'card', x: 360, y: 74, ar: 'بطاقة الاسم', en: 'Place card', side: 'above' },
 ];
 
-const SILVER = '#c3cbd8';
-const EDGE = '#7b8497';
+const SILVER = 'var(--fx-sand)';
+const EDGE = 'var(--fx-slate)';
 
 function Shape({ kind, mirror }: { kind: Kind; mirror?: boolean }) {
   switch (kind) {
     case 'charger':
       return (
         <g>
-          <circle r="86" fill="#f6efe0" stroke="#C9A24F" strokeWidth="3" />
-          <circle r="64" fill="#fffdf8" stroke="#d9c7a3" strokeWidth="1.5" />
+          <circle r="86" fill="var(--fx-sand)" stroke="var(--fx-gold)" strokeWidth="3" />
+          <circle r="64" fill="var(--fx-ivory)" stroke="var(--fx-taupe)" strokeWidth="1.5" />
         </g>
       );
     case 'fork':
@@ -79,7 +81,7 @@ function Shape({ kind, mirror }: { kind: Kind; mirror?: boolean }) {
     case 'bread':
       return (
         <g>
-          <circle r="34" fill="#fffdf8" stroke="#d9c7a3" strokeWidth="2" />
+          <circle r="34" fill="var(--fx-ivory)" stroke="var(--fx-taupe)" strokeWidth="2" />
           <rect x="-28" y="-4" width="56" height="7" rx="3.5" fill={SILVER} stroke={EDGE} transform="rotate(-20)" />
         </g>
       );
@@ -100,23 +102,23 @@ function Shape({ kind, mirror }: { kind: Kind; mirror?: boolean }) {
     case 'water':
       return (
         <g>
-          <circle r="22" fill="#e7f1f7" fillOpacity=".75" stroke="#9fb6c6" strokeWidth="2" />
-          <circle r="15" fill="none" stroke="#c8dbe7" />
+          <circle r="22" fill="var(--fx-ivory)" fillOpacity=".75" stroke="var(--fx-slate)" strokeWidth="2" />
+          <circle r="15" fill="none" stroke="var(--fx-ivory)" />
         </g>
       );
     case 'drink':
       return (
         <g>
-          <circle r="18" fill="#f8e3c2" fillOpacity=".8" stroke="#c99a5a" strokeWidth="2" />
+          <circle r="18" fill="var(--fx-cream)" fillOpacity=".8" stroke="var(--fx-gold-deep)" strokeWidth="2" />
         </g>
       );
     case 'napkin':
-      return <path d="M-34 -30L34 -30L22 30L-22 30Z" fill="#14213d" fillOpacity=".9" stroke="#C9A24F" strokeWidth="2" />;
+      return <path d="M-34 -30L34 -30L22 30L-22 30Z" fill="var(--fx-navy)" fillOpacity=".9" stroke="var(--fx-gold)" strokeWidth="2" />;
     case 'card':
       return (
         <g>
-          <rect x="-46" y="-16" width="92" height="32" rx="3" fill="#fffdf8" stroke="#C9A24F" strokeWidth="1.5" />
-          <path d="M-28 0H28" stroke="#d9c7a3" strokeWidth="4" strokeLinecap="round" />
+          <rect x="-46" y="-16" width="92" height="32" rx="3" fill="var(--fx-ivory)" stroke="var(--fx-gold)" strokeWidth="1.5" />
+          <path d="M-28 0H28" stroke="var(--fx-taupe)" strokeWidth="4" strokeLinecap="round" />
         </g>
       );
   }
@@ -125,8 +127,8 @@ function Shape({ kind, mirror }: { kind: Kind; mirror?: boolean }) {
 function Table({ children }: { children: React.ReactNode }) {
   return (
     <svg viewBox="0 0 720 420" className="w-full h-auto select-none" style={{ direction: 'ltr' }}>
-      <rect x="10" y="20" width="700" height="390" rx="18" fill="#f3ead6" stroke="#d9c7a3" />
-      <rect x="22" y="32" width="676" height="366" rx="12" fill="none" stroke="#e7dbc2" strokeDasharray="4 6" />
+      <rect x="10" y="20" width="700" height="390" rx="18" fill="var(--fx-sand)" stroke="var(--fx-taupe)" />
+      <rect x="22" y="32" width="676" height="366" rx="12" fill="none" stroke="var(--fx-sand)" strokeDasharray="4 6" />
       {children}
     </svg>
   );
@@ -236,9 +238,9 @@ function SpotTheMistake({ ar }: { ar: boolean }) {
       </div>
       {done ? (
         <div className="mt-3 space-y-3">
-          <p className="text-[var(--ink)] font-semibold">{ar ? `انتهت الجولات: أصبت ${score} من ${ROUNDS.length} من أول محاولة.` : `All rounds done: ${score} of ${ROUNDS.length} on the first try.`}</p>
+          <p className="text-[var(--ink)] font-bold">{ar ? `انتهت الجولات: أصبت ${score} من ${ROUNDS.length} من أول محاولة.` : `All rounds done: ${score} of ${ROUNDS.length} on the first try.`}</p>
           <button type="button" onClick={reset} className="wj-spot-btn" data-testid="spot-reset">
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            <RotateCcw className="w-5 h-5" aria-hidden="true" />
             {ar ? 'العب مرة أخرى' : 'Play again'}
           </button>
         </div>
@@ -277,11 +279,11 @@ function SpotTheMistake({ ar }: { ar: boolean }) {
           <div className="min-h-[52px] mt-2" aria-live="polite">
             {picked && (solved ? (
               <div className="flex flex-wrap items-center gap-3">
-                <p className="flex items-center gap-2 text-[var(--success)] font-semibold"><CheckCircle2 className="w-5 h-5" aria-hidden="true" />{ar ? r.whyAr : r.whyEn}</p>
+                <p className="flex items-center gap-2 text-[var(--success)] font-bold"><Check className="w-5 h-5" aria-hidden="true" />{ar ? r.whyAr : r.whyEn}</p>
                 <button type="button" onClick={next} className="wj-spot-btn" data-testid="spot-next">{ar ? 'التالي' : 'Next'}</button>
               </div>
             ) : (
-              <p className="flex items-center gap-2 text-[var(--danger)] font-semibold"><XCircle className="w-5 h-5" aria-hidden="true" />{ar ? 'هذه في مكانها الصحيح. جرّب قطعة أخرى.' : 'That one is in the right place. Try another piece.'}</p>
+              <p className="flex items-center gap-2 text-[var(--danger)] font-bold"><X className="w-5 h-5" aria-hidden="true" />{ar ? 'هذه في مكانها الصحيح. جرّب قطعة أخرى.' : 'That one is in the right place. Try another piece.'}</p>
             ))}
           </div>
         </>

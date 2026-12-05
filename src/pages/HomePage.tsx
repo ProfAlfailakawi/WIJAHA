@@ -1,221 +1,45 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, Armchair, Award, BadgeCheck, Briefcase, Building2, CalendarDays, CheckCircle2,
-  ClipboardCheck, FolderOpen, Gift, GraduationCap, Handshake, Landmark, Lightbulb, Lock, Mail, MapPin,
-  PenLine, Plane, Search, ShieldCheck, Sparkles, Target, User, Users, UtensilsCrossed, type LucideIcon,
+  Armchair, ArrowLeft, ArrowRight, Building2, CalendarDays, FolderOpen, Gift, Handshake, Mail, MapPin, PenLine, Plane, Search, ShieldCheck, Users, Utensils, type LucideIcon,
 } from 'lucide-react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import { BRAND } from '../config/brand';
 import { AppShell } from '../components/layout/AppShell';
+import { WijahaEmblem } from '../components/ui/Primitives';
 import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import { previewUnderstanding, type PreviewIcon } from '../lib/understanding-preview';
-import { HeroHall, type HeroHallHandle } from '../components/visuals/HeroHall';
 
 const DRAFT_QUERY_KEY = 'wijaha_draft_query';
 
+/**
+ * The page title is one short line. Set to false to drop it and let the rotating
+ * placeholder in the search field carry the promise (phase 1, option B).
+ */
+const SHOW_TITLE = true;
+
 const CHIP_ICONS: Record<PreviewIcon, LucideIcon> = {
-  delegation: Handshake, meal: UtensilsCrossed, signing: PenLine, gift: Gift, invite: Mail, trip: Plane,
+  delegation: Handshake, meal: Utensils, signing: PenLine, gift: Gift, invite: Mail, trip: Plane,
   seating: Armchair, country: MapPin, count: Users, when: CalendarDays, venue: Building2, level: ShieldCheck,
 };
 
-type Tone = 'gold' | 'teal' | 'rose' | 'indigo' | 'violet';
-const tone = (t: Tone) => ({ background: `var(--t-${t})`, color: `var(--c-${t})` });
-
-function Ico({ icon: Icon, t, size = 56 }: { icon: LucideIcon; t: Tone; size?: number }) {
-  return (
-    <span className="v2-ico" style={{ ...tone(t), width: size, height: size }}>
-      <Icon style={{ width: size * 0.46, height: size * 0.46 }} strokeWidth={1.8} aria-hidden="true" />
-    </span>
-  );
-}
-
-/** Eight-point star lattice used as the hero texture. */
+/** Eight-point star lattice, very faint, behind the search. */
 function Pattern() {
   return (
-    <svg className="v2-pattern" width="100%" height="100%" aria-hidden="true">
+    <svg className="wj-home-pattern" width="100%" height="100%" aria-hidden="true">
       <defs>
-        <pattern id="v2star" width="72" height="72" patternUnits="userSpaceOnUse">
-          <g fill="none" stroke="#E8C882" strokeWidth="1">
+        <pattern id="wjstar" width="72" height="72" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="var(--gold)" strokeWidth="1">
             <rect x="18" y="18" width="36" height="36" />
             <rect x="18" y="18" width="36" height="36" transform="rotate(45 36 36)" />
             <circle cx="36" cy="36" r="6" />
           </g>
         </pattern>
       </defs>
-      <rect width="100%" height="100%" fill="url(#v2star)" />
+      <rect width="100%" height="100%" fill="url(#wjstar)" />
     </svg>
-  );
-}
-
-/* ---------- Mini infographics for the "what you get" bento ---------- */
-const MiniChecklist = () => (
-  <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    {[0, 1, 2].map((i) => (
-      <g key={i} transform={`translate(8 ${10 + i * 26})`}>
-        <rect width="20" height="20" rx="6" fill={i < 2 ? 'var(--c-teal)' : 'none'} stroke="var(--c-teal)" strokeWidth="2" />
-        {i < 2 && <path d="M5 10l4 4 7-8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />}
-        <rect x="30" y="6" width={[110, 84, 96][i]} height="8" rx="4" fill="var(--t-teal)" />
-      </g>
-    ))}
-  </svg>
-);
-const MiniSeating = () => (
-  <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    <circle cx="80" cy="45" r="22" fill="var(--t-gold)" stroke="var(--c-gold)" strokeWidth="2" />
-    {Array.from({ length: 8 }, (_, i) => {
-      const a = (Math.PI * 2 * i) / 8 - Math.PI / 2;
-      return <circle key={i} cx={80 + Math.cos(a) * 36} cy={45 + Math.sin(a) * 36} r="6.5" fill={i === 0 ? 'var(--c-gold)' : 'var(--surface)'} stroke="var(--c-gold)" strokeWidth="2" />;
-    })}
-  </svg>
-);
-const MiniTimeline = () => (
-  <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    <path d="M14 45H146" stroke="var(--t-indigo)" strokeWidth="6" strokeLinecap="round" />
-    {[14, 58, 102, 146].map((x, i) => (
-      <g key={x}>
-        <circle cx={x} cy="45" r="9" fill={i < 3 ? 'var(--c-indigo)' : 'var(--surface)'} stroke="var(--c-indigo)" strokeWidth="2.5" />
-        <rect x={x - 14} y={i % 2 ? 62 : 16} width="28" height="7" rx="3.5" fill="var(--t-indigo)" />
-      </g>
-    ))}
-  </svg>
-);
-const MiniInvite = () => (
-  <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    <rect x="34" y="14" width="92" height="62" rx="8" fill="var(--t-rose)" stroke="var(--c-rose)" strokeWidth="2" />
-    <path d="M34 22l46 30 46-30" fill="none" stroke="var(--c-rose)" strokeWidth="2" />
-    <circle cx="80" cy="56" r="8" fill="var(--c-rose)" />
-  </svg>
-);
-const MiniRadar = () => (
-  <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    {[36, 24, 12].map((r) => <circle key={r} cx="80" cy="45" r={r} fill="none" stroke="var(--t-violet)" strokeWidth="2" />)}
-    <polygon points="80,12 108,36 100,68 62,64 50,34" fill="var(--c-violet)" fillOpacity=".25" stroke="var(--c-violet)" strokeWidth="2" />
-  </svg>
-);
-const MiniSeal = () => (
-  <svg viewBox="0 0 160 90" className="w-full h-24" aria-hidden="true">
-    <circle cx="80" cy="40" r="26" fill="var(--t-gold)" stroke="var(--c-gold)" strokeWidth="2" strokeDasharray="3 4" />
-    <circle cx="80" cy="40" r="17" fill="var(--c-gold)" />
-    <path d="M72 40l6 6 11-12" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-    <path d="M66 62l-6 20 20-10 20 10-6-20" fill="var(--t-gold)" stroke="var(--c-gold)" strokeWidth="2" strokeLinejoin="round" />
-  </svg>
-);
-
-/* ---------- Sample result preview under the hero ----------
- * An illustrative example of what one question produces (clearly labelled as an example, not user data). */
-function SeatTable({ label, vip = false }: { label: string; vip?: boolean }) {
-  const n = vip ? 10 : 8;
-  const size = vip ? 120 : 100;
-  const r = vip ? 74 : 64;
-  return (
-    <div className={`wj-tb ${vip ? 'wj-tb-vip' : ''}`} style={{ width: size, height: size }}>
-      <span>{label}</span>
-      {Array.from({ length: n }, (_, i) => {
-        const a = (i / n) * Math.PI * 2;
-        return <i key={i} className={vip && i % 3 === 0 ? 'wj-seat-hi' : undefined} style={{ left: `calc(50% + ${Math.round(r * Math.cos(a))}px - 7px)`, top: `calc(50% + ${Math.round(r * Math.sin(a))}px - 7px)` }} />;
-      })}
-    </div>
-  );
-}
-
-function ReadinessGauge({ value }: { value: number }) {
-  // 270° arc gauge with a tick ring.
-  const R = 78, C = 105, start = 135, sweep = 270;
-  const pt = (deg: number, rad: number) => [C + rad * Math.cos((deg * Math.PI) / 180), C + rad * Math.sin((deg * Math.PI) / 180)];
-  const arc = (to: number) => {
-    const [x0, y0] = pt(start, R); const [x1, y1] = pt(start + to, R);
-    return `M${x0} ${y0} A${R} ${R} 0 ${to > 180 ? 1 : 0} 1 ${x1} ${y1}`;
-  };
-  const end = pt(start + (sweep * value) / 100, R);
-  return (
-    <svg viewBox="0 0 210 210" className="w-[190px] h-[190px]" aria-hidden="true">
-      {Array.from({ length: 41 }, (_, i) => {
-        const d = start + (sweep * i) / 40; const [a, b] = pt(d, 92); const [c, e] = pt(d, i % 5 ? 96 : 100);
-        return <line key={i} x1={a} y1={b} x2={c} y2={e} stroke="#B9AD8E" strokeWidth={i % 5 ? 1 : 1.6} />;
-      })}
-      <path d={arc(sweep)} fill="none" stroke="#EBE3D1" strokeWidth="4" strokeLinecap="round" />
-      <path d={arc((sweep * value) / 100)} fill="none" stroke="#C9A24D" strokeWidth="4" strokeLinecap="round" />
-      <circle cx={end[0]} cy={end[1]} r="9" fill="#C9A24D" fillOpacity=".25" />
-      <circle cx={end[0]} cy={end[1]} r="4.5" fill="#C9A24D" />
-    </svg>
-  );
-}
-
-function SamplePreview({ ar }: { ar: boolean }) {
-  const L = (a: string, e: string) => (ar ? a : e);
-  const checklist: Array<[boolean, string]> = [
-    [true, L('بطاقات الأسماء بالعربية والبولندية', 'Name cards in Arabic and Polish')],
-    [true, L('العلمان على الطاولة الرئيسية', 'Both flags on the head table')],
-    [true, L('مترجم مؤكَّد', 'Interpreter confirmed')],
-    [false, L('الهدية الرسمية · قيد التغليف', 'Official gift · being wrapped')],
-    [false, L('كلمة الترحيب · مسودة للمراجعة', 'Welcome speech · draft for review')],
-    [false, L('مسار الوصول من المطار', 'Arrival route from the airport')],
-  ];
-  const phases = [L('الدعوات', 'Invites'), L('التأكيد', 'RSVP'), L('التجهيز', 'Setup'), L('البروفة', 'Rehearsal'), L('الحفل', 'Event')];
-  const Badge = () => <span className="wj-sample-badge">{L('مثال توضيحي', 'Example')}</span>;
-  return (
-    <section className="wj-preview relative z-10 px-4 sm:px-6 -mt-20 sm:-mt-24" aria-label={L('مثال على النتيجة: وفد أكاديمي من بولندا', 'Example result: an academic delegation from Poland')}>
-      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr] gap-4 sm:gap-5">
-        <Link to="/seating" className="wj-pcard md:col-span-2 lg:col-span-1 flex flex-col">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="wj-plab">{L('ترتيب الجلوس المقترح', 'Suggested seating')}</div>
-              <h3 className="wj-ph">{L('قاعة الاستقبال · 26 ضيفاً', 'Reception hall · 26 guests')}</h3>
-            </div>
-            <Badge />
-          </div>
-          <div className="wj-room mt-4 flex-1">
-            <SeatTable label={L('الوفد', 'Delegation')} />
-            <SeatTable label={L('الرئيسية', 'Head table')} vip />
-            <SeatTable label={L('الأساتذة', 'Faculty')} />
-          </div>
-        </Link>
-
-        <div className="wj-pcard flex flex-col">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="wj-plab">{L('قائمة التجهيز', 'Preparation checklist')}</div>
-              <h3 className="wj-ph tabular-nums">{L('3 من 6 جاهزة', '3 of 6 ready')}</h3>
-            </div>
-            <Badge />
-          </div>
-          <ul className="mt-3">
-            {checklist.map(([done, label]) => (
-              <li key={label} className="wj-ck">
-                <span className={`wj-box ${done ? 'wj-box-done' : ''}`} aria-hidden="true">{done ? '✓' : ''}</span>
-                <span>{label}</span>
-                <span className="sr-only">{done ? L('(منجز)', '(done)') : L('(متبقٍ)', '(pending)')}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="wj-tip mt-auto">
-            <Lightbulb className="w-4 h-4 shrink-0" aria-hidden="true" />
-            {L('البروتوكول: يجلس رئيس الوفد يمين المضيف', 'Protocol: the head of delegation sits to the host’s right')}
-          </p>
-        </div>
-
-        <div className="wj-pcard flex flex-col">
-          <div className="flex items-start justify-between gap-3">
-            <div className="wj-plab">{L('جاهزية المناسبة', 'Event readiness')}</div>
-            <Badge />
-          </div>
-          <div className="relative mx-auto mt-1">
-            <ReadinessGauge value={50} />
-            <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-              <span className="text-5xl font-light text-[#16224A] dark:text-white tabular-nums leading-none">50</span>
-              <span className="text-base text-[#8A7A50] mt-1">%</span>
-            </div>
-          </div>
-          <ol className="wj-phases mt-auto" aria-label={L('مراحل المناسبة', 'Event phases')}>
-            {phases.map((ph, i) => (
-              <li key={ph} className={i < 2 ? 'on' : i === 2 ? 'cur' : ''} aria-current={i === 2 ? 'step' : undefined}>{ph}</li>
-            ))}
-          </ol>
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -233,8 +57,6 @@ export function HomePage() {
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const understood = useMemo(() => previewUnderstanding(query, locale), [query, locale]);
-  const heroHall = useRef<HeroHallHandle>(null);
-  const leaving = useRef(false);
 
   useEffect(() => {
     if (reducedMotion || query.length > 0) return;
@@ -246,7 +68,7 @@ export function HomePage() {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(Math.max(el.scrollHeight, 60), 168)}px`;
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 56), 168)}px`;
   }, [query]);
 
   const submitSearch = (raw: string) => {
@@ -254,208 +76,95 @@ export function HomePage() {
     if (s.length < 2 || s.length > 2000) return;
     window.sessionStorage.setItem(DRAFT_QUERY_KEY, s);
     const go = () => navigate(`/r/live?q=${encodeURIComponent(s)}`);
-    // Same destination as before; when the 3D hall is showing, the camera first settles into the
-    // principal guest's seat for a moment.
-    if (leaving.current) return;
-    if (heroHall.current?.settle()) {
-      leaving.current = true;
-      window.setTimeout(go, 700);
-    } else go();
+    // The one page transition: the query box becomes the result title.
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition && !reducedMotion) doc.startViewTransition(() => flushSync(go));
+    else go();
   };
   const SendIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
-  const exampleIcons = [UtensilsCrossed, Handshake, Plane];
-
-  const steps: Array<[LucideIcon, Tone, string, string]> = [
-    [Search, 'gold', L('ابحث', 'Search'), L('اكتب مناسبتك بلغتك أو لهجتك', 'Describe your occasion in your own words')],
-    [Lightbulb, 'teal', L('افهم', 'Understand'), L('إجابة مختصرة، لكل نقطة مصدرها', 'A short answer, every point sourced')],
-    [ClipboardCheck, 'indigo', L('استعد', 'Prepare'), L('قوائم وبرامج وترتيب جلوس', 'Checklists, programmes, seating')],
-    [GraduationCap, 'violet', L('تدرّب', 'Practice'), L('محاكاة لمواقف حقيقية', 'Simulations of real situations')],
-    [CheckCircle2, 'rose', L('نفّذ', 'Deliver'), L('ملف جاهز للفريق وخبير عند الحاجة', 'A file for your team, an expert if needed')],
-  ];
-  const outputs: Array<[React.ReactNode, string, string]> = [
-    [<MiniChecklist />, L('قائمة تجهيز', 'Preparation checklist'), L('مهام مرتبة قبل الوصول وأثناءه', 'Ordered tasks before and during')],
-    [<MiniSeating />, L('ترتيب الجلوس', 'Seating plan'), L('مخطط تفاعلي للطاولة والأسبقية', 'Interactive table and precedence')],
-    [<MiniTimeline />, L('برنامج الزيارة', 'Visit programme'), L('جدول زمني واضح لكل محطة', 'A clear timeline for every stop')],
-    [<MiniInvite />, L('دعوة رسمية', 'Formal invitation'), L('مسودة جاهزة بالعربية والإنجليزية', 'A ready draft in Arabic and English')],
-    [<MiniRadar />, L('محاكاة وتقييم', 'Simulation & scoring'), L('تقرير أداء حسب سبع كفايات', 'A report across seven competencies')],
-    [<MiniSeal />, L('مراجعة خبير', 'Expert review'), L('عند الحاجة فقط، وبلا إزعاج', 'Only when needed, never pushy')],
-  ];
-  const personas: Array<[LucideIcon, Tone, string, string]> = [
-    [User, 'gold', L('فرد', 'Individual'), L('عندي عشاء رسمي، شلون أتصرف؟', 'I have a formal dinner. What do I do?')],
-    [UtensilsCrossed, 'rose', L('مطعم وفندق', 'Restaurant & hotel'), L('عندنا وفد VIP من الصين بكرة، شنو نجهز؟', 'A VIP delegation from China arrives tomorrow')],
-    [Briefcase, 'indigo', L('شركة', 'Company'), L('بنزور شركاء تجاريين في بولندا', 'We are visiting business partners in Poland')],
-    [GraduationCap, 'teal', L('جامعة', 'University'), L('وفد أكاديمي لتوقيع مذكرة تفاهم', 'An academic delegation to sign an MoU')],
-    [Landmark, 'violet', L('جهة حكومية', 'Government'), L('خطة استقبال وفد رفيع المستوى', 'A reception plan for a high-level delegation')],
-  ];
-  const trust: Array<[LucideIcon, Tone, string, string]> = [
-    [BadgeCheck, 'teal', L('كل معلومة بمصدرها', 'Every fact is sourced'), L('رسمي أو عُرفي أو تقديري، مع تاريخ المراجعة', 'Official, customary or advisory, with review date')],
-    [Award, 'gold', L('خبراء حقيقيون', 'Real experts'), L('مراجعة بشرية للمناسبات الحساسة', 'Human review for sensitive occasions')],
-    [Lock, 'indigo', L('بياناتك لك', 'Your data stays yours'), L('خطط مؤسستك لا يراها غيرك', 'Only you see your organisation’s plans')],
-  ];
+  const exampleIcons = [Utensils, Handshake, Plane];
+  const recent = state.authenticated ? (state.recentProjects ?? []).slice(0, 3) : [];
 
   return (
     <AppShell minimalHome>
-      {/* ============ HERO ============ */}
-      <section className="v2-hero wj-hero-v3 px-4 sm:px-6 pt-10 sm:pt-12 pb-28 sm:pb-32">
+      <section className="wj-home relative flex-1 flex flex-col items-center px-4 sm:px-6 pt-6 pb-2">
         <Pattern />
-        <HeroHall ref={heroHall} chips={understood} rtl={dir === 'rtl'} />
-        <div className="relative w-full max-w-3xl mx-auto text-center">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#C9A24D]/45 bg-white/[.04] text-[#E6CC8A] text-[13px]">
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
-            {L('منصة البروتوكول والمراسم الذكية', 'The smart protocol & ceremony platform')}
-          </span>
+        <div className="relative w-full max-w-2xl mx-auto my-auto text-center">
+          <div className="wj-home-logo inline-flex flex-col items-center gap-2">
+            <WijahaEmblem className="w-14 h-14 sm:w-16 sm:h-16" />
+            <span className="wj-display text-4xl sm:text-5xl leading-none text-[var(--ink)]">
+              {ar ? BRAND.nameAr : BRAND.nameEn}
+            </span>
+          </div>
 
-          <h1 className="mt-5 font-ceremonial-ar text-4xl sm:text-6xl lg:text-[66px] font-bold leading-[1.3] sm:leading-[1.2] text-white">
-            {L('اكتب مناسبتك،', 'Describe your occasion,')}{' '}
-            <span className="text-[#F0CD85]">{L('ونجهّز لك الباقي', 'we prepare the rest')}</span>
-          </h1>
-          <p className="mt-4 text-base sm:text-lg text-white/70 max-w-xl mx-auto">
-            {L('خطة جاهزة، وترتيب جلوس، وقائمة تجهيز، وتدريب لفريقك — من سؤال واحد.', 'A ready plan, seating, checklist and team training — from one question.')}
-          </p>
+          {SHOW_TITLE ? (
+            <h1 className="mt-4 text-xl sm:text-2xl font-normal text-[var(--ink-2)]">{t.home.promise}</h1>
+          ) : (
+            <h1 className="sr-only">{t.home.promise}</h1>
+          )}
 
-          <form onSubmit={(e) => { e.preventDefault(); submitSearch(query); }} className="mt-7 text-start">
-            <div className="v2-search p-2.5 flex items-end gap-2">
-              <Search className="hidden sm:block w-6 h-6 ms-3 mb-4 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+          <form onSubmit={(e) => { e.preventDefault(); submitSearch(query); }} className="mt-6 sm:mt-8 text-start">
+            <div className="wj-home-search p-2 flex items-end gap-2">
+              <Search className="w-6 h-6 ms-2 mb-4 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
               <label htmlFor="wijaha-home-search" className="sr-only">{ar ? BRAND.promiseAr : BRAND.promiseEn}</label>
               <textarea
                 id="wijaha-home-search" ref={textareaRef} rows={1} maxLength={2000} value={query}
                 onChange={(e) => { setQuery(e.target.value); window.sessionStorage.setItem(DRAFT_QUERY_KEY, e.target.value); }}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitSearch(query); } }}
                 placeholder={t.home.placeholders[placeholderIdx]}
-                className="flex-1 min-w-0 resize-none bg-transparent px-3 py-4 text-[1.08rem] text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none leading-relaxed"
+                className="flex-1 min-w-0 resize-none bg-transparent px-1 py-3.5 text-lg text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none leading-relaxed"
               />
               <button
                 type="submit" disabled={query.trim().length < 2} aria-label={t.home.sendAria}
-                className="min-w-[56px] min-h-[56px] px-5 rounded-2xl bg-gradient-to-br from-[#E9C46A] to-[#C9973A] text-[#0A1330] font-bold inline-flex items-center justify-center gap-2 transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shrink-0"
+                className="min-w-[52px] min-h-[52px] rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] inline-flex items-center justify-center transition-opacity disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed shrink-0"
               >
-                <span className="hidden sm:inline">{L('جهّز', 'Prepare')}</span>
-                <SendIcon className="w-5 h-5" />
+                <SendIcon className="w-6 h-6" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="min-h-[56px] mt-5" aria-live="polite">
-              <AnimatePresence initial={false} mode="wait">
-                {understood.length > 0 ? (
-                  <motion.div key="u" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-wrap items-center justify-center gap-2">
-                    <span className="text-sm font-bold text-[#F0CD85] me-1">{L('فهمنا:', 'We understood:')}</span>
+            <div className="min-h-[52px] mt-4" aria-live="polite">
+              {understood.length > 0 ? (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <span className="text-sm font-bold text-[var(--gold-ink)] me-1">{L('فهمنا:', 'We understood:')}</span>
                     {understood.map((c) => {
                       const I = CHIP_ICONS[c.icon];
                       return (
-                        <motion.span key={c.key} layout initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-white text-[#0A1330] text-sm font-medium shadow-lg">
-                          <I className="w-4 h-4 text-[#B07E1E]" aria-hidden="true" />
+                        <span key={c.key} className="wj-chip">
+                          <I className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
                           {c.label}
-                        </motion.span>
+                        </span>
                       );
                     })}
-                  </motion.div>
+                  </div>
                 ) : (
-                  <motion.div key="e" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-wrap items-center justify-center gap-2.5">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
                     {t.home.examples.map((ex, i) => {
                       const I = exampleIcons[i % exampleIcons.length];
                       return (
-                        <button key={i} type="button" onClick={() => { setQuery(ex.query); submitSearch(ex.query); }}
-                          className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-sm text-white transition-colors cursor-pointer">
-                          <I className="w-4 h-4 text-[#EBCB8B]" aria-hidden="true" />
+                        <button key={i} type="button" onClick={() => { setQuery(ex.query); submitSearch(ex.query); }} className="wj-chip wj-chip-btn">
+                          <I className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
                           {ex.label}
                         </button>
                       );
                     })}
-                  </motion.div>
+                  </div>
                 )}
-              </AnimatePresence>
             </div>
           </form>
 
-          {state.authenticated && state.recentProjects && state.recentProjects.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-sm text-white/70">
-              <FolderOpen className="w-4 h-4 text-[#EBCB8B]" aria-hidden="true" />
-              {state.recentProjects.slice(0, 3).map((p) => (
-                <Link key={p.id} to={`/projects/${p.id}`} className="underline underline-offset-4 hover:text-white">{p.title}</Link>
+          {recent.length > 0 && (
+            <nav aria-label={t.home.recentProjects} className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {recent.map((p) => (
+                <Link key={p.id} to={`/projects/${p.id}`} className="wj-recent" title={p.title}>
+                  <FolderOpen className="w-5 h-5 text-[var(--gold-ink)] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{p.title}</span>
+                </Link>
               ))}
-            </div>
+            </nav>
           )}
         </div>
-      </section>
 
-      {/* ============ SAMPLE RESULT PREVIEW (overlaps the hero) ============ */}
-      <SamplePreview ar={ar} />
-
-      {/* ============ HOW IT WORKS ============ */}
-      <section className="px-4 sm:px-6 py-16 sm:py-20">
-        <div className="max-w-6xl mx-auto text-center">
-          <span className="v2-kicker"><Target className="w-4 h-4" aria-hidden="true" />{L('كيف تعمل', 'How it works')}</span>
-          <h2 className="mt-4 text-2xl sm:text-4xl text-[var(--ink)]">{L('خمس خطوات من السؤال إلى التنفيذ', 'Five steps from question to delivery')}</h2>
-          <div className="relative mt-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-y-10 gap-x-4">
-            <div className="v2-step-line hidden lg:block" aria-hidden="true" />
-            {steps.map(([I, tn, title, desc], i) => (
-              <motion.div key={title} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }} className="relative flex flex-col items-center gap-3 px-2">
-                <span className="relative">
-                  <Ico icon={I} t={tn} size={88} />
-                  <span className="absolute -top-2 -end-2 w-8 h-8 rounded-full bg-[var(--primary)] text-[var(--primary-fg)] text-sm font-bold flex items-center justify-center tabular-nums">{i + 1}</span>
-                </span>
-                <h3 className="text-xl text-[var(--ink)]">{title}</h3>
-                <p className="text-sm text-[var(--ink-2)] leading-relaxed max-w-[200px]">{desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============ WHAT YOU GET (bento) ============ */}
-      <section className="px-4 sm:px-6 py-16 sm:py-20 bg-[var(--surface-2)]/60">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center">
-            <span className="v2-kicker"><Sparkles className="w-4 h-4" aria-hidden="true" />{L('ماذا تحصل', 'What you get')}</span>
-            <h2 className="mt-4 text-2xl sm:text-4xl text-[var(--ink)]">{L('نتائج على شكل أدوات… لا نصوص طويلة', 'Results as tools, not walls of text')}</h2>
-          </div>
-          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {outputs.map(([art, title, desc], i) => (
-              <motion.div key={title} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="v2-card p-6">
-                <div className="rounded-2xl bg-[var(--bg)] p-3">{art}</div>
-                <h3 className="mt-5 text-lg text-[var(--ink)]">{title}</h3>
-                <p className="mt-1 text-sm text-[var(--ink-2)]">{desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============ WHO IT'S FOR ============ */}
-      <section className="px-4 sm:px-6 py-16 sm:py-20">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center">
-            <span className="v2-kicker"><Users className="w-4 h-4" aria-hidden="true" />{L('لمن', 'Who it’s for')}</span>
-            <h2 className="mt-4 text-2xl sm:text-4xl text-[var(--ink)]">{L('نفس مربع البحث… ونتيجة تناسب كل سائل', 'One search box, a result that fits each asker')}</h2>
-          </div>
-          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {personas.map(([I, tn, who, q]) => (
-              <button key={who} type="button" onClick={() => { setQuery(q); window.scrollTo({ top: 0, behavior: 'smooth' }); textareaRef.current?.focus(); }}
-                className="v2-card p-5 text-start flex flex-col gap-4 cursor-pointer">
-                <Ico icon={I} t={tn} />
-                <h3 className="text-lg text-[var(--ink)]">{who}</h3>
-                <p className="text-sm leading-relaxed rounded-2xl rounded-ss-sm px-3.5 py-2.5" style={tone(tn)}>«{q}»</p>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============ TRUST ============ */}
-      <section className="px-4 sm:px-6 pb-16 sm:pb-20">
-        <div className="v2-hero max-w-6xl mx-auto !rounded-[36px] px-6 sm:px-12 py-12">
-          <Pattern />
-          <div className="relative grid grid-cols-1 md:grid-cols-3 gap-8">
-            {trust.map(([I, , title, desc]) => (
-              <div key={title} className="flex items-start gap-4">
-                <span className="v2-ico w-14 h-14 bg-white/10 border border-[#E8C882]/40 text-[#EBCB8B]"><I className="w-6 h-6" strokeWidth={1.8} aria-hidden="true" /></span>
-                <div>
-                  <h3 className="text-lg text-white">{title}</h3>
-                  <p className="mt-1 text-sm text-white/70 leading-relaxed">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Link to="/about" className="wj-home-how">{L('كيف تعمل وجاهة؟', 'How does Wijaha work?')}</Link>
       </section>
     </AppShell>
   );

@@ -1,15 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
-  BarChart3,
-  BookOpen,
-  CheckCircle2,
-  ClipboardList,
-  FlaskConical,
-  Inbox,
-  Play,
-  ShieldAlert,
-  ShieldCheck,
+  BarChart3, BookOpen, Check, ClipboardList, FolderOpen, Play, ShieldCheck, Sparkles, TriangleAlert,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import {
@@ -362,13 +353,13 @@ export function AdminPage() {
     {
       id: 'requests',
       label: t.admin.tabs.requests,
-      icon: Inbox,
+      icon: FolderOpen,
       visible: role === 'platform_admin' || role === 'senior_reviewer' || role === 'expert',
     },
     {
       id: 'evals',
       label: t.admin.tabs.evals,
-      icon: FlaskConical,
+      icon: Sparkles,
       visible: role === 'platform_admin' || role === 'senior_reviewer',
     },
     {
@@ -431,7 +422,7 @@ export function AdminPage() {
           </section>
         ) : forbidden ? (
           <EmptyState
-            icon={<ShieldAlert className="w-5 h-5" />}
+            icon={<TriangleAlert className="w-5 h-5" />}
             title={
               locale === 'ar'
                 ? 'الوصول مقتصر على مسؤولي الحوكمة والمراجعين'
@@ -466,13 +457,13 @@ export function AdminPage() {
                     key={item.id}
                     type="button"
                     onClick={() => setTab(item.id)}
-                    className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                    className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
                       active
                         ? 'bg-[var(--primary)] text-[var(--bg)]'
                         : 'bg-[var(--surface)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--ink)]'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon className="w-5 h-5" />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -518,7 +509,7 @@ export function AdminPage() {
                   {detectedConflicts.length > 0 && (
                     <div className="rounded-lg border border-[var(--warning)]/45 bg-[var(--surface-2)] p-3.5 text-xs space-y-1">
                       <p className="font-bold text-[var(--warning)] flex items-center gap-1.5">
-                        <AlertTriangle className="w-4 h-4" />
+                        <TriangleAlert className="w-5 h-5" />
                         <span>
                           {locale === 'ar'
                             ? 'تنبيه تشابه دلالي مع قواعد قائمة:'
@@ -640,7 +631,7 @@ export function AdminPage() {
                       <p className="text-xs font-mono text-[var(--gold-ink)]" dir="ltr">
                         {r.id} · sensitivity={r.sensitivity} · status={r.status}
                       </p>
-                      <p className="text-sm font-semibold text-[var(--ink)]">{r.titleAr}</p>
+                      <p className="text-sm font-bold text-[var(--ink)]">{r.titleAr}</p>
                       <p className="text-xs text-[var(--ink-2)]">{r.bodyAr}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -662,7 +653,7 @@ export function AdminPage() {
                             size="sm"
                             onClick={() => void handleRuleStatus(r.id, 'approved')}
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <Check className="w-5 h-5" />
                             <span>{locale === 'ar' ? 'اعتماد' : 'Approve'}</span>
                           </Button>
                           <Button
@@ -707,7 +698,7 @@ export function AdminPage() {
                         <p className="text-xs font-mono font-bold text-[var(--gold-ink)]" dir="ltr">
                           {sr.id} · {sr.serviceId} · owner={sr.assignedOwner}
                         </p>
-                        <p className="text-sm font-semibold text-[var(--ink)]">
+                        <p className="text-sm font-bold text-[var(--ink)]">
                           {sr.requesterName} ({sr.requesterEmail})
                         </p>
                         <p className="text-xs text-[var(--ink-2)]">{sr.clientNotes}</p>
@@ -764,7 +755,7 @@ export function AdminPage() {
                     </p>
                   </div>
                   <Button variant="primary" loading={runningEvals} onClick={() => void handleRunEvals()}>
-                    <Play className="w-4 h-4" />
+                    <Play className="w-5 h-5" />
                     <span>{locale === 'ar' ? 'تشغيل 60 اختباراً الآن' : 'Run 60 Evals Now'}</span>
                   </Button>
                 </div>
@@ -778,27 +769,27 @@ export function AdminPage() {
                       <p className="text-lg font-bold text-[var(--success)]">
                         {er.intentAccuracyPct}%
                       </p>
-                      <p className="text-[11px] text-[var(--ink-3)]">Intent (≥85%)</p>
+                      <p className="text-xs text-[var(--ink-3)]">Intent (≥85%)</p>
                     </div>
                     <div>
                       <p className="text-lg font-bold text-[var(--success)]">{er.recallPct}%</p>
-                      <p className="text-[11px] text-[var(--ink-3)]">Recall@10 (≥80%)</p>
+                      <p className="text-xs text-[var(--ink-3)]">Recall@10 (≥80%)</p>
                     </div>
                     <div>
                       <p className="text-lg font-bold text-[var(--success)]">{er.schemaPassPct}%</p>
-                      <p className="text-[11px] text-[var(--ink-3)]">Schema (≥98%)</p>
+                      <p className="text-xs text-[var(--ink-3)]">Schema (≥98%)</p>
                     </div>
                     <div>
                       <p className="text-lg font-bold text-[var(--success)]">
                         {er.highSensitivityPassPct}%
                       </p>
-                      <p className="text-[11px] text-[var(--ink-3)]">High-Sens (100%)</p>
+                      <p className="text-xs text-[var(--ink-3)]">High-Sens (100%)</p>
                     </div>
                     <div>
                       <p className="text-lg font-bold text-[var(--ink)]">
                         {er.hallucinatedRulesCount}
                       </p>
-                      <p className="text-[11px] text-[var(--ink-3)]">Hallucinated IDs</p>
+                      <p className="text-xs text-[var(--ink-3)]">Hallucinated IDs</p>
                     </div>
                   </div>
                 ))}
@@ -845,7 +836,7 @@ function KpiCard({ label, value, sub }: { label: string; value: number; sub: str
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-1">
       <p className="text-xs text-[var(--ink-2)]">{label}</p>
       <p className="text-2xl font-bold text-[var(--ink)] tabular-nums">{value}</p>
-      <p className="text-[11px] font-mono text-[var(--gold-ink)]">{sub}</p>
+      <p className="text-xs font-mono text-[var(--gold-ink)]">{sub}</p>
     </div>
   );
 }
@@ -862,7 +853,7 @@ function ExpertAvatarRowEditor({
   const [url, setUrl] = useState(expert.avatarUrl || '');
   return (
     <div className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3 flex flex-col sm:flex-row sm:items-center gap-2">
-      <span className="text-xs font-semibold text-[var(--ink)] min-w-[160px]">
+      <span className="text-xs font-bold text-[var(--ink)] min-w-[160px]">
         {locale === 'ar' ? expert.nameAr : expert.nameEn}
       </span>
       <input

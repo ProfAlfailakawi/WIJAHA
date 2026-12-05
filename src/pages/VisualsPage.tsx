@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Armchair, Camera, Download, Flag, GalleryVerticalEnd, ImageDown, Minus, Play, Plus, Route, Share2, Sparkles, Utensils } from 'lucide-react';
-import { SectionTabs } from '../components/layout/SectionTabs';
+import {
+  Download, Minus, Play, Plus, Share2,
+} from 'lucide-react';
+import { Sheet } from '../components/ui/Sheet';
 import { AppShell } from '../components/layout/AppShell';
 import { downloadPng, downloadSvg, shareOrDownloadPng } from '../components/visuals/export.ts';
 import { PlaceSetting } from '../components/visuals/PlaceSetting';
@@ -80,20 +82,20 @@ function ExportBar({ getSvg, name, locale, share = false, scale = 2 }: { getSvg:
     }
   };
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
-  const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface-2)] disabled:opacity-50 cursor-pointer transition-colors';
+  const btn = 'min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] disabled:opacity-50 cursor-pointer transition-colors';
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tr(locale, 'تصدير', 'Export')}>
       <button type="button" className={btn} disabled={busy} onClick={() => run((s) => downloadPng(s, name, scale))} data-testid="export-png">
-        <ImageDown className="w-4 h-4" aria-hidden="true" />
+        <Download className="w-5 h-5" aria-hidden="true" />
         {tr(locale, 'حمّل PNG', 'Download PNG')}
       </button>
       <button type="button" className={btn} disabled={busy} onClick={() => run((s) => downloadSvg(s, name))} data-testid="export-svg">
-        <Download className="w-4 h-4" aria-hidden="true" />
+        <Download className="w-5 h-5" aria-hidden="true" />
         SVG
       </button>
       {share && canShare && (
         <button type="button" className={btn} disabled={busy} onClick={() => run((s) => shareOrDownloadPng(s, name, name, scale))}>
-          <Share2 className="w-4 h-4" aria-hidden="true" />
+          <Share2 className="w-5 h-5" aria-hidden="true" />
           {tr(locale, 'مشاركة', 'Share')}
         </button>
       )}
@@ -102,27 +104,65 @@ function ExportBar({ getSvg, name, locale, share = false, scale = 2 }: { getSvg:
   );
 }
 
-function Section({ id, icon: Icon, title, desc, children }: { id: string; icon: React.ComponentType<{ className?: string }>; title: string; desc: string; children: React.ReactNode }) {
+function Section({ id, desc, children }: { id: string; desc: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24">
-      <div className="flex items-start gap-3 mb-4">
-        <span className="w-11 h-11 rounded-2xl bg-[var(--t-gold)] text-[var(--c-gold)] flex items-center justify-center shrink-0">
-          <Icon className="w-5 h-5" />
-        </span>
-        <div>
-          <h2 id={`${id}-h`} className="text-xl sm:text-2xl font-bold text-[var(--ink)]">{title}</h2>
-          <p className="text-sm text-[var(--ink-2)] leading-relaxed mt-0.5">{desc}</p>
-        </div>
-      </div>
-      <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:p-5">{children}</div>
-    </section>
+    <div id={id} className="space-y-4">
+      <p className="text-sm text-[var(--ink-2)] leading-relaxed">{desc}</p>
+      {children}
+    </div>
   );
 }
 
-const chip = (active: boolean) =>
-  `min-h-[40px] rounded-full border px-4 text-sm font-semibold cursor-pointer transition-colors ${
-    active ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--bg)] text-[var(--ink-2)] border-[var(--line)] hover:text-[var(--ink)]'
-  }`;
+/* Gallery thumbnails: one pen (a 1.5 navy line, an ivory fill, one gold dot). */
+const PEN = { stroke: 'var(--fx-navy)', strokeWidth: 1.5, fill: 'var(--fx-ivory)' } as const;
+const DOT = 'var(--fx-gold)';
+const THUMBS: Record<string, React.ReactNode> = {
+  seating: (
+    <svg viewBox="0 0 160 100" aria-hidden="true">
+      <rect x="40" y="20" width="80" height="60" rx="8" {...PEN} />
+      {[[60, 12], [80, 12], [100, 12], [60, 88], [80, 88], [100, 88], [30, 50], [130, 50]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="6" {...PEN} fill={i === 1 ? DOT : PEN.fill} stroke={i === 1 ? DOT : PEN.stroke} />)}
+    </svg>
+  ),
+  podium: (
+    <svg viewBox="0 0 160 100" aria-hidden="true">
+      <path d="M40 86V22M120 86V22" {...PEN} fill="none" />
+      <path d="M40 24h22l-4 8 4 8H40M120 24H98l4 8-4 8h18" {...PEN} />
+      <path d="M66 86l4-34h20l4 34z" {...PEN} />
+      <circle cx="80" cy="44" r="5" fill={DOT} />
+      <path d="M24 88h112" stroke="var(--fx-navy)" strokeWidth="1.5" />
+    </svg>
+  ),
+  reception: (
+    <svg viewBox="0 0 160 100" aria-hidden="true">
+      <path d="M20 80C50 80 50 24 80 24s30 56 60 56" fill="none" stroke="var(--fx-navy)" strokeWidth="1.5" strokeDasharray="4 5" />
+      {[[20, 80], [80, 24], [140, 80]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="7" {...PEN} fill={i === 1 ? DOT : PEN.fill} stroke={i === 1 ? DOT : PEN.stroke} />)}
+    </svg>
+  ),
+  table: (
+    <svg viewBox="0 0 160 100" aria-hidden="true">
+      <circle cx="80" cy="54" r="26" {...PEN} />
+      <circle cx="80" cy="54" r="16" {...PEN} />
+      <path d="M40 30v48M46 30v48M114 30v48M122 30c6 8 6 16 0 22v26" fill="none" stroke="var(--fx-navy)" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="126" cy="18" r="6" fill={DOT} />
+    </svg>
+  ),
+  card: (
+    <svg viewBox="0 0 160 100" aria-hidden="true">
+      <rect x="56" y="8" width="48" height="84" rx="6" {...PEN} />
+      <circle cx="80" cy="26" r="5" fill={DOT} />
+      {[44, 56, 68].map((y, i) => <path key={y} d={`M66 ${y}H${94 - i * 6}`} stroke="var(--fx-navy)" strokeWidth="1.5" strokeLinecap="round" />)}
+    </svg>
+  ),
+  timeline: (
+    <svg viewBox="0 0 160 100" aria-hidden="true">
+      <path d="M24 50H136" stroke="var(--fx-navy)" strokeWidth="1.5" />
+      {[24, 52, 80, 108, 136].map((x, i) => <circle key={x} cx={x} cy="50" r="7" {...PEN} fill={i === 0 ? DOT : PEN.fill} stroke={i === 0 ? DOT : PEN.stroke} />)}
+    </svg>
+  ),
+};
+
+/** The one chip style (phase 6-b); its state is read from aria-selected / aria-checked. */
+const chip = (_active: boolean) => 'wj-chip wj-chip-toggle';
 
 export function VisualsPage() {
   const { locale } = useI18n();
@@ -159,37 +199,51 @@ export function VisualsPage() {
   const cardRef = useRef<SVGSVGElement>(null);
   const points = pointsText.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5);
 
-  const sections = [
-    { id: 'seating', label: ar ? 'الجلوس' : 'Seating' },
-    { id: 'reception', label: ar ? 'الاستقبال' : 'Reception' },
-    { id: 'table', label: ar ? 'المائدة' : 'Table' },
-    { id: 'podium', label: ar ? 'المنصة والأعلام' : 'Podium & flags' },
-    { id: 'card', label: ar ? 'بطاقة المشاركة' : 'Share card' },
-    { id: 'timeline', label: ar ? 'البرنامج' : 'Programme' },
+  const [open, setOpen] = useState<string | null>(null);
+  const [cat, setCat] = useState<'all' | 'room' | 'host' | 'share'>('all');
+  const CATS: Array<{ id: 'all' | 'room' | 'host' | 'share'; label: string }> = [
+    { id: 'all', label: ar ? 'الكل' : 'All' },
+    { id: 'room', label: ar ? 'القاعة' : 'Room' },
+    { id: 'host', label: ar ? 'الضيافة' : 'Hosting' },
+    { id: 'share', label: ar ? 'المشاركة' : 'Sharing' },
   ];
+  const sections = [
+    { id: 'seating', cat: 'room', label: ar ? 'الجلوس' : 'Seating' },
+    { id: 'podium', cat: 'room', label: ar ? 'المنصة والأعلام' : 'Podium & flags' },
+    { id: 'reception', cat: 'host', label: ar ? 'الاستقبال' : 'Reception' },
+    { id: 'table', cat: 'host', label: ar ? 'المائدة' : 'Table' },
+    { id: 'card', cat: 'share', label: ar ? 'بطاقة المشاركة' : 'Share card' },
+    { id: 'timeline', cat: 'share', label: ar ? 'البرنامج' : 'Programme' },
+  ];
+  const close = () => setOpen(null);
 
   return (
     <AppShell>
-      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
-        <header className="v2-hero !rounded-[28px] px-6 sm:px-10 py-9 sm:py-12 space-y-4">
-          <span className="inline-flex items-center gap-2 text-[0.72rem] tracking-[0.35em] text-[var(--gold)] uppercase">
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            {ar ? 'المكتبة المرئية' : 'Visual library'}
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold leading-[1.2] text-[var(--primary-fg)]">
-            {ar ? 'البروتوكول يُرى قبل أن يُقرأ' : 'Protocol you can see before you read it'}
-          </h1>
-          <p className="max-w-3xl text-[var(--primary-fg)]/80 leading-relaxed sm:text-lg">
-            {ar
-              ? 'مخططات جلوس ومسارات استقبال ومائدة رسمية ومنصات وبطاقات للمشاركة، تُرسم لحظياً في متصفحك، مجانية بالكامل، وقابلة للتحميل صورةً أو ملف SVG.'
-              : 'Seating plans, reception paths, formal table settings, stages and shareable cards, drawn instantly in your browser: completely free and downloadable as an image or SVG.'}
-          </p>
+      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        <header className="wj-page-head">
+          <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{ar ? 'المكتبة المرئية' : 'Visual library'}</h1>
         </header>
 
-        <SectionTabs items={sections} label={ar ? 'أقسام المكتبة' : 'Library sections'} />
+        <div className="wj-tablist" role="tablist" aria-label={ar ? 'الفئات' : 'Categories'}>
+          {CATS.map((c) => (
+            <button key={c.id} type="button" role="tab" aria-selected={cat === c.id} className="wj-tabbtn" onClick={() => setCat(c.id)}>{c.label}</button>
+          ))}
+        </div>
+
+        <ul className="wj-gallery" aria-label={ar ? 'المرئيات' : 'Visuals'}>
+          {sections.filter((x) => cat === 'all' || x.cat === cat).map((x) => (
+            <li key={x.id}>
+              <button type="button" className="wj-thumb" onClick={() => setOpen(x.id)} aria-haspopup="dialog" data-testid={`vis-open-${x.id}`}>
+                <span className="wj-thumb-art">{THUMBS[x.id]}</span>
+                <span className="wj-thumb-label">{x.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
 
         {/* 1. Seating ------------------------------------------------------------------ */}
-        <Section id="seating" icon={Armchair} title={ar ? 'مخططات الجلوس بالأسبقية' : 'Seating plans by precedence'} desc={ar ? 'اختر نوع القاعة وعدد الضيوف، وشاهد كل ضيف يأخذ مقعده بالترتيب الصحيح.' : 'Pick the room and guest count, and watch every guest take the right seat in order.'}>
+        <Sheet full open={open === 'seating'} onClose={close} title={ar ? 'مخططات الجلوس بالأسبقية' : 'Seating plans by precedence'} id="vis-seating">
+          <Section id="seating" desc={ar ? 'اختر نوع القاعة وعدد الضيوف، وشاهد كل ضيف يأخذ مقعده بالترتيب الصحيح.' : 'Pick the room and guest count, and watch every guest take the right seat in order.'}>
           <div className="flex flex-wrap items-center gap-2 mb-4" role="tablist" aria-label={ar ? 'نوع التخطيط' : 'Layout'}>
             {(Object.keys(LAYOUT_NAMES) as LayoutKind[]).map((k) => (
               <button
@@ -212,17 +266,17 @@ export function VisualsPage() {
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <div className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--bg)] p-1" role="group" aria-label={ar ? 'عدد الضيوف' : 'Guest count'}>
               <button type="button" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-[var(--surface-2)] cursor-pointer disabled:opacity-40" disabled={count <= MIN_SEATS} onClick={() => setCount((c) => Math.max(MIN_SEATS, c - 1))} aria-label={ar ? 'أنقص' : 'Fewer'}>
-                <Minus className="w-4 h-4" />
+                <Minus className="w-5 h-5" />
               </button>
               <span className="min-w-[88px] text-center text-sm font-bold tabular-nums text-[var(--ink)]" aria-live="polite">
                 {count} {ar ? 'ضيفاً' : 'guests'}
               </span>
               <button type="button" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-[var(--surface-2)] cursor-pointer disabled:opacity-40" disabled={count >= max} onClick={() => setCount((c) => Math.min(max, c + 1))} aria-label={ar ? 'أزِد' : 'More'}>
-                <Plus className="w-4 h-4" />
+                <Plus className="w-5 h-5" />
               </button>
             </div>
             <button type="button" onClick={() => setPlayKey((n) => n + 1)} className="min-h-[44px] inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[var(--bg)] cursor-pointer" data-testid="seat-play">
-              <Play className="w-4 h-4" aria-hidden="true" />
+              <Play className="w-5 h-5" aria-hidden="true" />
               {ar ? 'شغّل الجلوس' : 'Play seating'}
             </button>
           </div>
@@ -232,7 +286,7 @@ export function VisualsPage() {
           <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
             <p className="text-sm text-[var(--ink-2)] leading-relaxed max-w-2xl">
               {tr(locale, LAYOUT_NOTE[layout].ar, LAYOUT_NOTE[layout].en)}{' '}
-              <button type="button" onClick={() => setRule(LAYOUT_RULE[layout])} className="font-mono text-[11px] underline text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer" dir="ltr">
+              <button type="button" onClick={() => setRule(LAYOUT_RULE[layout])} className="font-mono text-xs underline text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer" dir="ltr">
                 {LAYOUT_RULE[layout]}
               </button>
             </p>
@@ -242,9 +296,11 @@ export function VisualsPage() {
             <SeatLegend seats={seats} locale={locale} selectedId={selected} onSelect={setSelected} />
           </div>
         </Section>
+        </Sheet>
 
         {/* 2. Reception ----------------------------------------------------------------- */}
-        <Section id="reception" icon={Route} title={ar ? 'مسار الاستقبال المتحرك' : 'The animated reception path'} desc={ar ? 'تابع الضيف خطوة بخطوة من الوصول إلى الوداع، مع ما يُقال ويُفعل في كل محطة.' : 'Follow the guest step by step from arrival to farewell, with what to say and do at each stop.'}>
+        <Sheet full open={open === 'reception'} onClose={close} title={ar ? 'مسار الاستقبال' : 'The reception path'} id="vis-reception">
+          <Section id="reception" desc={ar ? 'تابع الضيف خطوة بخطوة من الوصول إلى الوداع، مع ما يُقال ويُفعل في كل محطة.' : 'Follow the guest step by step from arrival to farewell, with what to say and do at each stop.'}>
           <div className="flex flex-wrap gap-2 mb-4" role="tablist">
             {([['majlis', ar ? 'زيارة مجلس خليجي' : 'Gulf majlis visit'], ['delegation', ar ? 'استقبال وفد رسمي' : 'Official delegation']] as Array<[PathVariant, string]>).map(([k, label]) => (
               <button key={k} role="tab" aria-selected={variant === k} type="button" className={chip(variant === k)} onClick={() => setVariant(k)}>
@@ -257,17 +313,21 @@ export function VisualsPage() {
             <ExportBar getSvg={() => pathRef.current} name={`wijaha-reception-${variant}`} locale={locale} />
           </div>
         </Section>
+        </Sheet>
 
         {/* 3. Table --------------------------------------------------------------------- */}
-        <Section id="table" icon={Utensils} title={ar ? 'المائدة الرسمية من الخارج إلى الداخل' : 'The formal table, outside in'} desc={ar ? 'اضغط على كل مرحلة لتضيء الأدوات المناسبة لها، أو شغّل العرض الكامل.' : 'Tap each course to light up the right cutlery, or play the full sequence.'}>
+        <Sheet full open={open === 'table'} onClose={close} title={ar ? 'المائدة الرسمية' : 'The formal table'} id="vis-table">
+          <Section id="table" desc={ar ? 'اضغط على كل مرحلة لتضيء الأدوات المناسبة لها، أو شغّل العرض الكامل.' : 'Tap each course to light up the right cutlery, or play the full sequence.'}>
           <PlaceSetting ref={tableRef} locale={locale} onRuleClick={setRule} />
           <div className="mt-3">
             <ExportBar getSvg={() => tableRef.current} name="wijaha-place-setting" locale={locale} />
           </div>
         </Section>
+        </Sheet>
 
         {/* 4. Podium ---------------------------------------------------------------------- */}
-        <Section id="podium" icon={Flag} title={ar ? 'المنصة والأعلام والصورة التذكارية' : 'Podium, flags and the group photo'} desc={ar ? 'ثلاثة مشاهد بروتوكولية شائعة: توقيع اتفاقية، ومنصة كلمة، وصورة تذكارية.' : 'Three common protocol scenes: a signing, a speech stage and a commemorative photo.'}>
+        <Sheet full open={open === 'podium'} onClose={close} title={ar ? 'المنصة والأعلام' : 'Podium and flags'} id="vis-podium">
+          <Section id="podium" desc={ar ? 'ثلاثة مشاهد بروتوكولية شائعة: توقيع اتفاقية، ومنصة كلمة، وصورة تذكارية.' : 'Three common protocol scenes: a signing, a speech stage and a commemorative photo.'}>
           <div className="flex flex-wrap gap-2 mb-4" role="tablist">
             {(Object.keys(SCENE_NAMES) as PodiumScene[]).map((k) => (
               <button key={k} role="tab" aria-selected={scene === k} type="button" className={chip(scene === k)} onClick={() => setScene(k)}>
@@ -280,28 +340,30 @@ export function VisualsPage() {
             <ExportBar getSvg={() => podiumRef.current} name={`wijaha-${scene}`} locale={locale} />
           </div>
         </Section>
+        </Sheet>
 
         {/* 5. Share card ------------------------------------------------------------------- */}
-        <Section id="card" icon={GalleryVerticalEnd} title={ar ? 'بطاقة المشاركة' : 'The share card'} desc={ar ? 'حوّل أي نصيحة إلى بطاقة أنيقة بمقاس 4:5 جاهزة لواتساب وإنستغرام.' : 'Turn any advice into an elegant 4:5 card ready for WhatsApp and Instagram.'}>
+        <Sheet full open={open === 'card'} onClose={close} title={ar ? 'بطاقة المشاركة' : 'The share card'} id="vis-card">
+          <Section id="card" desc={ar ? 'حوّل أي نصيحة إلى بطاقة أنيقة بمقاس 4:5 جاهزة لواتساب وإنستغرام.' : 'Turn any advice into an elegant 4:5 card ready for WhatsApp and Instagram.'}>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
             <div className="rounded-2xl overflow-hidden border border-[var(--line)] shadow-sm max-w-[420px] w-full mx-auto">
               <ShareCard ref={cardRef} locale={locale} kicker={kicker} title={title} points={points} accent={accent} />
             </div>
             <div className="space-y-4">
               <label className="block">
-                <span className="text-xs font-semibold text-[var(--ink-2)]">{ar ? 'الشارة العلوية' : 'Top label'}</span>
+                <span className="text-xs font-bold text-[var(--ink-2)]">{ar ? 'الشارة العلوية' : 'Top label'}</span>
                 <input value={kicker} onChange={(e) => setKicker(e.target.value.slice(0, 40))} className="mt-1 w-full min-h-[44px] rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm" />
               </label>
               <label className="block">
-                <span className="text-xs font-semibold text-[var(--ink-2)]">{ar ? 'العنوان' : 'Title'}</span>
+                <span className="text-xs font-bold text-[var(--ink-2)]">{ar ? 'العنوان' : 'Title'}</span>
                 <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 90))} className="mt-1 w-full min-h-[44px] rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm" />
               </label>
               <label className="block">
-                <span className="text-xs font-semibold text-[var(--ink-2)]">{ar ? 'النقاط (سطر لكل نقطة، حتى 5)' : 'Points (one per line, up to 5)'}</span>
+                <span className="text-xs font-bold text-[var(--ink-2)]">{ar ? 'النقاط (سطر لكل نقطة، حتى 5)' : 'Points (one per line, up to 5)'}</span>
                 <textarea value={pointsText} onChange={(e) => setPointsText(e.target.value.slice(0, 700))} rows={6} className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm leading-relaxed" />
               </label>
               <div>
-                <span className="text-xs font-semibold text-[var(--ink-2)] block mb-1.5">{ar ? 'اللون' : 'Accent'}</span>
+                <span className="text-xs font-bold text-[var(--ink-2)] block mb-1.5">{ar ? 'اللون' : 'Accent'}</span>
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={ar ? 'اللون' : 'Accent'}>
                   {(Object.keys(ACCENTS) as CardAccent[]).map((k) => (
                     <button key={k} type="button" role="radio" aria-checked={accent === k} onClick={() => setAccent(k)} className={`${chip(accent === k)} inline-flex items-center gap-2`}>
@@ -315,11 +377,14 @@ export function VisualsPage() {
             </div>
           </div>
         </Section>
+        </Sheet>
 
         {/* 6. Timeline ------------------------------------------------------------------------ */}
-        <Section id="timeline" icon={Camera} title={ar ? 'برنامج الزيارة المصوّر' : 'The illustrated visit programme'} desc={ar ? 'كل بند يأخذ أيقونته ولونه تلقائياً، والبرنامج يظهر تدريجياً كما تتصفحه.' : 'Every item gets its icon and colour automatically, and the programme unfolds as you scroll.'}>
+        <Sheet full open={open === 'timeline'} onClose={close} title={ar ? 'برنامج الزيارة' : 'The visit programme'} id="vis-timeline">
+          <Section id="timeline" desc={ar ? 'كل بند يأخذ أيقونته ولونه تلقائياً، والبرنامج يظهر تدريجياً كما تتصفحه.' : 'Every item gets its icon and colour automatically, and the programme unfolds as you scroll.'}>
           <VisualTimeline days={ar ? SAMPLE_PROGRAM_AR : SAMPLE_PROGRAM_EN} locale={locale} onInspectRule={setRule} />
         </Section>
+        </Sheet>
       </div>
       <RuleDialog ruleId={rule} locale={locale} onClose={() => setRule(null)} />
     </AppShell>

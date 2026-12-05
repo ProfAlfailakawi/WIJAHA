@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
+import { FX, FXN } from '../../config/palette';
 export type ShowcaseKind = 'table' | 'podium';
 
-const GOLD = 0xd9b865;
+const GOLD = FXN['gold'];
 const metal = (c: number, r = 0.25) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.95, roughness: r });
 const std = (c: number, r = 0.7, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
 // Plain transparency rather than physical transmission: far cheaper, so it also runs well on phones.
-const glass = () => new THREE.MeshStandardMaterial({ color: 0xcfe0ff, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false });
+const glass = () => new THREE.MeshStandardMaterial({ color: FXN['ivory'], roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false });
 
 function lathe(points: Array<[number, number]>, mat: THREE.Material, seg = 48): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), seg), mat);
@@ -15,17 +16,17 @@ function lathe(points: Array<[number, number]>, mat: THREE.Material, seg = 48): 
   return m;
 }
 
-function tagTexture(text: string, accent = '#d9b865'): THREE.CanvasTexture {
+function tagTexture(text: string, accent: string = FX['gold']): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 256;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#fbf7ee';
+  g.fillStyle = FX['ivory'];
   g.fillRect(0, 0, 512, 256);
   g.strokeStyle = accent;
   g.lineWidth = 10;
   g.strokeRect(14, 14, 484, 228);
-  g.fillStyle = '#14213d';
+  g.fillStyle = FX['navy'];
   g.textAlign = 'center';
   g.font = "700 64px Alexandria, 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Segoe UI', sans-serif";
   g.fillText(text, 256, 150);
@@ -76,10 +77,10 @@ export class ShowcaseScene {
     el.setAttribute('data-testid', 'showcase-canvas');
     host.appendChild(el);
 
-    this.scene.background = new THREE.Color(0x0e1630);
-    this.scene.fog = new THREE.Fog(0x0e1630, 8, 22);
-    this.scene.add(new THREE.HemisphereLight(0xfff3dc, 0x2a3358, 0.9));
-    const key = new THREE.DirectionalLight(0xfff0d0, 2.2);
+    this.scene.background = new THREE.Color(FXN['navy']);
+    this.scene.fog = new THREE.Fog(FXN['navy'], 8, 22);
+    this.scene.add(new THREE.HemisphereLight(FXN['sand'], FXN['navy-2'], 0.9));
+    const key = new THREE.DirectionalLight(FXN['cream'], 2.2);
     key.position.set(-2.5, 5, 3);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -91,7 +92,7 @@ export class ShowcaseScene {
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.01;
     this.scene.add(key);
-    const rim = new THREE.DirectionalLight(0x6fb2ff, 0.9);
+    const rim = new THREE.DirectionalLight(FXN['slate'], 0.9);
     rim.position.set(3, 3, -4);
     this.scene.add(rim);
 
@@ -110,7 +111,7 @@ export class ShowcaseScene {
 
   // ------------------------------------------------------------ place setting
   private buildTable() {
-    const cloth = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.05, 72), std(0xfbf7ee, 0.9));
+    const cloth = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.05, 72), std(FXN['ivory'], 0.9));
     cloth.position.y = -0.025;
     cloth.receiveShadow = true;
     const edge = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.012, 8, 96), metal(GOLD));
@@ -120,14 +121,14 @@ export class ShowcaseScene {
     // Plates: charger (gold), dinner plate, side plate (bread) at the upper left.
     const charger = lathe([[0, 0], [0.34, 0], [0.36, 0.015], [0.34, 0.02], [0, 0.02]], metal(GOLD, 0.3));
     charger.position.set(0, 0.002, 0.25);
-    const dinner = lathe([[0, 0.018], [0.24, 0.018], [0.27, 0.04], [0.26, 0.042], [0.23, 0.026], [0, 0.026]], std(0xffffff, 0.25));
+    const dinner = lathe([[0, 0.018], [0.24, 0.018], [0.27, 0.04], [0.26, 0.042], [0.23, 0.026], [0, 0.026]], std(FXN['ivory'], 0.25));
     dinner.position.copy(charger.position);
-    const bread = lathe([[0, 0], [0.12, 0], [0.145, 0.025], [0.135, 0.027], [0.11, 0.012], [0, 0.012]], std(0xffffff, 0.25));
+    const bread = lathe([[0, 0], [0.12, 0], [0.145, 0.025], [0.135, 0.027], [0.11, 0.012], [0, 0.012]], std(FXN['ivory'], 0.25));
     bread.position.set(0.55, 0.002, -0.05);
     this.scene.add(charger, dinner, bread);
 
     // Napkin folded on the plate.
-    const napkin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.16), std(0x1b2a55, 0.95));
+    const napkin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.16), std(FXN['navy-2'], 0.95));
     napkin.position.set(0, 0.055, 0.25);
     napkin.rotation.y = 0.35;
     napkin.castShadow = true;
@@ -137,7 +138,7 @@ export class ShowcaseScene {
     this.scene.add(napkin, band);
 
     // Cutlery. Outside-in order: fork on the left, knife (blade towards the plate) and spoon on the right.
-    const steel = new THREE.MeshStandardMaterial({ color: 0xe6e6e6, metalness: 0.55, roughness: 0.28 });
+    const steel = new THREE.MeshStandardMaterial({ color: FXN['ivory'], metalness: 0.55, roughness: 0.28 });
     const fork = (x: number, len: number) => {
       const g = new THREE.Group();
       const handle = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.006, len), steel);
@@ -190,13 +191,13 @@ export class ShowcaseScene {
     this.scene.add(card);
 
     // A candle and a small flower bowl as quiet decoration at the table's centre.
-    const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 20), std(0xf3ead2, 0.6));
+    const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 20), std(FXN['sand'], 0.6));
     candle.position.set(-0.55, 0.14, 0.75);
     candle.castShadow = true;
-    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), new THREE.MeshBasicMaterial({ color: FXN['gold'] }));
     flame.scale.set(1, 1.7, 1);
     flame.position.set(-0.55, 0.3, 0.75);
-    const glow = new THREE.PointLight(0xffb868, 0.9, 1.6);
+    const glow = new THREE.PointLight(FXN['gold'], 0.9, 1.6);
     glow.position.set(-0.55, 0.32, 0.75);
     this.scene.add(candle, flame, glow);
 
@@ -208,32 +209,32 @@ export class ShowcaseScene {
 
   // ------------------------------------------------------------ podium and flags
   private buildPodium() {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 20), std(0x1a2347, 0.55, 0.1));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 20), std(FXN['navy-2'], 0.55, 0.1));
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     this.scene.add(floor);
-    const stage = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.5, 3.2), std(0x6b4b22, 0.5));
+    const stage = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.5, 3.2), std(FXN['wood'], 0.5));
     stage.position.set(0, 0.25, -3.2);
     stage.castShadow = stage.receiveShadow = true;
     const edge = new THREE.Mesh(new THREE.BoxGeometry(9.62, 0.04, 3.22), metal(GOLD));
     edge.position.set(0, 0.52, -3.2);
     this.scene.add(stage, edge);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.4), std(0x1b2a55, 0.9));
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.4), std(FXN['navy-2'], 0.9));
     back.position.set(0, 2.2, -4.85);
     back.receiveShadow = true;
     this.scene.add(back);
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.9), new THREE.MeshStandardMaterial({ map: tagTexture('شعار الجهة', '#5eead4'), roughness: 0.7 }));
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.9), new THREE.MeshStandardMaterial({ map: tagTexture('شعار الجهة', FX['sand']), roughness: 0.7 }));
     banner.position.set(0, 3.15, -4.82);
     this.scene.add(banner);
 
     // Podium
     const podium = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.6), std(0x5a3f1c, 0.45));
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.6), std(FXN['wood'], 0.45));
     body.position.y = 0.575;
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.07, 0.7), std(0x7a5a2a, 0.4));
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.07, 0.7), std(FXN['wood'], 0.4));
     top.position.y = 1.18;
     top.rotation.x = -0.16;
-    const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.4), metal(0x222222, 0.3));
+    const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.4), metal(FXN['navy'], 0.3));
     mic.position.set(0, 1.42, 0.05);
     mic.rotation.x = 0.45;
     const crest = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), metal(GOLD));
@@ -245,8 +246,8 @@ export class ShowcaseScene {
 
     // Flags: equal pole height, equal cloth size; the host's own flag is first on the audience's left... positions are symmetrical.
     const palettes: Array<[string, string, string, boolean]> = [
-      ['#0f766e', '#e2c07a', '#312e81', true], ['#6d28d9', '#fde68a', '#0f172a', false], ['#ea8a2d', '#fbf7ee', '#0f766e', false],
-      ['#334155', '#e2c07a', '#0f766e', true], ['#312e81', '#fde68a', '#6d28d9', false], ['#0f766e', '#fbf7ee', '#ea8a2d', true],
+      [FX['green'], FX['gold'], FX['navy-2'], true], [FX['navy-2'], FX['gold'], FX['navy'], false], [FX['gold-deep'], FX['ivory'], FX['green'], false],
+      [FX['navy-2'], FX['gold'], FX['green'], true], [FX['navy-2'], FX['gold'], FX['navy-2'], false], [FX['green'], FX['ivory'], FX['gold-deep'], true],
     ];
     const poleMat = metal(GOLD, 0.3);
     const place = (x: number, idx: number, dir: 1 | -1) => {
@@ -272,13 +273,13 @@ export class ShowcaseScene {
     [1.9, 3.3, 4.7].forEach((x, i) => place(x, i + 3, 1));
 
     // Red-carpet aisle and the reserved front row with name cards.
-    const aisle = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 12), std(0x8a1f2b, 0.9));
+    const aisle = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 12), std(FXN['red'], 0.9));
     aisle.rotation.x = -Math.PI / 2;
     aisle.position.set(0, 0.01, 2.2);
     aisle.receiveShadow = true;
     this.scene.add(aisle);
-    const chairMat = std(0x1b2a55, 0.8);
-    const wood = std(0x6b4b22, 0.6);
+    const chairMat = std(FXN['navy-2'], 0.8);
+    const wood = std(FXN['wood'], 0.6);
     const chair = (x: number, z: number) => {
       const g = new THREE.Group();
       const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.07, 0.5), chairMat);
@@ -307,11 +308,11 @@ export class ShowcaseScene {
     };
     row.forEach((x, i) => tag(x, -0.3, String(i + 1)));
 
-    const spot = new THREE.SpotLight(0xfff0d0, 90, 14, 0.5, 0.6, 1.6);
+    const spot = new THREE.SpotLight(FXN['cream'], 90, 14, 0.5, 0.6, 1.6);
     spot.position.set(0, 6.5, 2.5);
     spot.target.position.set(0, 1, -3.1);
     this.scene.add(spot, spot.target);
-    this.scene.add(new THREE.AmbientLight(0xaab6ff, 0.55));
+    this.scene.add(new THREE.AmbientLight(FXN['slate'], 0.55));
     this.camera.position.set(0, 3.2, 7.4);
     this.controls.target.set(0, 1.5, -2);
     this.controls.minDistance = 2;

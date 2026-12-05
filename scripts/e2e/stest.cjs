@@ -38,7 +38,11 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
   let o = await order(p);
   log('sample list is sorted by precedence (minister right after the host)', o[0] === 'المضيف' && /4/.test(o[1]) && /3/.test(o[2]), o.slice(0, 4).join(' | '));
 
+  // the tools live in a drawer: open it on the guests tab
+  const drawer = async (tab) => { if (!(await p.locator('[aria-labelledby="studio-drawer-title"]').isVisible())) await p.click('[data-testid="studio-tools"]'); await p.click(`[data-testid="tools-tab-${tab}"]`); };
+  const closeDrawer = async () => { if (await p.locator('[aria-labelledby="studio-drawer-title"]').isVisible()) await p.keyboard.press('Escape'); await p.waitForTimeout(200); };
   // paste import
+  await drawer('guests');
   await p.locator('textarea[aria-label="الصق قائمة الضيوف"]').fill('الاسم\tالمنصب\nضيف ص1\tمدير\nضيف ص2\tوزير\nضيف ص3\tسفير');
   await p.locator('[data-testid="import-paste"]').click();
   await p.waitForTimeout(500);
@@ -63,6 +67,7 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
   log('CSV with a quoted comma imports', o.length === 4 && /Doe, A/.test(o[1]), o.join(' | '));
 
   // drag and drop swap: seat of rank 3 onto rank 4
+  await closeDrawer();
   const seats = p.locator('svg[aria-label="مخطط الجلوس القابل للسحب"] g[role="button"]');
   const box = async (i) => { const bb = await seats.nth(i).boundingBox(); return { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 }; };
   // find seats by their aria-label (rank + name)
@@ -83,33 +88,39 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
   log('"swap them" clears the warning', (await p.locator('[data-testid="studio-warnings"]').count()) === 0);
 
   // keyboard-accessible reordering
+  await drawer('order');
   const up = p.locator('ol[aria-label="ترتيب الجلوس"] button[aria-label^="أخّر"]').first();
   const ob = await order(p);
   await up.click(); await p.waitForTimeout(200);
   const oa = await order(p);
   log('move-later button reorders without dragging', oa[1] === ob[2] && oa[2] === ob[1]);
+  await closeDrawer();
   await p.locator('[data-testid="studio-auto"]').click();
 
   // capacity warning: 20 guests into the majlis (13 max)
   const many = Array.from({ length: 20 }, (_, i) => `ضيف ${i + 1}\tمدير`).join('\n');
+  await drawer('guests');
   await p.locator('textarea[aria-label="الصق قائمة الضيوف"]').fill(many);
   await p.locator('[data-testid="import-paste"]').click();
   await p.waitForTimeout(400);
   log('over-capacity guests are reported, not silently dropped', (await p.getByText(/لم يتّسع المخطط لـ 7/).count()) > 0);
 
-  // exports
+  // exports (in the drawer's order tab)
+  await drawer('order');
   const [d1] = await Promise.all([p.waitForEvent('download'), p.locator('[data-testid="studio-png"]').click()]);
   const b1 = fs.readFileSync(await d1.path());
   log('plan PNG export', png(b1) && b1.length > 8000, `${b1.readUInt32BE(16)}x${b1.readUInt32BE(20)}`);
   const [d2] = await Promise.all([p.waitForEvent('download'), p.locator('[data-testid="studio-csv"]').click()]);
   const csv = fs.readFileSync(await d2.path(), 'utf8');
   log('order CSV has a BOM, header and one row per seat', csv.charCodeAt(0) === 0xfeff && csv.split('\r\n').length === 15, `${csv.split('\r\n').length} lines`);
+  await drawer('cards');
   const pageBtns = await p.locator('[data-testid="cards-png"]').count();
   const [d3] = await Promise.all([p.waitForEvent('download'), p.locator('[data-testid="cards-png"]').first().click()]);
   const b3 = fs.readFileSync(await d3.path());
   log('name-card page exports as an A4 PNG', png(b3) && b3.readUInt32BE(16) === 1588 && b3.readUInt32BE(20) === 2246, `${b3.readUInt32BE(16)}x${b3.readUInt32BE(20)}; pages=${pageBtns}`);
   await p.locator('#cards-h').scrollIntoViewIfNeeded();
   await p.locator('section[aria-labelledby="cards-h"]').screenshot({ path: path.join(SHOTS, 'studio-cards.png') });
+  await closeDrawer();
 
   // persistence
   await p.reload({ waitUntil: 'networkidle' });
@@ -118,7 +129,6 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
 
   // visuals
   await p.locator('[data-testid="studio-auto"]').click().catch(() => {});
-  await p.locator('[data-testid="import-paste"]').scrollIntoViewIfNeeded();
   await p.evaluate(() => localStorage.clear());
   await p.reload({ waitUntil: 'networkidle' });
   await p.waitForTimeout(1800);
@@ -144,7 +154,13 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
   const rows3 = await p.locator('[data-testid="occasion-row"]').count();
   log('religious toggle removes religious occasions', rows3 < rows2, `${rows2} -> ${rows3}`);
   await p.getByLabel('المناسبات الدينية').check();
-  await p.locator('[data-testid="draft-btn"]').first().click();
+  // open days on the timeline until one offers a greeting draft
+  for (let i = 0; i < 12; i++) {
+    await p.locator('[data-testid="occasion-row"]').nth(i).click();
+    if (await p.locator('[data-testid="draft-btn"]').isVisible().catch(() => false)) break;
+    await p.keyboard.press('Escape');
+  }
+  await p.locator('[data-testid="draft-btn"]').click();
   await p.waitForTimeout(500);
   const draft = await p.locator('[data-testid="draft-text"]').inputValue();
   log('a greeting draft opens with a formal Arabic text', /بمناسبة|تهنئة|التهاني/.test(draft) && draft.length > 80, draft.slice(0, 40).replace(/\n/g, ' '));
@@ -176,9 +192,9 @@ const png = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
   await ep.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 8000 });
   await ep.waitForTimeout(500);
   const h1 = await ep.locator('h1').innerText();
-  log('[en] occasions renders English headings', /Never make a scheduling mistake/i.test(h1), h1);
+  log('[en] occasions renders English headings', /Occasions radar/i.test(h1), h1);
   await ep.goto(BASE + '/seating', { waitUntil: 'networkidle' });
-  log('[en] studio renders English', /From a guest list/i.test(await ep.locator('h1').innerText()), await ep.locator('h1').innerText());
+  log('[en] studio renders English', /Seating studio/i.test(await ep.locator('h1').innerText()), await ep.locator('h1').innerText());
   log('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(`\nSUMMARY: ${out.filter(Boolean).length}/${out.length} passed`);

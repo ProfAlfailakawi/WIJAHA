@@ -1,32 +1,20 @@
-import { InvitationEnvelope } from '../components/visuals/InvitationEnvelope';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Bookmark,
-  BookOpenCheck,
-  Download,
-  FileSpreadsheet,
-  Flag,
-  GraduationCap,
-  Share2,
-  SlidersHorizontal,
-  Sparkles,
-  ThumbsDown,
-  ThumbsUp,
+  ArrowLeft, ArrowRight, Award, BadgeCheck, BookOpen, Camera, Check, Download, FileText, Flag, FolderOpen, Info, MapPin, Printer, Share2, SlidersHorizontal, Sparkles, TriangleAlert, Utensils, X,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { ExpertBridgeCard, ResultBlockRenderer } from '../components/result-blocks/ResultBlocks';
-import { ResultVisuals } from '../components/visuals/ResultVisuals';
+import { PlaceSettingAid, ReceptionPathAid, ShareCardPanel, visualAids } from '../components/visuals/ResultVisuals';
+import {
+  GaugeArt, SummaryArt, Tile, blockTileArt, blockTileLabel, blockTileValue, checklistTotals, clampWords,
+} from '../components/result-blocks/ResultTiles';
+import { Sheet } from '../components/ui/Sheet';
 import {
   Button,
-  DemoContentNotice,
   Dialog,
   ErrorBanner,
   RuleLevelTag,
-  Skeleton,
   ToastNotice,
 } from '../components/ui/Primitives';
 import { useAuth } from '../lib/auth-client';
@@ -392,39 +380,85 @@ export function ResultPage() {
   };
 
   const FollowupIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
+  const ar = locale === 'ar';
+  const L = (a: string, e: string) => (ar ? a : e);
+
+  // ---- Dashboard tiles (phase 2): one drawing, one number, two words; details open in a sheet. ----
+  const [openSheet, setOpenSheet] = useState<string | null>(null);
+  const [checklistProgress, setChecklistProgress] = useState<Record<number, [number, number]>>({});
+  const closeSheet = useCallback(() => setOpenSheet(null), []);
+  const progressHandlers = React.useMemo(
+    () => (result?.blocks ?? []).map((_, idx) => (done: number, total: number) =>
+      setChecklistProgress((prev) => (prev[idx]?.[0] === done && prev[idx]?.[1] === total ? prev : { ...prev, [idx]: [done, total] }))),
+    [result],
+  );
+  useEffect(() => { setChecklistProgress({}); setOpenSheet(null); }, [result?.id]);
+
+  const levelCounts = (() => {
+    const c = { official: 0, customary: 0, advisory: 0 } as Record<'official' | 'customary' | 'advisory', number>;
+    for (const s of result?.trust.sourcesDetail ?? []) c[s.level] += 1;
+    return c;
+  })();
+  const [sourceLevel, setSourceLevel] = useState<'official' | 'customary' | 'advisory' | null>(null);
+  const aids = result ? visualAids(result) : null;
+  const firstChecklist = result ? result.blocks.findIndex((b) => b.type === 'checklist') : -1;
+  const readiness = (() => {
+    if (!result || firstChecklist < 0) return null;
+    const total = checklistTotals(result);
+    const done = Object.values(checklistProgress).reduce((s, [d]) => s + d, 0);
+    return { done, total };
+  })();
+
+  // Tiles while the answer streams in: the finished blocks, then skeletons in the remaining places.
+  const SKELETONS = 6;
+  const streamingTiles = streamStage
+    ? [
+        ...partialBlocks.map((b, i) => (
+          <Tile key={`p${i}`} art={blockTileArt(b)} value={blockTileValue(b, ar).value} label={blockTileLabel(b, ar)} />
+        )),
+        ...Array.from({ length: Math.max(0, SKELETONS - partialBlocks.length) }, (_, i) => <Tile key={`s${i}`} busy art={null} value="" label="" />),
+      ]
+    : null;
+
+  const actionItems: Array<{ id: Action['id'] | 'print' | 'download'; icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; label: string; busy?: boolean }> = result
+    ? [
+        { id: 'save_project', icon: FolderOpen, label: L('حفظ', 'Save'), busy: savingProject },
+        { id: 'share', icon: Share2, label: L('مشاركة', 'Share') },
+        { id: 'print', icon: Printer, label: L('طباعة', 'Print') },
+        { id: 'download', icon: Download, label: L('تنزيل', 'Download'), busy: exportingFormat !== null },
+        { id: 'practice', icon: Award, label: L('تدرّب', 'Practise') },
+        { id: 'request_expert', icon: BadgeCheck, label: L('خبير', 'Expert') },
+      ]
+    : [];
 
   return (
     <AppShell>
-      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6 pb-24 sm:pb-14">
-        {/* Plan Limit Calm Banner */}
+      <div className="wj-result max-w-5xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-5">
+        {/* Plan limit */}
         {planLimitInfo && (
-          <div className="rounded-xl border border-[var(--gold)] bg-[var(--surface)] p-6 space-y-3">
-            <h2 className="text-lg font-semibold text-[var(--ink)]">
-              {locale === 'ar'
+          <div className="rounded-2xl border border-[var(--gold)] bg-[var(--surface)] p-5 space-y-3">
+            <h2 className="text-lg font-bold text-[var(--ink)]">
+              {ar
                 ? `استخدمت الحد الشهري لباقتك (${planLimitInfo.used}/${planLimitInfo.limit})`
                 : `Monthly plan limit reached (${planLimitInfo.used}/${planLimitInfo.limit})`}
             </h2>
             {commerceVisible() ? (
               <>
                 <p className="text-sm text-[var(--ink-2)]">
-                  {locale === 'ar'
+                  {ar
                     ? `يتجدد رصيدك تلقائياً في ${planLimitInfo.resetDate}، أو يمكنك الترقية الفورية للمتابعة دون انقطاع.`
                     : `Your quota resets on ${planLimitInfo.resetDate}, or upgrade now to continue immediately.`}
                 </p>
-                <Button variant="primary" onClick={() => navigate('/pricing')}>
-                  {t.nav.pricing}
-                </Button>
+                <Button variant="primary" onClick={() => navigate('/pricing')}>{t.nav.pricing}</Button>
               </>
             ) : (
               <>
                 <p className="text-sm text-[var(--ink-2)]">
-                  {locale === 'ar'
+                  {ar
                     ? `يتجدد رصيدك تلقائياً في ${planLimitInfo.resetDate}. وحتى ذلك الحين تبقى الأدوات والتدريب متاحة.`
                     : `Your quota resets on ${planLimitInfo.resetDate}. Until then, tools and practice remain available.`}
                 </p>
-                <Button variant="primary" onClick={() => navigate('/tools')}>
-                  {t.nav.tools}
-                </Button>
+                <Button variant="primary" onClick={() => navigate('/tools')}>{t.nav.tools}</Button>
               </>
             )}
           </div>
@@ -432,27 +466,18 @@ export function ResultPage() {
 
         {/* AI consent declined: nothing was sent; non-AI tools stay available */}
         {aiDeclined && (
-          <div
-            role="status"
-            data-testid="ai-consent-declined"
-            className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-3"
-          >
-            <h2 className="text-lg font-semibold text-[var(--ink)]">{t.aiConsent.declinedTitle}</h2>
+          <div role="status" data-testid="ai-consent-declined" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
+            <h2 className="text-lg font-bold text-[var(--ink)]">{t.aiConsent.declinedTitle}</h2>
             <p className="text-sm text-[var(--ink-2)] leading-relaxed">{t.aiConsent.declinedBody}</p>
             <div className="flex flex-wrap gap-3">
-              <Button variant="primary" onClick={() => navigate('/tools')}>
-                {t.aiConsent.openTools}
-              </Button>
+              <Button variant="primary" onClick={() => navigate('/tools')}>{t.aiConsent.openTools}</Button>
               {queryParam && resultId === 'live' && (
-                <Button variant="secondary" onClick={() => void runLiveStreamQuery(queryParam)}>
-                  {t.aiConsent.reconsider}
-                </Button>
+                <Button variant="secondary" onClick={() => void runLiveStreamQuery(queryParam)}>{t.aiConsent.reconsider}</Button>
               )}
             </div>
           </div>
         )}
 
-        {/* Network / Fetch Error */}
         {errorMsg && (
           <ErrorBanner
             message={errorMsg}
@@ -464,185 +489,95 @@ export function ResultPage() {
           />
         )}
 
-        {/* Progressive Live Streaming Status (aria-live="polite" — Section 7.6 & 8.2) */}
+        {/* Streaming: the question as the header, then the tiles drawing in at their final places. */}
         {streamStage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4"
-          >
-            <InvitationEnvelope stage={streamStage} blocks={partialBlocks.length} />
-            <div className="flex items-center gap-3 text-sm font-medium text-[var(--gold-ink)]">
-              <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <section role="status" aria-live="polite" className="space-y-4">
+            {queryParam && <h1 className="wj-result-title text-2xl sm:text-3xl text-[var(--ink)] line-clamp-2">{queryParam}</h1>}
+            <p className="flex items-center gap-2 text-sm text-[var(--gold-ink)]">
+              <Sparkles className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>{t.result.streaming[streamStage]}</span>
-            </div>
-
+            </p>
             {partialSummary.length > 0 ? (
-              <ul className="space-y-2 text-sm text-[var(--ink)]">
-                {partialSummary.map((s, idx) => (
-                  <li key={idx}>• {s}</li>
-                ))}
-              </ul>
+              <p className="text-base text-[var(--ink)]">{clampWords(partialSummary[0])}</p>
             ) : (
-              <div className="space-y-2.5">
-                <Skeleton className="h-5 w-2/3" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-              </div>
+              <span className="wj-skel block h-5 w-3/4" aria-hidden="true" />
             )}
-
-            {partialBlocks.map((b, idx) => (
-              <div key={idx} className="wj-card-descend">
-                <ResultBlockRenderer block={b} blockIndex={idx} />
-              </div>
-            ))}
-          </div>
+            <div className="wj-tiles">{streamingTiles}</div>
+          </section>
         )}
 
-        {/* Completed Transformative Result */}
         {result && (
           <>
-            {/* 1. Context Header + Editable Chips + Editable Assumption */}
-            <header className="v2-hero !rounded-[28px] px-6 sm:px-10 pt-9 pb-8 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[0.72rem] tracking-[0.35em] text-[var(--gold)] uppercase">
-                  {locale === 'ar' ? 'ملف المناسبة' : 'Occasion dossier'}
-                </span>
-                <span className="inline-flex items-center gap-2 text-xs text-[color:var(--primary-fg)]/80">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--gold)]" aria-hidden="true" />
-                  {refining
-                    ? t.result.streaming.generating
-                    : state.demoContentActive === false
-                      ? t.result.reviewedBadge
-                      : t.result.demoRuleBadge}
-                </span>
+            {/* 1. Header: title, one summary line (≤ 20 words), chips in one scrolling row. */}
+            <header className="space-y-3">
+              <h1 className="wj-result-title text-2xl sm:text-3xl leading-snug text-[var(--ink)]">{result.title}</h1>
+              <p className="text-base sm:text-lg text-[var(--ink-2)]">{clampWords(result.summary[0] ?? '')}</p>
+              <div className="wj-chiprow" role="list">
+                {result.trust.sensitivity === 'high' && (
+                  <button type="button" role="listitem" className="wj-chip wj-chip-btn wj-chip-alert" onClick={() => setOpenSheet('alert')}>
+                    <TriangleAlert className="w-5 h-5" aria-hidden="true" />
+                    {L('حساسية عالية', 'High sensitivity')}
+                  </button>
+                )}
+                {result.context.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    role="listitem"
+                    onClick={() => {
+                      if (!chip.editable) return;
+                      setEditingChipKey(chip.key);
+                      setEditingChipVal(chip.label);
+                    }}
+                    title={chip.editable ? t.result.editChipPrompt : undefined}
+                    className="wj-chip wj-chip-btn"
+                  >
+                    <span>{chip.label}</span>
+                    {chip.editable && <SlidersHorizontal className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />}
+                  </button>
+                ))}
+                {result.assumptions.map((assump) => (
+                  <button key={assump.id} type="button" role="listitem" className="wj-chip wj-chip-btn" onClick={() => setOpenSheet(`assump:${assump.id}`)}>
+                    <Info className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
+                    <span>{L('افتراض', 'Assumption')}</span>
+                  </button>
+                ))}
               </div>
-
-              <h1 className="text-3xl sm:text-[2.6rem] leading-[1.3] text-[var(--primary-fg)]">
-                {result.title}
-              </h1>
-
-              {result.context.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {result.context.map((chip) => (
-                    <button
-                      key={chip.key}
-                      type="button"
-                      onClick={() => {
-                        if (!chip.editable) return;
-                        setEditingChipKey(chip.key);
-                        setEditingChipVal(chip.label);
-                      }}
-                      title={chip.editable ? t.result.editChipPrompt : undefined}
-                      className="min-h-[36px] px-3.5 rounded-full border border-[var(--gold)]/45 text-[color:var(--primary-fg)] hover:bg-white/5 text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                    >
-                      <span>{chip.label}</span>
-                      {chip.editable && <SlidersHorizontal className="w-3 h-3 text-[var(--gold)]" aria-hidden="true" />}
-                    </button>
-                  ))}
-                </div>
-              )}
             </header>
 
-            <div className="space-y-4">
-              {editingChipKey && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void handleRefine({
-                      overrideContext: { [editingChipKey]: editingChipVal },
-                      followup: editingChipVal,
-                    });
-                  }}
-                  className="rounded-lg border border-[var(--gold)] bg-[var(--surface)] p-3 flex flex-wrap items-center gap-2"
-                >
-                  <span className="text-xs text-[var(--ink-2)]">{t.result.editChipPrompt}</span>
-                  <input
-                    type="text"
-                    value={editingChipVal}
-                    onChange={(e) => setEditingChipVal(e.target.value)}
-                    className="flex-1 min-w-[180px] min-h-[38px] rounded border border-[var(--line)] bg-[var(--bg)] px-2.5 text-sm text-[var(--ink)]"
-                  />
-                  <Button type="submit" size="sm" loading={refining}>
-                    {t.result.apply}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setEditingChipKey(null)}
-                  >
-                    {t.result.cancel}
-                  </Button>
-                </form>
-              )}
-
-              {/* Editable Assumption Line */}
-              {result.assumptions.map((assump) => (
-                <div
-                  key={assump.id}
-                  className="text-xs text-[var(--ink-2)] flex flex-wrap items-center gap-2"
-                >
-                  <span className="text-[var(--ink-3)]">{t.result.assumptionPrefix}</span>
-                  <span>{assump.text}</span>
-                  {assump.editable && assump.alternativeText && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleRefine({
-                          followup: assump.alternativeText,
-                          elevateToHighSensitivity: true,
-                        })
-                      }
-                      className="text-[var(--gold-ink)] font-semibold underline underline-offset-2 cursor-pointer"
-                    >
-                      {t.result.changeAssumption} ({assump.alternativeText})
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* High-Sensitivity Mandatory Notice */}
-            {result.trust.sensitivity === 'high' && (
-              <div className="rounded-xl border border-[var(--gold)]/55 bg-[var(--surface-2)] p-4 flex items-start gap-3 text-sm text-[var(--ink)]">
-                <AlertTriangle className="w-5 h-5 text-[var(--gold-ink)] shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{t.result.highSensitivityAlert}</span>
-              </div>
+            {editingChipKey && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleRefine({ overrideContext: { [editingChipKey]: editingChipVal }, followup: editingChipVal });
+                }}
+                className="rounded-2xl border border-[var(--gold)] bg-[var(--surface)] p-3 flex flex-wrap items-center gap-2"
+              >
+                <label htmlFor="wj-chip-edit" className="text-sm text-[var(--ink-2)]">{t.result.editChipPrompt}</label>
+                <input
+                  id="wj-chip-edit"
+                  type="text"
+                  value={editingChipVal}
+                  onChange={(e) => setEditingChipVal(e.target.value)}
+                  className="flex-1 min-w-[180px] min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-sm text-[var(--ink)]"
+                />
+                <Button type="submit" size="sm" loading={refining}>{t.result.apply}</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setEditingChipKey(null)}>{t.result.cancel}</Button>
+              </form>
             )}
 
-            {/* 2. Max ONE Clarifying Question with Clickable Options + Skip */}
+            {/* One clarifying question, when there is one. */}
             {result.clarification && !clarificationSkipped && (
-              <section className="rounded-xl border border-[var(--gold)]/50 bg-[var(--surface)] p-5 space-y-3">
+              <section className="rounded-2xl border border-[var(--gold)]/50 bg-[var(--surface)] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--gold-ink)]">
-                    {t.result.clarificationTitle}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setClarificationSkipped(true)}
-                    className="text-xs text-[var(--ink-3)] hover:text-[var(--ink)] px-2 py-1 cursor-pointer"
-                  >
+                  <p className="text-base text-[var(--ink)]">{result.clarification.question}</p>
+                  <button type="button" onClick={() => setClarificationSkipped(true)} className="min-h-[44px] px-3 text-sm text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer shrink-0">
                     {t.result.skip}
                   </button>
                 </div>
-                <p className="text-sm font-medium text-[var(--ink)]">
-                  {result.clarification.question}
-                </p>
                 <div className="flex flex-wrap gap-2">
                   {result.clarification.options.map((opt) => (
-                    <Button
-                      key={opt}
-                      variant="secondary"
-                      size="sm"
-                      loading={refining}
-                      onClick={() =>
-                        void handleRefine({
-                          clarificationAnswer: opt,
-                          followup: opt,
-                        })
-                      }
-                    >
+                    <Button key={opt} variant="secondary" size="sm" loading={refining} onClick={() => void handleRefine({ clarificationAnswer: opt, followup: opt })}>
                       {opt}
                     </Button>
                   ))}
@@ -650,250 +585,211 @@ export function ResultPage() {
               </section>
             )}
 
-            {/* 3. Direct 3-Point Executive Summary */}
-            <section>
-              <h2 className="text-xl sm:text-2xl text-[var(--ink)] mb-4">{t.result.summaryTitle}</h2>
-              <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {result.summary.map((line, idx) => {
-                  const tn = ['gold', 'teal', 'indigo'][idx % 3];
-                  return (
-                    <li key={idx} className="v2-card p-5 flex flex-col gap-3">
-                      <span className="v2-ico w-12 h-12 text-xl font-bold tabular-nums" style={{ background: `var(--t-${tn})`, color: `var(--c-${tn})` }}>{idx + 1}</span>
-                      <span className="text-[0.98rem] leading-relaxed text-[var(--ink)]">{line}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-
-            {/* 4. Transformative Result Blocks */}
-            <div className="space-y-5">
-              {result.blocks.map((block, idx) => (
-                <ResultBlockRenderer
-                  key={idx}
-                  block={block}
-                  blockIndex={idx}
-                  onInspectRule={inspectRule}
-                />
-              ))}
+            {/* 2. The dashboard. */}
+            <div className="wj-tiles no-print" data-testid="result-tiles">
+              {readiness && (
+                <Tile art={<GaugeArt done={readiness.done} total={readiness.total} />} value={`${readiness.done}/${readiness.total}`}
+                  sr={L('بنود منجزة', 'items done')} label={L('الجاهزية', 'Readiness')} onOpen={() => setOpenSheet(`block:${firstChecklist}`)} />
+              )}
+              {result.blocks.map((b, idx) => {
+                const v = blockTileValue(b, ar);
+                return <Tile key={idx} art={blockTileArt(b)} value={v.value} sr={v.sr} label={blockTileLabel(b, ar)} onOpen={() => setOpenSheet(`block:${idx}`)} />;
+              })}
+              {result.summary.length > 1 && (
+                <Tile art={<SummaryArt n={result.summary.length} />} value={String(result.summary.length)} sr={L('نقاط', 'points')}
+                  label={L('الأهم الآن', 'Key points')} onOpen={() => setOpenSheet('summary')} />
+              )}
+              {aids?.path && (
+                <Tile art={<MapPin className="w-10 h-10" />} value="5" sr={L('محطات', 'stops')} label={L('مسار الاستقبال', 'Reception path')} onOpen={() => setOpenSheet('path')} />
+              )}
+              {aids?.table && (
+                <Tile art={<Utensils className="w-10 h-10" />} value="4" sr={L('أطباق', 'courses')} label={L('المائدة الرسمية', 'Formal table')} onOpen={() => setOpenSheet('table')} />
+              )}
+              <Tile art={<Camera className="w-10 h-10" />} value="5" sr={L('نقاط', 'points')} label={L('بطاقة مشاركة', 'Share card')} onOpen={() => setOpenSheet('card')} />
             </div>
 
-            <ResultVisuals result={result} locale={locale} onInspectRule={(id) => { setHighlightedRuleId(id); setSourcesDrawerOpen(true); }} />
-
-            {/* 5. Action Bar: ONE Primary Button + Calm Secondary Actions */}
-            <section className="no-print rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="primary"
-                  loading={savingProject || exportingFormat === 'pdf'}
-                  onClick={() => executeResultAction(result.primaryAction)}
-                >
-                  {result.primaryAction.id === 'export_pdf' ? (
-                    <Download className="w-4 h-4" />
-                  ) : (
-                    <Bookmark className="w-4 h-4" />
-                  )}
-                  <span>{result.primaryAction.label}</span>
-                </Button>
-
-                {/* Explicit Save & DOCX buttons if not already primary */}
-                {result.primaryAction.id !== 'save_project' && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={savingProject}
-                    onClick={() =>
-                      executeResultAction({ id: 'save_project', label: t.result.actions.saveProject })
-                    }
-                  >
-                    <Bookmark className="w-4 h-4" />
-                    <span>{t.result.actions.saveProject}</span>
-                  </Button>
-                )}
-
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  loading={exportingFormat === 'docx'}
-                  onClick={() =>
-                    executeResultAction({ id: 'export_docx', label: t.result.actions.exportDocx })
-                  }
-                >
-                  <FileSpreadsheet className="w-4 h-4" />
-                  <span>{t.result.actions.exportDocx}</span>
-                </Button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => executeResultAction({ id: 'share', label: t.result.actions.share })}
-                >
-                  <Share2 className="w-4 h-4" />
-                  <span>{t.result.actions.share}</span>
-                </Button>
-                {result.primaryAction.id !== 'practice' && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      executeResultAction({
-                        id: 'practice',
-                        label: t.result.actions.practice,
-                        targetUrl: '/practice',
-                      })
-                    }
-                  >
-                    <GraduationCap className="w-4 h-4" />
-                    <span>{t.result.actions.practice}</span>
-                  </Button>
-                )}
-              </div>
-            </section>
-
-            {/* Mobile Sticky Primary CTA */}
-            <div className="wj-result-cta no-print sm:hidden fixed bottom-0 inset-x-0 z-20 border-t border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur-xs p-3">
-              <Button
-                variant="primary"
-                className="w-full"
-                loading={savingProject || exportingFormat !== null}
-                onClick={() => executeResultAction(result.primaryAction)}
-              >
-                {result.primaryAction.label}
-              </Button>
-            </div>
-
-            {/* 6. Calm Trust, Sources & Feedback Bar */}
-            <section className="no-print rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-2)]">
-                <div className="flex flex-wrap items-center gap-2">
-                  <BookOpenCheck className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
-                  <span className="tabular-nums">
-                    {t.result.trust.basedOn} {result.trust.ruleIds.length} {t.result.trust.rulesCount}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    {state.demoContentActive === false
-                      ? t.result.trust.reviewedNotice
-                      : t.result.trust.demoNotice}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHighlightedRuleId(null);
-                    setSourcesDrawerOpen(true);
-                  }}
-                  className="font-semibold text-[var(--ink)] underline underline-offset-4 cursor-pointer"
-                >
-                  {t.result.trust.sourcesBtn}
+            {/* 3. Sources as three badges, plus the review status. */}
+            <div className="flex flex-wrap items-center gap-2 no-print" aria-label={t.result.trust.sourcesBtn}>
+              {(['official', 'customary', 'advisory'] as const).filter((lv) => levelCounts[lv] > 0).map((lv) => (
+                <button key={lv} type="button" className={`wj-badge wj-badge-${lv}`} onClick={() => { setSourceLevel(lv); setHighlightedRuleId(null); setSourcesDrawerOpen(true); }}>
+                  <BookOpen className="w-5 h-5" aria-hidden="true" />
+                  {t.result.levels[lv]} <span className="tabular-nums">{levelCounts[lv]}</span>
                 </button>
-              </div>
+              ))}
+              <span className="wj-badge wj-badge-quiet">
+                {refining ? t.result.streaming.generating : state.demoContentActive === false ? t.result.reviewedBadge : t.result.demoRuleBadge}
+              </span>
+            </div>
 
-              {result.trust.unreviewedClaims > 0 && (
-                <p className="text-xs text-[var(--ink-3)]">{t.result.trust.unreviewedWarning}</p>
-              )}
-
-              <div className="pt-3 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-3 text-xs">
-                <span className="text-[var(--ink-2)]">{t.result.trust.helpfulPrompt}</span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={feedbackSent}
-                    onClick={() => void submitFeedback('up')}
-                  >
-                    <ThumbsUp className="w-3.5 h-3.5" />
-                    <span>{t.result.trust.helpfulYes}</span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={feedbackSent}
-                    onClick={() => void submitFeedback('down')}
-                  >
-                    <ThumbsDown className="w-3.5 h-3.5" />
-                    <span>{t.result.trust.helpfulNo}</span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setReportModalOpen(true)}
-                  >
-                    <Flag className="w-3.5 h-3.5" />
-                    <span>{t.result.trust.reportError}</span>
-                  </Button>
-                </div>
-              </div>
-            </section>
-
-            {/* 7. Post-Result Expert Bridge (Only when not already shown as an expert_review block & not dismissed) */}
-            {result.expertSuggestion &&
-              !expertDismissed &&
-              !result.blocks.some((b) => b.type === 'expert_review') && (
-                <ExpertBridgeCard
-                  suggestion={result.expertSuggestion}
-                  onDismiss={() => {
-                    setExpertDismissed(true);
-                    window.localStorage.setItem(`wijaha_dismiss_expert_${result.id}`, '1');
-                  }}
-                />
-              )}
-
-            {/* 8. Quiet Follow-Up Input at Bottom */}
+            {/* 4. Follow-up and feedback: one quiet row. */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!followupText.trim()) return;
                 void handleRefine({ followup: followupText.trim() });
               }}
-              className="no-print flex gap-2 pt-2"
+              className="no-print flex gap-2"
             >
+              <label htmlFor="wijaha-followup-input" className="sr-only">{t.result.actions.followup}</label>
               <input
                 id="wijaha-followup-input"
                 type="text"
                 value={followupText}
                 onChange={(e) => setFollowupText(e.target.value)}
-                placeholder={t.result.followupPlaceholder}
-                className="flex-1 min-w-0 min-h-[46px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)]"
+                placeholder={L('أضف تفصيلاً…', 'Add a detail…')}
+                className="flex-1 min-w-0 min-h-[48px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 text-base text-[var(--ink)]"
               />
-              <Button type="submit" variant="secondary" loading={refining}>
-                <span>{t.result.followupSend}</span>
-                <FollowupIcon className="w-4 h-4" />
-              </Button>
+              <button type="submit" disabled={refining} aria-label={t.result.followupSend} className="wj-icon-btn wj-icon-btn-solid">
+                <FollowupIcon className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" />
+              </button>
             </form>
+            <div className="no-print flex items-center justify-center gap-1">
+              <button type="button" className="wj-icon-btn" disabled={feedbackSent} aria-label={t.result.trust.helpfulYes} title={t.result.trust.helpfulYes} onClick={() => void submitFeedback('up')}>
+                <Check className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <button type="button" className="wj-icon-btn" disabled={feedbackSent} aria-label={t.result.trust.helpfulNo} title={t.result.trust.helpfulNo} onClick={() => void submitFeedback('down')}>
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <button type="button" className="wj-icon-btn" aria-label={t.result.trust.reportError} title={t.result.trust.reportError} onClick={() => setReportModalOpen(true)}>
+                <Flag className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* 5. One fixed bar of icon actions. */}
+            <nav className="wj-result-actions no-print" aria-label={L('إجراءات النتيجة', 'Result actions')}>
+              {actionItems.map((a) => {
+                const Icon = a.icon;
+                const primary = result.primaryAction.id === a.id || (a.id === 'download' && ['export_pdf', 'export_docx'].includes(result.primaryAction.id));
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    disabled={a.busy}
+                    aria-busy={a.busy || undefined}
+                    className={`wj-action ${primary ? 'wj-action-primary' : ''}`}
+                    onClick={() => {
+                      if (a.id === 'print') { window.print(); return; }
+                      if (a.id === 'download') { setOpenSheet('download'); return; }
+                      executeResultAction(
+                        a.id === 'request_expert'
+                          ? { id: 'request_expert', label: a.label, targetUrl: result.expertSuggestion ? `/request/${result.expertSuggestion.serviceId}` : '/experts' }
+                          : result.primaryAction.id === a.id ? result.primaryAction : { id: a.id, label: a.label },
+                      );
+                    }}
+                  >
+                    <Icon className="w-6 h-6" aria-hidden="true" />
+                    <span>{a.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Print and PDF: the whole text, as before. */}
+            <div className="wj-print-only">
+              <ol className="list-decimal ps-6 space-y-2">
+                {result.summary.map((line, idx) => <li key={idx}>{line}</li>)}
+              </ol>
+              {result.blocks.map((block, idx) => <ResultBlockRenderer key={idx} block={block} blockIndex={idx} />)}
+            </div>
+
+            {/* Details: one sheet per tile; they stay mounted so ticks and tabs survive closing. */}
+            {result.blocks.map((block, idx) => (
+              <Sheet key={`${result.id}-${idx}`} id={`wj-sheet-b${idx}`} open={openSheet === `block:${idx}`} onClose={closeSheet} title={blockTileLabel(block, ar)}>
+                <ResultBlockRenderer block={block} blockIndex={idx} onInspectRule={inspectRule} onProgress={block.type === 'checklist' ? progressHandlers[idx] : undefined} />
+              </Sheet>
+            ))}
+            <Sheet id="wj-sheet-summary" open={openSheet === 'summary'} onClose={closeSheet} title={t.result.summaryTitle}>
+              <ol className="space-y-3">
+                {result.summary.map((line, idx) => (
+                  <li key={idx} className="flex gap-3 text-base text-[var(--ink)]">
+                    <span className="wj-num tabular-nums">{idx + 1}</span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ol>
+            </Sheet>
+            {result.trust.sensitivity === 'high' && (
+              <Sheet id="wj-sheet-alert" open={openSheet === 'alert'} onClose={closeSheet} title={L('حساسية عالية', 'High sensitivity')}>
+                <p className="text-base text-[var(--ink)]">{t.result.highSensitivityAlert}</p>
+              </Sheet>
+            )}
+            {result.assumptions.map((assump) => (
+              <Sheet key={assump.id} id={`wj-sheet-a-${assump.id}`} open={openSheet === `assump:${assump.id}`} onClose={closeSheet} title={t.result.assumptionPrefix}>
+                <div className="space-y-4">
+                  <p className="text-base text-[var(--ink)]">{assump.text}</p>
+                  {assump.editable && assump.alternativeText && (
+                    <Button variant="secondary" loading={refining} onClick={() => { closeSheet(); void handleRefine({ followup: assump.alternativeText, elevateToHighSensitivity: true }); }}>
+                      {t.result.changeAssumption}: {assump.alternativeText}
+                    </Button>
+                  )}
+                </div>
+              </Sheet>
+            ))}
+            {aids?.path && (
+              <Sheet id="wj-sheet-path" open={openSheet === 'path'} onClose={closeSheet} title={L('مسار الاستقبال', 'Reception path')}>
+                {openSheet === 'path' && <ReceptionPathAid result={result} locale={locale} onInspectRule={inspectRule} />}
+              </Sheet>
+            )}
+            {aids?.table && (
+              <Sheet id="wj-sheet-table" open={openSheet === 'table'} onClose={closeSheet} title={L('المائدة الرسمية', 'Formal table')}>
+                {openSheet === 'table' && <PlaceSettingAid locale={locale} onInspectRule={inspectRule} />}
+              </Sheet>
+            )}
+ <Sheet id="wj-sheet-download" open={openSheet === 'download'} onClose={closeSheet} title={L('تنزيل', 'Download')}>
+              <div className="flex flex-wrap gap-3">
+                <Button variant="primary" loading={exportingFormat === 'pdf'} onClick={() => executeResultAction({ id: 'export_pdf', label: t.result.actions.exportPdf })}>
+                  <Download className="w-5 h-5" aria-hidden="true" />
+                  <span>{t.result.actions.exportPdf}</span>
+                </Button>
+                <Button variant="secondary" loading={exportingFormat === 'docx'} onClick={() => executeResultAction({ id: 'export_docx', label: t.result.actions.exportDocx })}>
+                  <FileText className="w-5 h-5" aria-hidden="true" />
+                  <span>{t.result.actions.exportDocx}</span>
+                </Button>
+              </div>
+            </Sheet>
+            <Sheet id="wj-sheet-card" open={openSheet === 'card'} onClose={closeSheet} title={L('بطاقة مشاركة', 'Share card')}>
+              <ShareCardPanel result={result} locale={locale} />
+            </Sheet>
+
+            {result.expertSuggestion && !expertDismissed && !result.blocks.some((b) => b.type === 'expert_review') && (
+              <ExpertBridgeCard
+                suggestion={result.expertSuggestion}
+                onDismiss={() => {
+                  setExpertDismissed(true);
+                  window.localStorage.setItem(`wijaha_dismiss_expert_${result.id}`, '1');
+                }}
+              />
+            )}
           </>
         )}
       </div>
 
-      {/* Sources & Rules Drawer Dialog */}
+      {/* Sources (all, or one level when opened from its badge). */}
       <Dialog
         open={sourcesDrawerOpen}
-        onClose={() => setSourcesDrawerOpen(false)}
+        onClose={() => { setSourcesDrawerOpen(false); setSourceLevel(null); }}
         title={t.result.trust.sourcesBtn}
-        subtitle={
-          state.demoContentActive === false ? t.result.trust.reviewedNotice : t.result.trust.demoNotice
-        }
+        subtitle={state.demoContentActive === false ? t.result.trust.reviewedNotice : t.result.trust.demoNotice}
       >
         <div className="space-y-3">
-          {(result?.trust.sourcesDetail || []).map((src) => (
+          {result && (
+            <p className="text-sm text-[var(--ink-2)] tabular-nums">
+              {t.result.trust.basedOn} {result.trust.ruleIds.length} {t.result.trust.rulesCount}
+              {result.trust.unreviewedClaims > 0 && <span className="block mt-1 text-[var(--ink-3)]">{t.result.trust.unreviewedWarning}</span>}
+            </p>
+          )}
+          {(result?.trust.sourcesDetail || []).filter((src) => !sourceLevel || src.level === sourceLevel || src.ruleId === highlightedRuleId).map((src) => (
             <div
               key={src.ruleId}
               className={`rounded-lg border p-3.5 space-y-1.5 ${
-                highlightedRuleId === src.ruleId
-                  ? 'border-[var(--gold)] bg-[var(--surface-2)]'
-                  : 'border-[var(--line)] bg-[var(--bg)]'
+                highlightedRuleId === src.ruleId ? 'border-[var(--gold)] bg-[var(--surface-2)]' : 'border-[var(--line)] bg-[var(--bg)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold text-[var(--ink)]" dir="ltr">
-                  {src.ruleId}
-                </span>
+                <span className="font-mono text-xs font-bold text-[var(--ink)]" dir="ltr">{src.ruleId}</span>
                 <RuleLevelTag level={src.level} label={t.result.levels[src.level]} />
               </div>
-              <p className="text-sm font-medium text-[var(--ink)]">{src.ruleTitle}</p>
+              <p className="text-sm font-normal text-[var(--ink)]">{src.ruleTitle}</p>
               <p className="text-xs text-[var(--ink-3)]">
                 {src.sourceTitle} · <span className="font-mono">{src.status}</span>
               </p>
@@ -902,12 +798,7 @@ export function ResultPage() {
                   {src.references.map((ref, ri) => (
                     <li key={ri} className="text-xs text-[var(--ink-2)] leading-relaxed">
                       {ref.url ? (
-                        <a
-                          href={ref.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline decoration-[var(--gold)] underline-offset-2 hover:text-[var(--ink)]"
-                        >
+                        <a href={ref.url} target="_blank" rel="noopener noreferrer" className="underline decoration-[var(--gold)] underline-offset-2 hover:text-[var(--ink)]">
                           {ref.title}
                         </a>
                       ) : (
@@ -923,12 +814,7 @@ export function ResultPage() {
         </div>
       </Dialog>
 
-      {/* Report Error Dialog */}
-      <Dialog
-        open={reportModalOpen}
-        onClose={() => setReportModalOpen(false)}
-        title={t.result.trust.reportError}
-      >
+      <Dialog open={reportModalOpen} onClose={() => setReportModalOpen(false)} title={t.result.trust.reportError}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -942,15 +828,12 @@ export function ResultPage() {
             value={reportText}
             onChange={(e) => setReportText(e.target.value)}
             placeholder={t.result.trust.reportPlaceholder}
+            aria-label={t.result.trust.reportError}
             className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3 text-sm text-[var(--ink)]"
           />
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setReportModalOpen(false)}>
-              {t.result.cancel}
-            </Button>
-            <Button type="submit" variant="primary">
-              {t.result.trust.submitReport}
-            </Button>
+            <Button type="button" variant="ghost" onClick={() => setReportModalOpen(false)}>{t.result.cancel}</Button>
+            <Button type="submit" variant="primary">{t.result.trust.submitReport}</Button>
           </div>
         </form>
       </Dialog>

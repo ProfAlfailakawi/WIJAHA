@@ -1,3 +1,4 @@
+import { FX } from '../../config/palette';
 /**
  * Client-side export of an inline SVG to PNG / SVG. Free and offline: nothing leaves the browser.
  * CSS variables are resolved to concrete colours first, because a serialized SVG loses the page's stylesheet.
@@ -7,13 +8,13 @@ const FONT_STACK = "'Alexandria','IBM Plex Sans Arabic','Noto Sans Arabic','Sego
 
 function resolveVar(name: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return v || '#888888';
+  return v || FX['slate'];
 }
 
 function resolveString(value: string): string {
   return value.replace(/var\((--[a-z0-9-]+)(?:,\s*([^)]+))?\)/gi, (_m, name: string, fallback?: string) => {
     const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    return v || fallback?.trim() || '#888888';
+    return v || fallback?.trim() || FX['slate'];
   });
 }
 

@@ -46,5 +46,5 @@ export const ShowcaseViewer = forwardRef<ShowcaseHandle, { kind: ShowcaseKind; a
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
 
-  return <div ref={host} role="group" aria-label={ariaLabel} data-ready={ready ? 'true' : 'false'} data-testid="showcase" className="relative w-full aspect-[4/5] sm:aspect-[16/10] min-h-[320px] rounded-2xl overflow-hidden bg-[#0e1630]" />;
+  return <div ref={host} role="group" aria-label={ariaLabel} data-ready={ready ? 'true' : 'false'} data-testid="showcase" className="relative w-full aspect-[4/5] sm:aspect-[16/10] min-h-[320px] rounded-2xl overflow-hidden bg-[var(--fx-navy)]" />;
 });
