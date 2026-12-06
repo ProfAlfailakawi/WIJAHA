@@ -81,10 +81,10 @@ async function pageChecks(ctx, path, label, opts = {}) {
     return 'no-button';
   });
   log('language toggle switches lang/dir', /en\|ltr/.test(toggled), toggled);
-  // Dark mode toggle (the app uses the `dark` class).
-  const toggleBtn = page.locator('button[aria-label*="داكن"], button[aria-label*="dark" i]').first();
+  // Appearance menu «المظهر» (تلقائي / نهاري / ليلي); the app uses the `dark` class.
+  const toggleBtn = page.locator('button[aria-label*="المظهر"], button[aria-label*="Appearance" i]').first();
   let darkBg = 'no-toggle';
-  if (await toggleBtn.count()) { await toggleBtn.click(); await page.waitForTimeout(500); darkBg = await page.evaluate(() => document.documentElement.className + '|' + getComputedStyle(document.body).backgroundColor); }
+  if (await toggleBtn.count()) { await toggleBtn.click(); await page.getByRole('menuitemradio', { name: /ليلي|Dark/i }).click(); await page.waitForTimeout(500); darkBg = await page.evaluate(() => document.documentElement.className + '|' + getComputedStyle(document.body).backgroundColor); }
   log('dark theme toggle applies dark background', /dark/.test(darkBg) && Number((darkBg.match(/rgb\((\d+)/) || [0, 255])[1]) < 80, darkBg);
   await page.evaluate(() => document.documentElement.classList.remove('dark'));
 

@@ -33,3 +33,9 @@ export function alpha(hexColour: string, a: number): string {
   const n = parseInt(hexColour.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
+
+/**
+ * Browser chrome colour (<meta name="theme-color">) for each appearance: the page background --bg of that mode in
+ * src/index.css. index.html writes the same two values before first paint; src/shared/palette.test.ts checks all three agree.
+ */
+export const THEME_COLORS = { light: '#F5F0E6', dark: '#0B1324' } as const;

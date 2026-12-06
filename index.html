@@ -6,7 +6,26 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <meta name="theme-color" content="#0a1330" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1324" />
+    <script>
+      /* Appearance before first paint (same rule as src/lib/i18n.tsx): «تلقائي» follows the device unless the person chose
+         «نهاري» or «ليلي». Production gets a CSP nonce added to this tag by injectNonceIntoHtml (src/server/security/headers.ts). */
+      (function () {
+        var p = 'system';
+        try { var s = localStorage.getItem('wijaha_theme'); if (s === 'light' || s === 'dark') p = s; } catch (e) {}
+        var d = p === 'dark' || (p === 'system' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        var r = document.documentElement;
+        r.classList.toggle('dark', d);
+        r.style.colorScheme = d ? 'dark' : 'light';
+        r.setAttribute('data-theme-pref', p);
+        if (p !== 'system') {
+          var m = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < m.length; i++) m[i].setAttribute('content', d ? '#0B1324' : '#F5F0E6');
+        }
+      })();
+    </script>
     <title>وجاهة | WIJAHA — اكتب مناسبتك، ونجهّز لك الباقي</title>
     <meta
       name="description"
