@@ -19,10 +19,22 @@ export type NativeNavItem = {
 export type NativeNavState = {
   items: NativeNavItem[];
   active?: string | null;
+  /** المسار الحالي للصفحة، ليعرف الغلاف متى يتنحّى مكوّن أصلي لصفحة أعمق (مشروع، نتيجة). */
+  path?: string;
   themePref?: "light" | "dark" | "auto" | null;
   search?: boolean;
 };
-export type NativeNavActions = { open: (id: string) => void; account?: () => void; search?: () => void };
+export type NativeNavActions = {
+  open: (id: string) => void;
+  account?: () => void;
+  search?: () => void;
+  /** يفتح مسارًا داخليًّا في الويب (مشروع، أداة، تقرير)؛ لا يقبل إلا مسارًا يبدأ بشرطة واحدة. */
+  go?: (path: string) => void;
+  /** يفعل ما تفعله خانة البحث في الرئيسية: يحفظ المسودة ويفتح النتيجة المباشرة. */
+  submitQuery?: (query: string) => void;
+  /** يفتح نافذة الدخول نفسها. */
+  signIn?: () => void;
+};
 
 export function publishNativeNav(state: NativeNavState | null, actions?: NativeNavActions) {
   if (typeof window === "undefined") return;

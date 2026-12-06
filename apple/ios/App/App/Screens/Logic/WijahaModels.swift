@@ -1,0 +1,392 @@
+import Foundation
+
+// MARK: - What the server answers (the screens' copy of the shapes in src/shared/types.ts)
+//
+// Only the fields a native screen reads are declared; everything else the server sends is ignored.
+// Every field the server could leave out is optional, so a newer server never breaks an older app.
+
+enum WLang {
+    /// The page's own choice (`window.__nativeData.locale`): the screens speak the same language.
+    static func pick(_ ar: String, _ en: String, arabic: Bool) -> String { arabic ? ar : en }
+    static func pickOptional(_ ar: String?, _ en: String?, arabic: Bool) -> String? {
+        let v = arabic ? ar : en
+        return (v?.isEmpty ?? true) ? nil : v
+    }
+}
+
+// MARK: Projects
+
+struct WProject: Codable, Hashable, Identifiable {
+    var id: String
+    var title: String
+    var intent: String?
+    var updatedAt: String?
+}
+
+struct WProjectList: Codable, Equatable {
+    var projects: [WProject]
+}
+
+enum WProjects {
+    /// Same filter as the page: the title, case-insensitive, trimmed.
+    static func filter(_ list: [WProject], query: String) -> [WProject] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !q.isEmpty else { return list }
+        return list.filter { $0.title.lowercased().contains(q) }
+    }
+
+    /// The server sends ISO-8601 with fractional seconds ("2026-12-01T10:20:30.123Z").
+    static func parse(_ iso: String?) -> Date? {
+        guard let iso, !iso.isEmpty else { return nil }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: iso) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: iso)
+    }
+
+    static func dateText(_ iso: String?, arabic: Bool) -> String? {
+        guard let date = parse(iso) else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: arabic ? "ar_KW" : "en_US")
+        f.dateStyle = .medium
+        f.timeStyle = .none
+        return f.string(from: date)
+    }
+}
+
+// MARK: Practice
+
+struct WScenario: Codable, Hashable, Identifiable {
+    var id: String
+    var titleAr: String
+    var titleEn: String
+    var descriptionAr: String?
+    var descriptionEn: String?
+    var level: Int
+    var estimatedMinutes: Int
+    var competencies: [String]?
+
+    func title(arabic: Bool) -> String { WLang.pick(titleAr, titleEn, arabic: arabic) }
+    func summary(arabic: Bool) -> String? { WLang.pickOptional(descriptionAr, descriptionEn, arabic: arabic) }
+}
+
+struct WScenarioList: Codable, Equatable {
+    var scenarios: [WScenario]
+}
+
+struct WPersona: Codable, Hashable {
+    var nameAr: String
+    var nameEn: String
+    var roleAr: String
+    var roleEn: String
+    var styleAr: String?
+    var styleEn: String?
+}
+
+struct WOption: Codable, Hashable, Identifiable {
+    var id: String
+    var textAr: String
+    var textEn: String
+}
+
+struct WNode: Codable, Hashable, Identifiable {
+    var id: String
+    var narrativeAr: String
+    var narrativeEn: String
+    var persona: WPersona?
+    var kind: String
+    var options: [WOption]?
+    var promptHintAr: String?
+    var promptHintEn: String?
+    var isEnd: Bool?
+
+    var isChoice: Bool { kind == "choice" }
+    func narrative(arabic: Bool) -> String { WLang.pick(narrativeAr, narrativeEn, arabic: arabic) }
+    func hint(arabic: Bool) -> String? { WLang.pickOptional(promptHintAr, promptHintEn, arabic: arabic) }
+}
+
+struct WScenarioFull: Codable, Hashable {
+    var id: String
+    var titleAr: String
+    var titleEn: String
+    var nodes: [WNode]
+    func title(arabic: Bool) -> String { WLang.pick(titleAr, titleEn, arabic: arabic) }
+}
+
+struct WSimulationStart: Codable {
+    var runId: String
+    var scenario: WScenarioFull
+    var currentNodeId: String?
+}
+
+struct WStepFeedback: Codable, Hashable {
+    var ar: String
+    var en: String
+    var ruleIds: [String]?
+}
+
+struct WStepResponse: Codable {
+    var finished: Bool
+    var nextNodeId: String?
+    var stepFeedback: WStepFeedback
+}
+
+enum WSimulation {
+    /// Steps the person plays (the ending nodes are not steps).
+    static func playable(_ nodes: [WNode]) -> [WNode] { nodes.filter { !($0.isEnd ?? false) } }
+
+    static func index(of nodeId: String, in nodes: [WNode]) -> Int? { playable(nodes).firstIndex { $0.id == nodeId } }
+
+    /// The progress bar of the page: (position + 1) / steps, 20 % when the scenario has no steps.
+    static func progressPercent(nodeId: String, nodes: [WNode]) -> Int {
+        let list = playable(nodes)
+        guard !list.isEmpty else { return 20 }
+        let i = max(0, list.firstIndex { $0.id == nodeId } ?? 0)
+        return Int((Double(i + 1) / Double(list.count) * 100).rounded())
+    }
+
+    /// The submit button of the page: a chosen option, or at least two characters of free text.
+    static func canSubmit(node: WNode, optionId: String, freeText: String) -> Bool {
+        if node.isChoice { return !optionId.isEmpty }
+        return freeText.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
+    }
+
+    /// The step body exactly as the page sends it.
+    static func stepBody(node: WNode, optionId: String, freeText: String) -> [String: Any] {
+        ["nodeId": node.id, "optionId": node.isChoice ? optionId : "", "freeText": node.isChoice ? "" : freeText]
+    }
+}
+
+// MARK: Report
+
+struct WCompetencyScore: Codable, Hashable {
+    var competency: String
+    var score: Double
+    var maxScore: Double
+    var pct: Int
+}
+struct WStrength: Codable, Hashable { var competency: String; var noteAr: String; var noteEn: String }
+struct WGap: Codable, Hashable {
+    var competency: String
+    var noteAr: String
+    var noteEn: String
+    var exampleAr: String?
+    var exampleEn: String?
+}
+struct WExplanation: Codable, Hashable {
+    var stepNodeId: String?
+    var feedbackAr: String
+    var feedbackEn: String
+    var ruleIds: [String]?
+}
+struct WHistoryPoint: Codable, Hashable { var runIndex: Int; var avgPct: Int }
+struct WExpertSuggestion: Codable, Hashable {
+    var trigger: String
+    var serviceId: String
+    var expertSlug: String
+    var expertName: String
+    var serviceTitle: String
+    var reason: String
+}
+
+struct WReport: Codable, Equatable {
+    var runId: String
+    var scenarioTitleAr: String
+    var scenarioTitleEn: String
+    var competencyBreakdown: [WCompetencyScore]
+    var strengths: [WStrength]
+    var gaps: [WGap]
+    var explanations: [WExplanation]
+    var recommendedNextScenarioId: String?
+    var expertBridgeSuggestion: WExpertSuggestion?
+    var historyPoints: [WHistoryPoint]?
+}
+
+struct WReportEnvelope: Codable, Equatable { var report: WReport }
+
+enum WCompetency {
+    static let codes = ["C1", "C2", "C3", "C4", "C5", "C6", "C7"]
+    private static let namesAr = ["C1": "الاستقبال والتوديع", "C2": "الأسبقية والجلوس", "C3": "الضيافة وآداب المائدة",
+                                  "C4": "التواصل بين الثقافات", "C5": "المراسلات الرسمية", "C6": "إدارة المواقف الطارئة", "C7": "التخطيط والتنسيق"]
+    private static let namesEn = ["C1": "Reception and farewell", "C2": "Precedence and seating", "C3": "Hospitality and table etiquette",
+                                  "C4": "Intercultural communication", "C5": "Official correspondence", "C6": "Handling emergencies", "C7": "Planning and coordination"]
+    static func name(_ code: String, arabic: Bool) -> String { (arabic ? namesAr : namesEn)[code] ?? code }
+    static func label(_ code: String, arabic: Bool) -> String { "\(code) · \(name(code, arabic: arabic))" }
+}
+
+/// The radar of the report, with the page's honesty rule: a competency that was not assessed has no value
+/// and no point, and fewer than three assessed axes draw no polygon (it would imply data that does not exist).
+enum WRadar {
+    struct Axis: Equatable { let code: String; let index: Int; let pct: Int? }
+
+    static func axes(_ items: [WCompetencyScore]) -> [Axis] {
+        let map = Dictionary(items.map { ($0.competency, $0.pct) }, uniquingKeysWith: { a, _ in a })
+        return WCompetency.codes.enumerated().map { Axis(code: $1, index: $0, pct: map[$1]) }
+    }
+
+    /// Unit-circle point (x right, y down) of an axis at `pct` percent of the radius, starting at the top.
+    static func point(index: Int, count: Int = 7, pct: Double) -> (x: Double, y: Double) {
+        let angle = Double.pi * 2 * Double(index) / Double(count) - Double.pi / 2
+        let r = max(0, min(100, pct)) / 100
+        return (r * cos(angle), r * sin(angle))
+    }
+
+    static func polygon(_ axes: [Axis]) -> [(x: Double, y: Double)]? {
+        let assessed = axes.filter { $0.pct != nil }
+        guard assessed.count >= 3 else { return nil }
+        return assessed.map { point(index: $0.index, pct: Double($0.pct!)) }
+    }
+
+    /// The colour band of a bar: >= 75 success, >= 50 gold, otherwise warning.
+    enum Band { case strong, middle, weak }
+    static func band(_ pct: Int) -> Band { pct >= 75 ? .strong : pct >= 50 ? .middle : .weak }
+}
+
+// MARK: Home: a hint of what the request is about (port of src/lib/understanding-preview.ts)
+
+enum WUnderstanding {
+    struct Chip: Equatable, Identifiable { let key: String; let icon: String; let label: String; var id: String { key } }
+
+    private static func re(_ p: String) -> NSRegularExpression { try! NSRegularExpression(pattern: p, options: [.caseInsensitive]) }
+    private static func has(_ r: NSRegularExpression, _ s: String) -> Bool {
+        r.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
+    }
+
+    private static let countries: [(NSRegularExpression, String, String)] = [
+        (re("الصين|صيني|china|chinese"), "الصين", "China"),
+        (re("اليابان|ياباني|japan"), "اليابان", "Japan"),
+        (re("كوري|كوريا|korea"), "كوريا", "Korea"),
+        (re("الهند|هندي|india"), "الهند", "India"),
+        (re("بولند|وارسو|poland|warsaw"), "بولندا", "Poland"),
+        (re("فرنس|باريس|france|paris"), "فرنسا", "France"),
+        (re("ألمان|المان|germany|berlin"), "ألمانيا", "Germany"),
+        (re("بريطان|لندن|britain|london|\\buk\\b"), "بريطانيا", "United Kingdom"),
+        (re("أمريك|امريك|واشنطن|america|\\busa\\b"), "الولايات المتحدة", "United States"),
+        (re("تركي|اسطنبول|turkey|türkiye"), "تركيا", "Türkiye"),
+        (re("السعودي|الرياض|saudi|riyadh"), "السعودية", "Saudi Arabia"),
+        (re("الإمارات|الامارات|دبي|ابوظبي|أبوظبي|uae|dubai"), "الإمارات", "UAE"),
+        (re("قطر|الدوحة|qatar|doha"), "قطر", "Qatar"),
+        (re("مصر|القاهرة|egypt|cairo"), "مصر", "Egypt"),
+        (re("الكويت|كويتي|kuwait"), "الكويت", "Kuwait"),
+    ]
+    private static let occasions: [(NSRegularExpression, String, String, String)] = [
+        (re("وفد|delegation"), "delegation", "وفد زائر", "Visiting delegation"),
+        (re("عشاء|عشا|غداء|غدا|عزيم|مائدة|dinner|lunch|banquet"), "meal", "مأدبة", "Formal meal"),
+        (re("مذكرة تفاهم|اتفاقي|توقيع|mou|agreement|signing"), "signing", "توقيع اتفاقية", "Signing"),
+        (re("هدي|gift"), "gift", "هدية", "Gift"),
+        (re("دعوة|invitation"), "invite", "دعوة رسمية", "Invitation"),
+        (re("زيارة عمل|نزور|بنزور|رحلة|سفر|business trip|visit to"), "trip", "زيارة للخارج", "Trip abroad"),
+        (re("جلوس|ترتيب|الطاولة|seating|precedence"), "seating", "ترتيب جلوس", "Seating"),
+    ]
+    private static let venues: [(NSRegularExpression, String, String)] = [
+        (re("مطعم|restaurant"), "مطعم", "Restaurant"),
+        (re("فندق|hotel"), "فندق", "Hotel"),
+        (re("جامع|university|campus"), "جامعة", "University"),
+        (re("شرك|company|corporate"), "شركة", "Company"),
+        (re("وزار|حكوم|ministry|government"), "جهة حكومية", "Government"),
+    ]
+    private static let whens: [(NSRegularExpression, String, String)] = [
+        (re("بكرة|باجر|بكره|غدا|غداً|tomorrow"), "غداً", "Tomorrow"),
+        (re("اليوم|الليلة|tonight|today"), "اليوم", "Today"),
+        (re("الأسبوع القادم|الاسبوع الجاي|next week"), "الأسبوع القادم", "Next week"),
+    ]
+    private static let high = re("وزير|معالي|سفير|سفارة|رئيس دولة|سمو|ministe|ambassador|head of state|royal")
+    private static let vip = re("vip|كبار|رفيع")
+    private static let count = try! NSRegularExpression(pattern: "(?:^|\\s)(\\d{1,4})\\s*(?:شخص|اشخاص|أشخاص|ضيف|ضيوف|مشارك|people|guests|persons)?", options: [.caseInsensitive])
+
+    static func toWestern(_ s: String) -> String {
+        var out = ""
+        for ch in s {
+            if let i = "٠١٢٣٤٥٦٧٨٩".firstIndex(of: ch) { out.append(String("٠١٢٣٤٥٦٧٨٩".distance(from: "٠١٢٣٤٥٦٧٨٩".startIndex, to: i))) } else { out.append(ch) }
+        }
+        return out
+    }
+
+    static func preview(_ raw: String, arabic: Bool) -> [Chip] {
+        let text = toWestern(raw.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard text.count >= 4 else { return [] }
+        var chips: [Chip] = []
+        if let o = occasions.first(where: { has($0.0, text) }) { chips.append(Chip(key: "occ", icon: o.1, label: arabic ? o.2 : o.3)) }
+        if let c = countries.first(where: { has($0.0, text) }) { chips.append(Chip(key: "country", icon: "country", label: arabic ? c.1 : c.2)) }
+        if let m = count.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let r = Range(m.range(at: 1), in: text), let n = Int(text[r]), n > 1 {
+            chips.append(Chip(key: "count", icon: "count", label: arabic ? "\(n) ضيوف" : "\(n) guests"))
+        }
+        if let w = whens.first(where: { has($0.0, text) }) { chips.append(Chip(key: "when", icon: "when", label: arabic ? w.1 : w.2)) }
+        if let v = venues.first(where: { has($0.0, text) }) { chips.append(Chip(key: "venue", icon: "venue", label: arabic ? v.1 : v.2)) }
+        let isHigh = has(high, text)
+        if has(vip, text) || isHigh {
+            chips.append(Chip(key: "level", icon: "level",
+                              label: arabic ? (isHigh ? "رفيع المستوى · مراجعة خبير" : "كبار الضيوف") : (isHigh ? "High level · expert review" : "VIP guests")))
+        }
+        return chips
+    }
+}
+
+// MARK: Tools (the page's list in src/pages/tools/ToolsHubPage.tsx; every tool opens in the web for now)
+
+struct WTool: Identifiable, Hashable {
+    let path: String
+    let symbol: String
+    let ar: String
+    let en: String
+    var id: String { path }
+    func title(arabic: Bool) -> String { arabic ? ar : en }
+}
+
+enum WTools {
+    static let all: [WTool] = [
+        WTool(path: "/seating", symbol: "chair.lounge", ar: "الجلوس", en: "Seating"),
+        WTool(path: "/visuals", symbol: "square.on.square.squareshape.controlhandles", ar: "المرئيات", en: "Visuals"),
+        WTool(path: "/showcase", symbol: "diamond", ar: "المعرض", en: "3D showcase"),
+        WTool(path: "/posture", symbol: "figure.stand", ar: "لغة الجسد", en: "Body language"),
+        WTool(path: "/live", symbol: "dot.radiowaves.left.and.right", ar: "وجاهة مباشر", en: "Protocol LIVE"),
+        WTool(path: "/voice", symbol: "mic", ar: "محاكاة صوتية", en: "Voice practice"),
+        WTool(path: "/photo-check", symbol: "camera", ar: "فحص الصورة", en: "Photo check"),
+        WTool(path: "/event", symbol: "list.clipboard", ar: "ملف الفعالية", en: "Event file"),
+        WTool(path: "/org-protocol", symbol: "building.2", ar: "بروتوكول المؤسسة", en: "Org protocol"),
+        WTool(path: "/occasions", symbol: "dot.scope", ar: "رادار المناسبات", en: "Occasions"),
+        WTool(path: "/learn", symbol: "rosette", ar: "التعلّم", en: "Learning"),
+        WTool(path: "/check", symbol: "checkmark.seal", ar: "فحص الخطة", en: "Plan check"),
+        WTool(path: "/review", symbol: "checkmark.shield", ar: "حالة المراجعة", en: "Review status"),
+    ]
+}
+
+// MARK: Where the page is (so the shell knows when a native screen may show)
+
+enum WRoute {
+    /// A native screen shows only at its own root. A deeper route of the same family (a project, a result) is the page's.
+    static func isDeep(path: String?, root: String) -> Bool {
+        guard let path, !path.isEmpty else { return false }
+        let clean = String(path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
+        if root == "/" { return clean == "/r" || clean.hasPrefix("/r/") }
+        return clean.hasPrefix(root + "/")
+    }
+
+    static func isRoot(path: String?, root: String) -> Bool {
+        guard let path else { return false }
+        let clean = String(path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
+        return clean == root || clean == root + "/"
+    }
+
+    /// Destinations that have a native screen (the ids the page publishes).
+    static let nativeRoots: Set<String> = ["/", "/projects", "/tools", "/practice"]
+}
+
+/// The page's published snapshot (`window.__nativeData`), as it arrives from the shell script.
+struct WPageData: Equatable {
+    var account: String?
+    var arabic: Bool
+    var recentProjects: [WProject]
+
+    static func decode(_ any: Any?) -> WPageData? {
+        guard let d = any as? [String: Any], (d["v"] as? Int) == 1 else { return nil }
+        let account = (d["account"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let recent: [WProject] = (d["recentProjects"] as? [[String: Any]] ?? []).compactMap { r in
+            guard let id = r["id"] as? String, !id.isEmpty else { return nil }
+            return WProject(id: id, title: (r["title"] as? String) ?? "", intent: nil, updatedAt: nil)
+        }
+        return WPageData(account: account, arabic: (d["locale"] as? String) != "en", recentProjects: recent)
+    }
+}

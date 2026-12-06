@@ -22,6 +22,19 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */; };
+		81BA1EACDE89AD60F6BFE19C /* KitConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCB5B093A73ECA4CD724168A /* KitConfig.swift */; };
+		199948381591B6D62012F3DE /* KitMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94ACC52F4CAB44228AE55D7B /* KitMotion.swift */; };
+		65262ABECE1B11DF38863FE4 /* KitSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64D7F2E861EA1615F34101E /* KitSession.swift */; };
+		4994B0DD59A7E602BF3AE48E /* KitStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337251884543A19A095C2EE5 /* KitStates.swift */; };
+		7803254EA2F36CD8DD60488F /* KitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCDDA58F07BD28491C89DDC /* KitStore.swift */; };
+		84DA826C63D423C25A7F3167 /* KitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */; };
+		7CF3FA3B83B927455E320B8E /* WijahaModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C12F1AA33D13E3653EF67BF /* WijahaModels.swift */; };
+		96EC23FECE421B8E61AB2ED6 /* WijahaNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87590D3D496D46712373638E /* WijahaNative.swift */; };
+		CB77D8795BF1B5A1AD2EEA37 /* WijahaComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 314C89E6D997F70B835E935F /* WijahaComponents.swift */; };
+		3D40CE9AAFA00DEB611D0B33 /* WijahaProjectsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 902DA872EC67D5156A7F5A40 /* WijahaProjectsScreen.swift */; };
+		2451E7A3582DDFA051038FC4 /* WijahaPracticeScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C1FCA7A8FC86EC83EB5663 /* WijahaPracticeScreens.swift */; };
+		36E391589011925DEF10BA28 /* WijahaHomeToolsScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7BBD69EA07A73B47CDF3033 /* WijahaHomeToolsScreens.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -43,6 +56,19 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitAPI.swift; sourceTree = "<group>"; };
+		CCB5B093A73ECA4CD724168A /* KitConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitConfig.swift; sourceTree = "<group>"; };
+		94ACC52F4CAB44228AE55D7B /* KitMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitMotion.swift; sourceTree = "<group>"; };
+		F64D7F2E861EA1615F34101E /* KitSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitSession.swift; sourceTree = "<group>"; };
+		337251884543A19A095C2EE5 /* KitStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitStates.swift; sourceTree = "<group>"; };
+		CFCDDA58F07BD28491C89DDC /* KitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitStore.swift; sourceTree = "<group>"; };
+		0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitTheme.swift; sourceTree = "<group>"; };
+		3C12F1AA33D13E3653EF67BF /* WijahaModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaModels.swift; sourceTree = "<group>"; };
+		87590D3D496D46712373638E /* WijahaNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaNative.swift; sourceTree = "<group>"; };
+		314C89E6D997F70B835E935F /* WijahaComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaComponents.swift; sourceTree = "<group>"; };
+		902DA872EC67D5156A7F5A40 /* WijahaProjectsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaProjectsScreen.swift; sourceTree = "<group>"; };
+		59C1FCA7A8FC86EC83EB5663 /* WijahaPracticeScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaPracticeScreens.swift; sourceTree = "<group>"; };
+		E7BBD69EA07A73B47CDF3033 /* WijahaHomeToolsScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaHomeToolsScreens.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -93,8 +119,45 @@
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				EC7FF95C733CEED4F1497EF1 /* NativeKit */,
+				9D333768C58B2AFE8F3FACBB /* Screens */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		EC7FF95C733CEED4F1497EF1 /* NativeKit */ = {
+			isa = PBXGroup;
+			children = (
+				DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */,
+				CCB5B093A73ECA4CD724168A /* KitConfig.swift */,
+				94ACC52F4CAB44228AE55D7B /* KitMotion.swift */,
+				F64D7F2E861EA1615F34101E /* KitSession.swift */,
+				337251884543A19A095C2EE5 /* KitStates.swift */,
+				CFCDDA58F07BD28491C89DDC /* KitStore.swift */,
+				0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */,
+			);
+			path = NativeKit;
+			sourceTree = "<group>";
+		};
+		9D333768C58B2AFE8F3FACBB /* Screens */ = {
+			isa = PBXGroup;
+			children = (
+				1E22AEDB55AB812C457E8E27 /* Logic */,
+				87590D3D496D46712373638E /* WijahaNative.swift */,
+				314C89E6D997F70B835E935F /* WijahaComponents.swift */,
+				902DA872EC67D5156A7F5A40 /* WijahaProjectsScreen.swift */,
+				59C1FCA7A8FC86EC83EB5663 /* WijahaPracticeScreens.swift */,
+				E7BBD69EA07A73B47CDF3033 /* WijahaHomeToolsScreens.swift */,
+			);
+			path = Screens;
+			sourceTree = "<group>";
+		};
+		1E22AEDB55AB812C457E8E27 /* Logic */ = {
+			isa = PBXGroup;
+			children = (
+				3C12F1AA33D13E3653EF67BF /* WijahaModels.swift */,
+			);
+			path = Logic;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -186,6 +249,19 @@
 				6CA183D59E46AD669B8E7186 /* MainViewController.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */,
+				81BA1EACDE89AD60F6BFE19C /* KitConfig.swift in Sources */,
+				199948381591B6D62012F3DE /* KitMotion.swift in Sources */,
+				65262ABECE1B11DF38863FE4 /* KitSession.swift in Sources */,
+				4994B0DD59A7E602BF3AE48E /* KitStates.swift in Sources */,
+				7803254EA2F36CD8DD60488F /* KitStore.swift in Sources */,
+				84DA826C63D423C25A7F3167 /* KitTheme.swift in Sources */,
+				7CF3FA3B83B927455E320B8E /* WijahaModels.swift in Sources */,
+				96EC23FECE421B8E61AB2ED6 /* WijahaNative.swift in Sources */,
+				CB77D8795BF1B5A1AD2EEA37 /* WijahaComponents.swift in Sources */,
+				3D40CE9AAFA00DEB611D0B33 /* WijahaProjectsScreen.swift in Sources */,
+				2451E7A3582DDFA051038FC4 /* WijahaPracticeScreens.swift in Sources */,
+				36E391589011925DEF10BA28 /* WijahaHomeToolsScreens.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

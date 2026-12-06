@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/auth-client';
 import { AiConsentProvider } from './lib/ai-consent';
+import { NativeDataPublisher } from './native/NativeDataPublisher';
 import { I18nProvider, useI18n } from './lib/i18n';
 import { HomePage } from './pages/HomePage';
 
@@ -100,6 +101,7 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <AiConsentProvider>
+          <NativeDataPublisher />
           <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
