@@ -1,0 +1,252 @@
+import SwiftUI
+
+// MARK: - الرئيسية (البحث)
+//
+// The search box is native; the answer is not: a query goes to the page's own `submitQuery` (draft kept, live result
+// opened), because the AI result stream, the consent gate and the result sheets live in the page.
+
+struct WijahaHomeScreen: View {
+    @ObservedObject var model: ShellModel
+    @ObservedObject private var native = WijahaNative.shared
+    @EnvironmentObject private var actions: WijahaHostActions
+    @State private var query = ""
+    @State private var placeholderIndex = 0
+    @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let ticker = Timer.publish(every: 4, on: .main, in: .common).autoconnect()
+
+    private var ar: Bool { native.arabic }
+
+    private static let placeholders: [Bool: [String]] = [
+        true: ["عندنا وفد VIP من الصين غداً في المطعم، ماذا نجهز؟", "عندي عشاء رسمي لأول مرة، كيف أتصرف؟", "يزورنا وفد أكاديمي من بولندا لتوقيع مذكرة تفاهم"],
+        false: ["A VIP delegation from China arrives tomorrow at the restaurant. What do we prepare?",
+                "I have my first formal dinner. How should I behave?", "An academic delegation from Poland visits to sign an MoU"],
+    ]
+    private static let examples: [Bool: [(label: String, query: String, symbol: String)]] = [
+        true: [("عشاء رسمي", "عندي عشاء رسمي، شلون أتصرف؟", "fork.knife"),
+               ("استقبال وفد", "عندنا وفد VIP من الصين بكرة بالمطعم، شنو نجهز؟", "person.2"),
+               ("زيارة عمل للخارج", "بنزور شركاء تجاريين في بولندا، شنو نحتاج؟", "airplane")],
+        false: [("Formal dinner", "I have a formal dinner, how should I behave?", "fork.knife"),
+                ("Receiving a delegation", "A VIP delegation from China arrives tomorrow at the restaurant, what do we prepare?", "person.2"),
+                ("Business trip abroad", "We are visiting business partners in Poland, what do we need?", "airplane")],
+    ]
+
+    private var chips: [WUnderstanding.Chip] { WUnderstanding.preview(query, arabic: ar) }
+    private var canSend: Bool { query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: KitTheme.Space.xl) {
+                    VStack(spacing: 10) {
+                        Text(ar ? "وجاهة" : "WIJAHA").font(.system(.largeTitle, design: .serif).weight(.bold)).foregroundStyle(KitTheme.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(ar ? "اكتب مناسبتك، ونجهّز لك الباقي" : "Describe your occasion and we prepare the rest")
+                            .font(.title3).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.center)
+                    }
+                    .padding(.top, KitTheme.Space.xl)
+
+                    searchBox
+                    understanding
+                    recent
+
+                    Button { actions.open("/about") } label: { Text(ar ? "كيف تعمل وجاهة؟" : "How does Wijaha work?").font(.footnote.weight(.semibold)) }
+                        .tint(WijahaTheme.goldInk)
+                }
+                .padding(KitTheme.Space.l)
+                .wijahaReadable(680)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .kitBackdrop()
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { WijahaMenu(arabic: ar, refresh: nil, openWeb: { actions.open("/") }) }
+        }
+        .onReceive(ticker) { _ in
+            guard !reduceMotion, query.isEmpty else { return }
+            placeholderIndex = (placeholderIndex + 1) % (Self.placeholders[ar]?.count ?? 1)
+        }
+    }
+
+    private var searchBox: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(KitTheme.textSecondary).padding(.bottom, 14).padding(.leading, 6).accessibilityHidden(true)
+            TextField(Self.placeholders[ar]?[placeholderIndex] ?? "", text: $query, axis: .vertical)
+                .lineLimit(1...6)
+                .focused($focused)
+                .font(.title3)
+                .submitLabel(.send)
+                .onSubmit { submit(query) }
+                .onChange(of: query) { v in if v.count > 2000 { query = String(v.prefix(2000)) } }
+                .padding(.vertical, 12)
+                .accessibilityLabel(ar ? "اكتب مناسبتك" : "Describe your occasion")
+            Button { submit(query) } label: {
+                Image(systemName: "arrow.forward").font(.title3.weight(.semibold))
+                    .foregroundStyle(WijahaTheme.onPrimary)
+                    .frame(width: 48, height: 48)
+                    .background(WijahaTheme.primary.opacity(canSend ? 1 : 0.35), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+            .disabled(!canSend)
+            .accessibilityLabel(ar ? "إرسال الطلب" : "Send")
+        }
+        .padding(8)
+        .background(KitTheme.surface, in: RoundedRectangle(cornerRadius: KitTheme.Radius.l, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.l, style: .continuous).strokeBorder(focused ? WijahaTheme.gold : KitTheme.separator, lineWidth: focused ? 1.5 : 1))
+        .shadow(color: .black.opacity(0.05), radius: 10, y: 4)
+    }
+
+    @ViewBuilder
+    private var understanding: some View {
+        let found = chips
+        VStack(spacing: 10) {
+            if !found.isEmpty {
+                Text(ar ? "فهمنا:" : "We understood:").font(.subheadline.weight(.bold)).foregroundStyle(WijahaTheme.goldInk)
+                FlowChips {
+                    ForEach(found) { c in chip(c.label, symbol: Self.symbol(c.icon)) }
+                }
+            } else {
+                FlowChips {
+                    ForEach(Array((Self.examples[ar] ?? []).enumerated()), id: \.offset) { _, ex in
+                        Button { query = ex.query; submit(ex.query) } label: { chip(ex.label, symbol: ex.symbol) }.buttonStyle(KitPress())
+                    }
+                }
+            }
+        }
+        .frame(minHeight: 52)
+        .animation(KitMotion.animation(KitMotion.quick, reduce: reduceMotion), value: found)
+    }
+
+    @ViewBuilder
+    private var recent: some View {
+        if native.isSignedIn, !native.recentProjects.isEmpty {
+            VStack(spacing: 8) {
+                Text(ar ? "آخر مشاريعك:" : "Recent projects:").font(.footnote).foregroundStyle(KitTheme.textSecondary)
+                FlowChips {
+                    ForEach(native.recentProjects.prefix(3)) { p in
+                        Button { actions.open("/projects/" + (p.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? p.id)) } label: {
+                            chip(p.title, symbol: "folder")
+                        }.buttonStyle(KitPress())
+                    }
+                }
+            }
+        }
+    }
+
+    private func chip(_ text: String, symbol: String) -> some View {
+        Label { Text(text).lineLimit(1) } icon: { Image(systemName: symbol).foregroundStyle(WijahaTheme.goldInk) }
+            .font(.subheadline).foregroundStyle(KitTheme.textPrimary)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(KitTheme.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(KitTheme.separator, lineWidth: 1))
+    }
+
+    private func submit(_ raw: String) {
+        let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard q.count >= 2, q.count <= 2000 else { return }
+        focused = false
+        KitHaptics.tap()
+        native.submitQuery(q)
+        actions.showPage()
+        query = ""
+    }
+
+    private static func symbol(_ icon: String) -> String {
+        switch icon {
+        case "delegation": return "person.2"
+        case "meal": return "fork.knife"
+        case "signing": return "signature"
+        case "gift": return "gift"
+        case "invite": return "envelope"
+        case "trip": return "airplane"
+        case "seating": return "chair.lounge"
+        case "country": return "mappin.and.ellipse"
+        case "count": return "person.3"
+        case "when": return "calendar"
+        case "venue": return "building.2"
+        default: return "checkmark.shield"
+        }
+    }
+}
+
+/// Chips that wrap onto as many lines as they need (also at accessibility sizes).
+struct FlowChips<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        FlowLayout(spacing: 8) { content }.frame(maxWidth: .infinity)
+    }
+}
+
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+    // Layout mirrors itself in right-to-left, so no manual flip.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? 600, subviews: subviews)
+        return CGSize(width: proposal.width ?? rows.maxWidth, height: rows.height)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = arrange(width: bounds.width, subviews: subviews)
+        for (index, frame) in rows.frames.enumerated() {
+            // Centered rows; the order follows the reading direction.
+            let x = bounds.minX + frame.minX
+            subviews[index].place(at: CGPoint(x: x, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+    private func arrange(width: CGFloat, subviews: Subviews) -> (frames: [CGRect], height: CGFloat, maxWidth: CGFloat) {
+        var items: [(index: Int, size: CGSize)] = subviews.enumerated().map { ($0, $1.sizeThatFits(ProposedViewSize(width: width, height: nil))) }
+        var frames = [CGRect](repeating: .zero, count: subviews.count)
+        var y: CGFloat = 0, maxW: CGFloat = 0
+        while !items.isEmpty {
+            var rowWidth: CGFloat = 0, rowHeight: CGFloat = 0
+            var row: [(index: Int, size: CGSize)] = []
+            while let first = items.first {
+                let w = rowWidth + (row.isEmpty ? 0 : spacing) + min(first.size.width, width)
+                if !row.isEmpty && w > width { break }
+                row.append(first); items.removeFirst(); rowWidth = w; rowHeight = max(rowHeight, first.size.height)
+            }
+            var x = max(0, (width - rowWidth) / 2)
+            for r in row {
+                let w = min(r.size.width, width)
+                frames[r.index] = CGRect(x: x, y: y, width: w, height: r.size.height)
+                x += w + spacing
+            }
+            maxW = max(maxW, rowWidth); y += rowHeight + spacing
+        }
+        return (frames, max(0, y - spacing), maxW)
+    }
+}
+
+// MARK: - الأدوات
+
+struct WijahaToolsScreen: View {
+    @ObservedObject private var native = WijahaNative.shared
+    @EnvironmentObject private var actions: WijahaHostActions
+    private var ar: Bool { native.arabic }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: KitTheme.Space.m)], spacing: KitTheme.Space.m) {
+                    ForEach(WTools.all) { tool in
+                        Button { actions.open(tool.path) } label: {
+                            VStack(spacing: 12) {
+                                Image(systemName: tool.symbol).font(.title).foregroundStyle(WijahaTheme.gold)
+                                    .frame(height: 36).accessibilityHidden(true)
+                                Text(tool.title(arabic: ar)).font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
+                                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 112).padding(.vertical, 8)
+                            .kitCard(padding: KitTheme.Space.m)
+                        }
+                        .buttonStyle(KitPress())
+                        .accessibilityHint(ar ? "يفتح الأداة" : "Opens the tool")
+                    }
+                }
+                .padding(KitTheme.Space.l)
+                .wijahaReadable(1000)
+            }
+            .kitBackdrop()
+            .navigationTitle(ar ? "الأدوات" : "Tools")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar { WijahaMenu(arabic: ar, refresh: nil, openWeb: { actions.open("/tools") }) }
+        }
+    }
+}

@@ -1,0 +1,577 @@
+import SwiftUI
+
+// MARK: - التدريب: القائمة، المشغّل، التقرير
+
+enum WPracticeRoute: Hashable {
+    case run(WScenario)
+    case report(String)
+}
+
+struct WijahaPracticeScreen: View {
+    @ObservedObject private var native = WijahaNative.shared
+    @EnvironmentObject private var actions: WijahaHostActions
+    @StateObject private var list = KitResource<WScenarioList>()
+    @State private var path: [WPracticeRoute] = []
+
+    private var ar: Bool { native.arabic }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            KitResourceView(resource: list, retry: { Task { await load(force: true) } }) { payload in
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: KitTheme.Space.m)], spacing: KitTheme.Space.m) {
+                        ForEach(payload.scenarios) { sc in
+                            Button { KitHaptics.select(); path.append(.run(sc)) } label: { ScenarioCard(scenario: sc, arabic: ar) }
+                                .buttonStyle(KitPress())
+                        }
+                    }
+                    .padding(KitTheme.Space.l)
+                    .wijahaReadable(1000)
+                }
+                .refreshable { await load(force: true) }
+            }
+            .kitBackdrop()
+            .navigationTitle(ar ? "المحاكاة" : "Practice")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar { WijahaMenu(arabic: ar, refresh: { Task { await load(force: true) } }, openWeb: { actions.open("/practice") }) }
+            .navigationDestination(for: WPracticeRoute.self) { route in
+                switch route {
+                case .run(let sc):
+                    WijahaRunnerScreen(scenario: sc, finish: { runId in
+                        if !path.isEmpty { path.removeLast() }
+                        path.append(.report(runId))
+                    })
+                case .report(let runId):
+                    WijahaReportScreen(runId: runId, openScenario: { id in
+                        let target = list.value?.scenarios.first { $0.id == id }
+                        path.removeAll()
+                        if let target { path.append(.run(target)) }
+                    }, backToList: { path.removeAll() })
+                }
+            }
+        }
+        .task(id: native.account) { await load() }
+    }
+
+    private func load(force: Bool = false) async {
+        await list.load(key: "scenarios", store: native.store, force: force) { [native] in
+            try await native.api.get("/api/scenarios")
+        }
+    }
+}
+
+private struct ScenarioCard: View {
+    let scenario: WScenario
+    let arabic: Bool
+    private var level: String {
+        switch scenario.level {
+        case 1: return arabic ? "المستوى 1 · أساسي" : "Level 1 · Basic"
+        case 2: return arabic ? "المستوى 2 · متوسط" : "Level 2 · Intermediate"
+        default: return arabic ? "المستوى 3 · متقدم" : "Level 3 · Advanced"
+        }
+    }
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "person.2.wave.2").font(.title3).foregroundStyle(WijahaTheme.gold)
+                .frame(width: 40, height: 40)
+                .background(WijahaTheme.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(scenario.title(arabic: arabic)).font(.body.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                if let s = scenario.summary(arabic: arabic) {
+                    Text(s).font(.footnote).foregroundStyle(KitTheme.textSecondary).lineLimit(3).multilineTextAlignment(.leading)
+                }
+                HStack(spacing: 6) {
+                    KitChip(text: level, tint: KitTheme.textSecondary)
+                    KitChip(text: "\(scenario.estimatedMinutes) " + (arabic ? "دقائق" : "min"), tint: KitTheme.textSecondary)
+                }
+            }
+            Spacer(minLength: 4)
+            Image(systemName: "play.fill").font(.footnote).foregroundStyle(WijahaTheme.goldInk).accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kitCard()
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(arabic ? "يبدأ المحاكاة" : "Starts the simulation")
+    }
+}
+
+// MARK: - المشغّل (POST /api/simulations, POST /api/simulations/:id/step)
+
+@MainActor
+final class WijahaRunner: ObservableObject {
+    enum Phase { case starting, failed(String), playing }
+
+    @Published var phase: Phase = .starting
+    @Published var runId: String?
+    @Published var scenario: WScenarioFull?
+    @Published var nodeId = ""
+    @Published var optionId = ""
+    @Published var freeText = ""
+    @Published var submitting = false
+    @Published var outcome: Outcome?
+    @Published var stepError: String?
+
+    struct Outcome: Equatable { var feedback: String; var ruleIds: [String]; var finished: Bool; var nextNodeId: String? }
+
+    private var native: WijahaNative { WijahaNative.shared }
+
+    var node: WNode? { scenario.flatMap { sc in WSimulation.playable(sc.nodes).first { $0.id == nodeId } } }
+
+    func start(scenarioId: String) async {
+        phase = .starting
+        do {
+            let r: WSimulationStart = try await native.api.send("POST", "/api/simulations",
+                json: ["scenarioId": scenarioId, "locale": native.arabic ? "ar" : "en"])
+            runId = r.runId
+            scenario = r.scenario
+            nodeId = r.currentNodeId ?? WSimulation.playable(r.scenario.nodes).first?.id ?? ""
+            phase = .playing
+        } catch let e as KitError { phase = .failed(e.message) }
+        catch { phase = .failed(KitError.server(0, nil).message) }
+    }
+
+    func submit() async {
+        guard let runId, let node, WSimulation.canSubmit(node: node, optionId: optionId, freeText: freeText) else { return }
+        submitting = true; stepError = nil
+        defer { submitting = false }
+        do {
+            let r: WStepResponse = try await native.api.send("POST", "/api/simulations/\(runId)/step",
+                json: WSimulation.stepBody(node: node, optionId: optionId, freeText: freeText))
+            outcome = Outcome(feedback: WLang.pick(r.stepFeedback.ar, r.stepFeedback.en, arabic: native.arabic),
+                              ruleIds: r.stepFeedback.ruleIds ?? [], finished: r.finished, nextNodeId: r.nextNodeId)
+            KitHaptics.success()
+        } catch let e as KitError { stepError = e.message; KitHaptics.error() }
+        catch { stepError = KitError.server(0, nil).message }
+    }
+
+    /// Moves on; returns the run id when the simulation is over (the report is next).
+    func advance() -> String? {
+        guard let outcome else { return nil }
+        if outcome.finished { return runId }
+        if let next = outcome.nextNodeId {
+            nodeId = next; optionId = ""; freeText = ""; self.outcome = nil
+        }
+        return nil
+    }
+}
+
+struct WijahaRunnerScreen: View {
+    let scenario: WScenario
+    let finish: (String) -> Void
+    @ObservedObject private var native = WijahaNative.shared
+    @StateObject private var run = WijahaRunner()
+    @FocusState private var typing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var ar: Bool { native.arabic }
+
+    var body: some View {
+        Group {
+            switch run.phase {
+            case .starting: KitSkeletonList(rows: 3)
+            case .failed(let message):
+                KitEmptyView(symbol: "exclamationmark.triangle", title: message,
+                             actionTitle: ar ? "أعد المحاولة" : "Try again") { Task { await run.start(scenarioId: scenario.id) } }
+            case .playing: playing
+            }
+        }
+        .kitBackdrop()
+        .navigationTitle(scenario.title(arabic: ar))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { if run.runId == nil { await run.start(scenarioId: scenario.id) } }
+    }
+
+    @ViewBuilder
+    private var playing: some View {
+        if let sc = run.scenario, let node = run.node {
+            let steps = WSimulation.playable(sc.nodes)
+            let position = (WSimulation.index(of: node.id, in: sc.nodes) ?? 0) + 1
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: KitTheme.Space.l) {
+                        progress(position: position, total: steps.count, percent: WSimulation.progressPercent(nodeId: node.id, nodes: sc.nodes))
+                        VStack(alignment: .leading, spacing: KitTheme.Space.l) {
+                            if let p = node.persona { persona(p) }
+                            Text(node.narrative(arabic: ar)).font(.body).lineSpacing(5).foregroundStyle(KitTheme.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let outcome = run.outcome { feedback(outcome).id("feedback") }
+                            else { form(node) }
+                        }
+                        .kitCard(padding: KitTheme.Space.l)
+                    }
+                    .padding(KitTheme.Space.l)
+                    .wijahaReadable(760)
+                    .padding(.bottom, 24)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: run.outcome) { o in
+                    if o != nil { withAnimation(KitMotion.animation(KitMotion.appear, reduce: reduceMotion)) { proxy.scrollTo("feedback", anchor: .center) } }
+                }
+            }
+        }
+    }
+
+    private func progress(position: Int, total: Int, percent: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                KitChip(text: ar ? "سيناريو تجريبي" : "Demo scenario", tint: KitTheme.textSecondary)
+                Spacer()
+                Text((ar ? "تقدم الموقف: " : "Progress: ") + "\(position) / \(total)").font(.footnote.monospacedDigit()).foregroundStyle(KitTheme.textSecondary)
+            }
+            ProgressView(value: Double(percent), total: 100).tint(WijahaTheme.gold)
+                .accessibilityLabel(ar ? "تقدم الموقف" : "Progress").accessibilityValue("\(percent)%")
+        }
+    }
+
+    private func persona(_ p: WPersona) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            (Text(ar ? p.nameAr : p.nameEn).fontWeight(.bold) + Text(" · ") + Text(ar ? p.roleAr : p.roleEn).foregroundColor(WijahaTheme.goldInk))
+                .font(.footnote)
+            if let style = WLang.pickOptional(p.styleAr, p.styleEn, arabic: ar) {
+                Text(style).font(.footnote).foregroundStyle(KitTheme.textSecondary)
+            }
+        }
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        .background(KitTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: KitTheme.Radius.s, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func form(_ node: WNode) -> some View {
+        if node.isChoice {
+            VStack(spacing: 10) {
+                ForEach(node.options ?? []) { opt in
+                    let active = run.optionId == opt.id
+                    Button { KitHaptics.select(); run.optionId = opt.id } label: {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: active ? "largecircle.fill.circle" : "circle").foregroundStyle(active ? WijahaTheme.gold : KitTheme.textSecondary)
+                            Text(ar ? opt.textAr : opt.textEn).font(.subheadline).multilineTextAlignment(.leading)
+                                .foregroundStyle(KitTheme.textPrimary).fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(active ? KitTheme.surfaceRaised : KitTheme.background, in: RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous)
+                            .strokeBorder(active ? WijahaTheme.gold : KitTheme.separator, lineWidth: active ? 1.5 : 1))
+                    }
+                    .buttonStyle(KitPress())
+                    .accessibilityAddTraits(active ? .isSelected : [])
+                }
+            }
+            submitButton(node)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ar ? "اكتب رسالتك أو تصرفك المقترح (جملتان إلى أربع جمل):" : "Write your message or proposed action (two to four sentences):")
+                    .font(.footnote.weight(.bold)).foregroundStyle(KitTheme.textSecondary)
+                if let hint = node.hint(arabic: ar) { Text(hint).font(.footnote).foregroundStyle(KitTheme.textSecondary) }
+                TextField("", text: $run.freeText, axis: .vertical)
+                    .lineLimit(4...10)
+                    .focused($typing)
+                    .padding(12)
+                    .background(KitTheme.background, in: RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous).strokeBorder(KitTheme.separator, lineWidth: 1))
+                    .accessibilityLabel(ar ? "رسالتك" : "Your message")
+            }
+            submitButton(node)
+        }
+    }
+
+    private func submitButton(_ node: WNode) -> some View {
+        VStack(spacing: 10) {
+            if let e = run.stepError { WijahaBanner(message: e) }
+            WijahaPrimaryButton(title: ar ? "تأكيد القرار والمتابعة" : "Confirm decision and continue", busy: run.submitting,
+                                disabled: !WSimulation.canSubmit(node: node, optionId: run.optionId, freeText: run.freeText)) {
+                typing = false
+                Task { await run.submit() }
+            }
+        }
+    }
+
+    private func feedback(_ o: WijahaRunner.Outcome) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "book").foregroundStyle(WijahaTheme.goldInk)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(o.feedback).font(.subheadline).lineSpacing(4).foregroundStyle(KitTheme.textPrimary).fixedSize(horizontal: false, vertical: true)
+                    if !o.ruleIds.isEmpty {
+                        Text(o.ruleIds.map { $0.replacingOccurrences(of: "-", with: "\u{2011}") }.joined(separator: " · ")).font(.caption.monospaced()).foregroundStyle(KitTheme.textSecondary)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                }
+            }
+            WijahaPrimaryButton(title: o.finished ? (ar ? "عرض تقرير الأداء" : "View performance report") : (ar ? "المتابعة للموقف التالي" : "Continue to the next situation")) {
+                KitHaptics.tap()
+                if let id = run.advance() { finish(id) }
+            }
+        }
+        .padding(16)
+        .background(KitTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous).strokeBorder(WijahaTheme.gold.opacity(0.55), lineWidth: 1))
+    }
+}
+
+// MARK: - التقرير (GET /api/simulations/:id/report)
+
+struct WijahaReportScreen: View {
+    let runId: String
+    let openScenario: (String) -> Void
+    let backToList: () -> Void
+    @ObservedObject private var native = WijahaNative.shared
+    @EnvironmentObject private var actions: WijahaHostActions
+    @StateObject private var resource = KitResource<WReportEnvelope>()
+    @State private var dismissedBridge = false
+
+    private var ar: Bool { native.arabic }
+
+    var body: some View {
+        KitResourceView(resource: resource, retry: { Task { await load(force: true) } }) { env in
+            let r = env.report
+            ScrollView {
+                VStack(alignment: .leading, spacing: KitTheme.Space.l) {
+                    header(r).kitReveal()
+                    passport(r).kitReveal(delay: 0.03)
+                    breakdown(r).kitReveal(delay: 0.06)
+                    if let h = r.historyPoints, h.count > 1 { history(h).kitReveal(delay: 0.09) }
+                    notes(r).kitReveal(delay: 0.12)
+                    explanations(r).kitReveal(delay: 0.15)
+                    if let s = r.expertBridgeSuggestion, !dismissedBridge { expert(s) }
+                    actionsRow(r)
+                }
+                .padding(KitTheme.Space.l)
+                .wijahaReadable(860)
+            }
+        }
+        .kitBackdrop()
+        .navigationTitle(ar ? "تقرير الأداء حسب الكفايات" : "Competency report")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(false)
+        .task { await load() }
+    }
+
+    private func load(force: Bool = false) async {
+        await resource.load(key: "report|" + runId, store: native.store, force: force) { [native] in
+            try await native.api.get("/api/simulations/\(runId)/report")
+        }
+    }
+
+    private func header(_ r: WReport) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            KitChip(text: ar ? "سيناريو تجريبي" : "Demo scenario", tint: KitTheme.textSecondary)
+            Text(WLang.pick(r.scenarioTitleAr, r.scenarioTitleEn, arabic: ar)).font(KitTheme.title()).foregroundStyle(KitTheme.textPrimary)
+            // Mandatory methodology disclaimer (the page: Section 14.3).
+            Label(ar ? "هذا التقييم يقيس الأداء داخل المحاكاة، ولا يغني عن التقييم العملي في الميدان."
+                     : "This assessment measures performance inside the simulation and does not replace practical assessment in the field.",
+                  systemImage: "mappin.and.ellipse")
+                .font(.footnote).foregroundStyle(KitTheme.textSecondary)
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(KitTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: KitTheme.Radius.s, style: .continuous))
+            Button { actions.open("/posture") } label: {
+                Label(ar ? "شاهد الوضعية الصحيحة" : "See the right posture", systemImage: "figure.stand").font(.subheadline.weight(.semibold))
+            }.tint(WijahaTheme.goldInk)
+        }
+    }
+
+    private func passport(_ r: WReport) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(ar ? "جواز وجاهة: الكفايات السبع" : "Wijaha passport: the seven competencies").font(KitTheme.headline()).accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 10)], spacing: 10) {
+                ForEach(WRadar.axes(r.competencyBreakdown), id: \.code) { ax in
+                    VStack(spacing: 4) {
+                        Text(ax.code).font(.headline.monospaced()).foregroundStyle(ax.pct != nil ? WijahaTheme.goldInk : KitTheme.textSecondary)
+                        Text(ax.pct.map { "\($0)%" } ?? (ar ? "لم تُقيَّم في هذه الجلسة" : "not assessed in this session"))
+                            .font(.caption).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 68).padding(8)
+                    .background(ax.pct != nil ? WijahaTheme.gold.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: KitTheme.Radius.s, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.s, style: .continuous)
+                        .strokeBorder(ax.pct != nil ? WijahaTheme.gold : KitTheme.separator, style: StrokeStyle(lineWidth: 1, dash: ax.pct != nil ? [] : [3, 3])))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(WCompetency.label(ax.code, arabic: ar))
+                    .accessibilityValue(ax.pct.map { "\($0)%" } ?? (ar ? "لم تُقيَّم" : "not assessed"))
+                }
+            }
+        }
+        .kitCard()
+    }
+
+    private func breakdown(_ r: WReport) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 24) { RadarChart(items: r.competencyBreakdown).frame(width: 240, height: 240); bars(r) }
+            VStack(spacing: 20) { RadarChart(items: r.competencyBreakdown).frame(width: 240, height: 240); bars(r) }
+        }
+        .kitCard()
+    }
+
+    private func bars(_ r: WReport) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(r.competencyBreakdown, id: \.competency) { cb in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(WCompetency.label(cb.competency, arabic: ar)).font(.footnote.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
+                        Spacer(minLength: 8)
+                        Text("\(Int(cb.score)) / \(Int(cb.maxScore)) (\(cb.pct)%)").font(.footnote.monospacedDigit()).foregroundStyle(KitTheme.textSecondary)
+                    }
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(KitTheme.separator.opacity(0.6))
+                            Capsule().fill(color(WRadar.band(cb.pct))).frame(width: max(g.size.width * 0.08, g.size.width * CGFloat(cb.pct) / 100))
+                        }
+                    }.frame(height: 10)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(WCompetency.label(cb.competency, arabic: ar))
+                .accessibilityValue("\(cb.pct)%")
+            }
+        }
+    }
+
+    private func color(_ b: WRadar.Band) -> Color { b == .strong ? KitTheme.success : b == .middle ? WijahaTheme.gold : KitTheme.warning }
+
+    private func history(_ points: [WHistoryPoint]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(ar ? "منحنى تطور الأداء عبر الجلسات" : "Performance over sessions", systemImage: "chart.bar").font(KitTheme.headline())
+            HStack(alignment: .bottom, spacing: 14) {
+                ForEach(points, id: \.runIndex) { pt in
+                    VStack(spacing: 6) {
+                        Text("\(pt.avgPct)%").font(.caption.monospacedDigit()).foregroundStyle(KitTheme.textSecondary)
+                        ZStack(alignment: .bottom) {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous).fill(KitTheme.separator.opacity(0.6))
+                            RoundedRectangle(cornerRadius: 6, style: .continuous).fill(KitTheme.accent)
+                                .frame(height: max(12, 96 * CGFloat(pt.avgPct) / 100))
+                        }.frame(width: 40, height: 96)
+                        Text("#\(pt.runIndex)").font(.caption.monospacedDigit()).foregroundStyle(KitTheme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("#\(pt.runIndex)").accessibilityValue("\(pt.avgPct)%")
+                }
+            }
+        }
+        .kitCard()
+    }
+
+    private func notes(_ r: WReport) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 16) { strengths(r); gaps(r) }
+            VStack(spacing: 16) { strengths(r); gaps(r) }
+        }
+    }
+
+    private func strengths(_ r: WReport) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(ar ? "أبرز نقاط القوة" : "Key strengths", systemImage: "rosette").font(KitTheme.headline()).foregroundStyle(KitTheme.success)
+            ForEach(Array(r.strengths.enumerated()), id: \.offset) { _, s in
+                Label { Text(ar ? s.noteAr : s.noteEn).font(.subheadline).fixedSize(horizontal: false, vertical: true) }
+                    icon: { Image(systemName: "checkmark").foregroundStyle(KitTheme.success) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).kitCard()
+    }
+
+    private func gaps(_ r: WReport) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(ar ? "فرص التحسين المحددة" : "Specific improvement areas", systemImage: "mappin.and.ellipse").font(KitTheme.headline()).foregroundStyle(WijahaTheme.goldInk)
+            if r.gaps.isEmpty {
+                Text(ar ? "لم تُرصد فجوات حرجة في هذه الجلسة؛ يمكنك تجربة سيناريو بمستوى أعلى لتوسيع نطاق التحدي."
+                        : "No critical gaps observed in this session; try a higher-level scenario to test additional competencies.")
+                    .font(.subheadline).foregroundStyle(KitTheme.textSecondary)
+            }
+            ForEach(Array(r.gaps.enumerated()), id: \.offset) { _, g in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(ar ? g.noteAr : g.noteEn).font(.subheadline)
+                    if let ex = WLang.pickOptional(g.exampleAr, g.exampleEn, arabic: ar) { Text(ex).font(.footnote).foregroundStyle(KitTheme.textSecondary) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).kitCard()
+    }
+
+    private func explanations(_ r: WReport) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(ar ? "التحليل البروتوكولي والقواعد المرجعية" : "Protocol analysis and reference rules").font(KitTheme.headline()).accessibilityAddTraits(.isHeader)
+            ForEach(Array(r.explanations.enumerated()), id: \.offset) { i, ex in
+                if i > 0 { Divider() }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(ar ? ex.feedbackAr : ex.feedbackEn).font(.subheadline).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                    if let ids = ex.ruleIds, !ids.isEmpty {
+                        Text(ids.map { $0.replacingOccurrences(of: "-", with: "\u{2011}") }.joined(separator: " · ")).font(.caption.monospaced()).foregroundStyle(KitTheme.textSecondary)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).kitCard()
+    }
+
+    /// The expert bridge, without a price: inside the iPhone app the page hides it too (App Store 3.1.1).
+    private func expert(_ s: WExpertSuggestion) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(s.expertName).font(.caption).foregroundStyle(WijahaTheme.goldInk)
+            Text(s.serviceTitle).font(.body.weight(.bold))
+            Text(s.reason).font(.subheadline).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button { actions.open("/request/\(s.serviceId)?trigger=\(s.trigger)") } label: { Text(ar ? "اطلب مراجعة الخبير" : "Request Expert Review") }
+                    .buttonStyle(.borderedProminent).tint(WijahaTheme.primary)
+                Button { withAnimation { dismissedBridge = true } } label: { Text(ar ? "لا، شكراً" : "No, thanks") }.buttonStyle(.borderless)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).kitCard()
+    }
+
+    private func actionsRow(_ r: WReport) -> some View {
+        VStack(spacing: 10) {
+            if let next = r.recommendedNextScenarioId {
+                WijahaPrimaryButton(title: ar ? "انتقل للسيناريو التالي المقترح" : "Try Next Recommended Scenario") { KitHaptics.tap(); openScenario(next) }
+            }
+            Button { backToList() } label: { Text(ar ? "المحاكاة" : "Simulations").frame(maxWidth: .infinity, minHeight: 44) }
+                .buttonStyle(.bordered).tint(KitTheme.accent)
+        }
+    }
+}
+
+/// The report's radar: honest by construction (an unassessed axis has no point; fewer than three assessed axes, no polygon).
+struct RadarChart: View {
+    let items: [WCompetencyScore]
+    var body: some View {
+        let axes = WRadar.axes(items)
+        Canvas { ctx, size in
+            let c = CGPoint(x: size.width / 2, y: size.height / 2)
+            let radius = min(size.width, size.height) / 2 - 22
+            func pt(_ i: Int, _ pct: Double) -> CGPoint { let p = WRadar.point(index: i, pct: pct); return CGPoint(x: c.x + p.x * radius, y: c.y + p.y * radius) }
+            for ring in [0.33, 0.66, 1.0] {
+                ctx.stroke(Path(ellipseIn: CGRect(x: c.x - radius * ring, y: c.y - radius * ring, width: radius * 2 * ring, height: radius * 2 * ring)),
+                           with: .color(Color.gray.opacity(0.35)), lineWidth: 1)
+            }
+            for ax in axes {
+                var spoke = Path(); spoke.move(to: c); spoke.addLine(to: pt(ax.index, 100))
+                ctx.stroke(spoke, with: .color(Color.gray.opacity(0.35)), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+            }
+            if let poly = WRadar.polygon(axes) {
+                var path = Path()
+                for (n, p) in poly.enumerated() {
+                    let q = CGPoint(x: c.x + p.x * radius, y: c.y + p.y * radius)
+                    n == 0 ? path.move(to: q) : path.addLine(to: q)
+                }
+                path.closeSubpath()
+                ctx.fill(path, with: .color(WijahaTheme.gold.opacity(0.22)))
+                ctx.stroke(path, with: .color(WijahaTheme.gold), lineWidth: 2)
+            }
+            for ax in axes {
+                if let v = ax.pct {
+                    var line = Path(); line.move(to: c); line.addLine(to: pt(ax.index, Double(v)))
+                    ctx.stroke(line, with: .color(WijahaTheme.gold), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    let p = pt(ax.index, Double(v))
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(KitTheme.accent))
+                }
+                let lp = WRadar.point(index: ax.index, pct: 100)
+                let label = CGPoint(x: c.x + lp.x * (radius + 14), y: c.y + lp.y * (radius + 14))
+                ctx.draw(Text(ax.code).font(.caption2.weight(ax.pct != nil ? .bold : .regular)).foregroundColor(ax.pct != nil ? KitTheme.textPrimary : KitTheme.textSecondary), at: label)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Radar")
+        .accessibilityValue(axes.compactMap { a in a.pct.map { "\(a.code) \($0)%" } }.joined(separator: ", "))
+    }
+}

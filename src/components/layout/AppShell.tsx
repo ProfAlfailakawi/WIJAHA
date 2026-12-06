@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { publishNativeNav } from '../../native/nativeNav';
+import { isSafeNativePath } from '../../native/nativeData';
 import { isNativeApp } from '../../lib/native-auth';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -273,9 +274,20 @@ export function AppShell({
           ...secondary.map((d) => ({ id: d.to, label: d.label, symbol: d.symbol, group: d.group })),
         ],
         // The person's choice, not the resolved mode: "auto" lets the native bars follow the device as the page does.
-        active, themePref: theme === 'system' ? 'auto' : theme, search: false,
+        active, path: location.pathname, themePref: theme === 'system' ? 'auto' : theme, search: false,
       },
-      { open: (id) => navigate(id), account: () => navigate('/account') },
+      {
+        open: (id) => navigate(id),
+        account: () => navigate('/account'),
+        signIn: () => openSignInModal(),
+        go: (path) => { if (isSafeNativePath(path)) navigate(path); },
+        submitQuery: (raw) => {
+          const q = String(raw || '').trim();
+          if (q.length < 2 || q.length > 2000) return;
+          window.sessionStorage.setItem('wijaha_draft_query', q);
+          navigate(`/r/live?q=${encodeURIComponent(q)}`);
+        },
+      },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [destinations.map((d) => d.label).join('|'), location.pathname, theme, navigate, state.authenticated, actorRole]);

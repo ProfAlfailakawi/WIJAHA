@@ -1,0 +1,154 @@
+import SwiftUI
+
+// MARK: - قائمة المشاريع (GET /api/projects)
+
+@MainActor
+final class WijahaProjectsModel: ObservableObject {
+    let resource = KitResource<WProjectList>()
+    @Published var failure: String?
+    @Published var deleting: Set<String> = []
+    private var native: WijahaNative { WijahaNative.shared }
+    private static let key = "projects"
+
+    func load(force: Bool = false) async {
+        guard native.isSignedIn else { return }
+        await resource.load(key: Self.key, store: native.store, force: force) { [native] in
+            try await native.api.get("/api/projects")
+        }
+    }
+
+    /// DELETE /api/projects/:id: moves it to the deleted ones and stops its share links, as the page does.
+    func delete(_ project: WProject) async {
+        failure = nil
+        deleting.insert(project.id)
+        defer { deleting.remove(project.id) }
+        do {
+            try await native.api.sendIgnoringBody("DELETE", "/api/projects/" + (project.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? project.id))
+            if var list = resource.value {
+                list.projects.removeAll { $0.id == project.id }
+                resource.replace(list)
+                native.store.save(list, key: Self.key)
+            }
+            KitHaptics.success()
+        } catch let error as KitError {
+            failure = error.message
+            KitHaptics.error()
+        } catch { failure = KitError.server(0, nil).message }
+    }
+}
+
+struct WijahaProjectsScreen: View {
+    @ObservedObject var model: ShellModel
+    @ObservedObject private var native = WijahaNative.shared
+    @EnvironmentObject private var actions: WijahaHostActions
+    @StateObject private var projects = WijahaProjectsModel()
+    @State private var query = ""
+    @State private var pendingDelete: WProject?
+    @Environment(\.scenePhase) private var scenePhase
+
+    private var ar: Bool { native.arabic }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if !native.settled {
+                    KitSkeletonList(rows: 4)
+                } else if !native.isSignedIn {
+                    WijahaSignInPrompt(arabic: ar) { native.signIn(); actions.showPage() }
+                } else {
+                    KitResourceView(resource: projects.resource, retry: { Task { await projects.load(force: true) } }) { list in
+                        content(list.projects)
+                    }
+                }
+            }
+            .kitBackdrop()
+            .navigationTitle(ar ? "مشاريعي المحفوظة" : "My saved projects")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                WijahaMenu(arabic: ar, refresh: native.isSignedIn ? { Task { await projects.load(force: true) } } : nil,
+                           openWeb: { actions.open("/projects") })
+            }
+        }
+        .task(id: native.account) { await projects.load() }
+        .onAppear { Task { await projects.load(force: true) } }
+        .onChange(of: scenePhase) { phase in if phase == .active { Task { await projects.load(force: true) } } }
+        .onReceive(NotificationCenter.default.publisher(for: .wijahaReturnedFromPage)) { _ in Task { await projects.load(force: true) } }
+        .confirmationDialog(ar ? "حذف المشروع" : "Delete project", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+                            titleVisibility: .visible, presenting: pendingDelete) { p in
+            Button(ar ? "حذف المشروع" : "Delete project", role: .destructive) { Task { await projects.delete(p) } }
+            Button(ar ? "إلغاء" : "Cancel", role: .cancel) {}
+        } message: { _ in
+            Text(ar ? "هل تريد نقل هذا المشروع إلى المحذوفات وإيقاف روابط مشاركته فوراً؟" : "Move this project to deleted items and stop its share links right away?")
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ all: [WProject]) -> some View {
+        let shown = WProjects.filter(all, query: query)
+        VStack(spacing: 0) {
+            if let failure = projects.failure {
+                WijahaBanner(message: failure).padding([.horizontal, .top], KitTheme.Space.l)
+            }
+            if all.isEmpty {
+                KitEmptyView(symbol: "folder", title: ar ? "لا مشاريع بعد. ابدأ بسؤال من الصفحة الرئيسية." : "No projects yet. Start with a question on the home page.",
+                             actionTitle: ar ? "ابدأ من الصفحة الرئيسية" : "Start from the home page") { model.open("/") }
+            } else {
+                List {
+                    ForEach(shown) { p in
+                        Button { actions.open("/projects/" + (p.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? p.id)) } label: {
+                            ProjectRow(project: p, arabic: ar)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(KitTheme.surface)
+                        .opacity(projects.deleting.contains(p.id) ? 0.4 : 1)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) { KitHaptics.warning(); pendingDelete = p } label: {
+                                Label(ar ? "حذف" : "Delete", systemImage: "trash")
+                            }
+                        }
+                        .contextMenu {
+                            Button { actions.open("/projects/" + (p.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? p.id)) } label: {
+                                Label(ar ? "افتح" : "Open", systemImage: "folder")
+                            }
+                            Button(role: .destructive) { pendingDelete = p } label: { Label(ar ? "حذف المشروع" : "Delete project", systemImage: "trash") }
+                        }
+                    }
+                    if shown.isEmpty {
+                        Text(ar ? "لا نتائج لهذا البحث." : "No results for this search.")
+                            .font(.subheadline).foregroundStyle(KitTheme.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .listRowBackground(Color.clear)
+                    }
+                }
+                .scrollContentBackground(.hidden)
+                .listStyle(.insetGrouped)
+                .refreshable { await projects.load(force: true) }
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic),
+                            prompt: ar ? "ابحث في مشاريعك…" : "Search your projects…")
+                .wijahaReadable(900)
+            }
+        }
+    }
+}
+
+private struct ProjectRow: View {
+    let project: WProject
+    let arabic: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let intent = project.intent, !intent.isEmpty {
+                Text(intent).font(.caption).foregroundStyle(WijahaTheme.goldInk)
+            }
+            Text(project.title).font(.body.weight(.semibold)).foregroundStyle(KitTheme.textPrimary).fixedSize(horizontal: false, vertical: true)
+            if let date = WProjects.dateText(project.updatedAt, arabic: arabic) {
+                Label((arabic ? "آخر تعديل: " : "Last updated: ") + date, systemImage: "clock")
+                    .font(.footnote.monospacedDigit()).foregroundStyle(KitTheme.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(arabic ? "يفتح المشروع في الويب" : "Opens the project on the web")
+    }
+}
