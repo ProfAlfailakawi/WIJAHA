@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { FX } from '../config/palette.ts';
+import { FX, THEME_COLORS } from '../config/palette.ts';
 
 const SRC = new URL('..', import.meta.url).pathname;
 const css = fs.readFileSync(path.join(SRC, 'index.css'), 'utf8');
@@ -27,6 +27,16 @@ const block = (start: string): Record<string, string> => {
 };
 const light = block(':root {\n  --bg:');
 const dark = block('.dark {\n  --bg:');
+
+test('theme-color of each appearance is that mode\'s --bg, in palette.ts and in index.html', () => {
+  assert.equal(THEME_COLORS.light.toUpperCase(), light.bg.toUpperCase());
+  assert.equal(THEME_COLORS.dark.toUpperCase(), dark.bg.toUpperCase());
+  const html = fs.readFileSync(path.join(SRC, '..', 'index.html'), 'utf8');
+  for (const [mode, hex] of Object.entries(THEME_COLORS)) {
+    assert.ok(html.includes(`media="(prefers-color-scheme: ${mode})" content="${hex}"`), `index.html theme-color ${mode}`);
+    assert.ok(html.split(hex).length >= 3, `index.html pre-paint script uses ${hex}`);
+  }
+});
 
 test('the CSS fixed palette and src/config/palette.ts are identical', () => {
   for (const [k, v] of Object.entries(FX)) assert.equal(light[`fx-${k}`]?.toUpperCase(), v, `--fx-${k}`);

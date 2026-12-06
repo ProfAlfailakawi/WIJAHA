@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import arMessages from '../messages/ar.json';
 import enMessages from '../messages/en.json';
 import { Locale } from '../shared/types';
+import { THEME_COLORS } from '../config/palette';
 
 type Messages = typeof arMessages;
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -27,17 +28,55 @@ function detectInitialLocale(): Locale {
   return 'ar';
 }
 
+/**
+ * Appearance: «تلقائي» (follow the device) is the default; «نهاري» / «ليلي» are explicit choices kept in
+ * localStorage['wijaha_theme'] ("system" | "light" | "dark"). index.html applies the same rule before first paint;
+ * keep the two in step. Old values: "light"/"dark" were set only by a person's own click, so they are kept;
+ * "auto" (or anything unknown) becomes "system".
+ */
+export const THEME_STORAGE_KEY = 'wijaha_theme';
+
+function readStoredTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // Storage blocked (private mode): follow the device.
+  }
+  return 'system';
+}
+
 function detectInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'light';
-  const saved = window.localStorage.getItem('wijaha_theme');
-  if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
-  return 'light';
+  if (typeof window === 'undefined') return 'system';
+  return readStoredTheme();
+}
+
+function systemPrefersDark(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+/** Puts a resolved mode on <html> and the browser chrome (theme-color, color-scheme). */
+export function applyThemeToDocument(theme: ThemeMode, isDark: boolean) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.classList.toggle('dark', isDark);
+  root.style.colorScheme = isDark ? 'dark' : 'light';
+  root.dataset.themePref = theme;
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+    const media = m.getAttribute('media') || '';
+    const forDark = media.includes('dark');
+    // «تلقائي»: each tag keeps its own mode's colour and the browser picks by media; an explicit choice wins both.
+    m.content = theme === 'system' ? THEME_COLORS[forDark ? 'dark' : 'light'] : THEME_COLORS[isDark ? 'dark' : 'light'];
+  });
 }
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(detectInitialLocale);
   const [theme, setThemeState] = useState<ThemeMode>(detectInitialTheme);
-  const [resolvedDark, setResolvedDark] = useState<boolean>(false);
+  const [resolvedDark, setResolvedDark] = useState<boolean>(() => {
+    const initial = detectInitialTheme();
+    return initial === 'dark' || (initial === 'system' && systemPrefersDark());
+  });
 
   const setLocale = (next: Locale) => {
     setLocaleState(next);
@@ -46,7 +85,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = (next: ThemeMode) => {
     setThemeState(next);
-    window.localStorage.setItem('wijaha_theme', next);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // Storage blocked: the choice lasts for this visit only.
+    }
   };
 
   useEffect(() => {
@@ -57,17 +100,22 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const applyTheme = () => {
-      const prefersDark =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
+      const isDark = theme === 'dark' || (theme === 'system' && systemPrefersDark());
       setResolvedDark(isDark);
-      document.documentElement.classList.toggle('dark', isDark);
+      applyThemeToDocument(theme, isDark);
     };
     applyTheme();
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', applyTheme);
-    return () => mq.removeEventListener('change', applyTheme);
+    // Another tab changed the choice.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === THEME_STORAGE_KEY) setThemeState(readStoredTheme());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      mq.removeEventListener('change', applyTheme);
+      window.removeEventListener('storage', onStorage);
+    };
   }, [theme]);
 
   const value = useMemo<I18nContextValue>(

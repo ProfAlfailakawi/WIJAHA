@@ -411,11 +411,13 @@ export function AccountPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm font-normal text-[var(--ink)]">{t.account.theme}</span>
-            <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
-              {(['light', 'dark', 'system'] as const).map((th) => (
+            <div role="radiogroup" aria-label={t.account.theme} className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
+              {(['system', 'light', 'dark'] as const).map((th) => (
                 <button
                   key={th}
                   type="button"
+                  role="radio"
+                  aria-checked={theme === th}
                   onClick={() => void updatePreference({ theme: th })}
                   className={`px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
                     theme === th

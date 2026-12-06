@@ -3,13 +3,14 @@ import { publishNativeNav } from '../../native/nativeNav';
 import { isNativeApp } from '../../lib/native-auth';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Award, FolderOpen, LayoutGrid, Moon, Search, Sun, User,
+  Award, FolderOpen, LayoutGrid, Search, User,
 } from 'lucide-react';
 import { BRAND } from '../../config/brand';
 import { useAuth } from '../../lib/auth-client';
 import { useI18n } from '../../lib/i18n';
 import { Button, Dialog, OfflineBanner, WijahaEmblem } from '../ui/Primitives';
 import { StarThread } from './StarThread';
+import { ThemeMenu } from './ThemeMenu';
 
 export function SignInModal() {
   const { t, locale } = useI18n();
@@ -231,7 +232,7 @@ export function AppShell({
   children: React.ReactNode;
   minimalHome?: boolean;
 }) {
-  const { locale, setLocale, resolvedDark, setTheme, t } = useI18n();
+  const { locale, setLocale, theme, t } = useI18n();
   const { state, openSignInModal } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -247,15 +248,15 @@ export function AppShell({
     publishNativeNav(
       {
         items: destinations.filter((d) => d.to !== '/account').map((d) => ({ id: d.to, label: d.label, symbol: sym[d.to] ?? 'circle', tab: true })),
-        active, themePref: resolvedDark ? 'dark' : 'light', search: false,
+        // The person's choice, not the resolved mode: "auto" lets the native bars follow the device as the page does.
+        active, themePref: theme === 'system' ? 'auto' : theme, search: false,
       },
       { open: (id) => navigate(id), account: () => navigate('/account') },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [destinations.map((d) => d.label).join('|'), location.pathname, resolvedDark, navigate]);
+  }, [destinations.map((d) => d.label).join('|'), location.pathname, theme, navigate]);
 
   const toggleLanguage = () => setLocale(locale === 'ar' ? 'en' : 'ar');
-  const toggleTheme = () => setTheme(resolvedDark ? 'light' : 'dark');
 
   // Short page name for the iPhone Duo clock strip and the two-pane heading.
   const duoTitle = (() => {
@@ -341,19 +342,8 @@ export function AppShell({
           </nav>
 
           <div className="flex items-center gap-1 shrink-0">
+            <ThemeMenu />
             <div className="hidden md:flex items-center gap-1">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={
-                locale === 'ar'
-                  ? resolvedDark ? 'التبديل للوضع الفاتح' : 'التبديل للوضع الداكن'
-                  : resolvedDark ? 'Switch to light mode' : 'Switch to dark mode'
-              }
-              className="wj-icon-btn"
-            >
-              {resolvedDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
             <button
               type="button"
               onClick={toggleLanguage}

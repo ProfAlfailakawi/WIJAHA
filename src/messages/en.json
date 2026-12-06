@@ -246,11 +246,11 @@
   "account": {
     "title": "Account, Subscription & Privacy",
     "language": "Interface Language",
-    "theme": "Visual Appearance",
+    "theme": "Appearance",
     "themes": {
-      "light": "Light (Ivory)",
-      "dark": "Dark (Midnight Navy)",
-      "system": "System"
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Auto"
     },
     "expertToggle": "Show contextual specialist review suggestions on sensitive occasions",
     "usageTitle": "Current Monthly Allowance",

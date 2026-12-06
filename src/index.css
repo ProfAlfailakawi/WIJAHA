@@ -88,6 +88,10 @@
   --gold-tint: color-mix(in srgb, var(--gold) 16%, var(--surface));
   --shadow-card: 0 1px 0 color-mix(in srgb, var(--fx-navy) 30%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--fx-navy) 80%, transparent);
 }
+/* Native controls, scrollbars and the canvas follow the appearance (index.html sets the same before first paint). */
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+
 
 @layer base {
   html {
@@ -333,6 +337,15 @@ html:not([data-device="duo"]) .wj-shell-home { min-height: 100dvh; }
 .wj-icon-btn:hover { background: var(--surface-2); color: var(--ink); }
 .wj-icon-btn:disabled { opacity: .4; cursor: default; }
 .wj-icon-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* «المظهر» menu in the header (src/components/layout/ThemeMenu.tsx). */
+.wj-theme-menu { position: absolute; z-index: 40; inset-inline-end: 0; top: calc(100% + 6px); min-width: 11rem; padding: 6px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-card); color: var(--ink); }
+.wj-theme-menu-title { padding: 4px 10px 6px; font-size: 13px; color: var(--ink-3); }
+.wj-theme-item { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 6px;
+  font-size: 15px; color: var(--ink); text-align: start; cursor: pointer; }
+.wj-theme-item:hover { background: var(--surface-2); }
+.wj-theme-item[aria-checked="true"] { font-weight: 700; }
+.wj-theme-item:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .wj-icon-btn-solid { background: var(--primary); color: var(--primary-fg); }
 .wj-icon-btn-solid:hover { background: var(--primary); color: var(--primary-fg); opacity: .9; }
 .wj-num { width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center; border-radius: 999px; background: var(--gold-tint); color: var(--gold-ink); font-size: 15px; font-weight: 700; }
@@ -560,6 +573,7 @@ html[data-device="duo"] .wj-sectiontabs { top: calc(3.25rem + var(--duo-sa-t, 0p
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .wj-flip-back { transform: rotateY(180deg); align-items: stretch; justify-content: flex-start; }
 .wj-flip-art { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 112px; height: 112px; border-radius: 999px; background: var(--fx-ivory); border: 1.5px solid var(--fx-navy); color: var(--fx-navy); }
+.dark .wj-flip-art { background: var(--surface-2); border-color: var(--gold); color: var(--gold-ink); }
 .wj-flip-dot { position: absolute; top: 14px; inset-inline-end: 14px; width: 12px; height: 12px; border-radius: 999px; background: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .wj-flip-inner, .wj-progress > span { transition: none; } }
 
@@ -597,7 +611,9 @@ html[data-device="duo"] .wj-sectiontabs { top: calc(3.25rem + var(--duo-sa-t, 0p
 .wj-thumb:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (hover: hover) { .wj-thumb:hover { border-color: var(--gold); } }
 .wj-thumb-art { display: block; aspect-ratio: 16 / 10; border-radius: 12px; background: var(--fx-ivory); }
-.dark .wj-thumb-art { background: color-mix(in srgb, var(--fx-ivory) 92%, var(--fx-navy)); }
+/* Dark: the drawing keeps its fixed navy-on-paper palette (it must stay legible), on a dimmed sheet so it is not a bright island. */
+.dark .wj-thumb-art { background: color-mix(in srgb, var(--fx-ivory) 74%, var(--fx-navy)); }
+.dark .wj-thumb-art svg { filter: brightness(.86); }
 .wj-thumb-art svg { width: 100%; height: 100%; }
 .wj-thumb-label { padding: 0 8px 8px; font-size: 15px; font-weight: 700; color: var(--ink); }
 
