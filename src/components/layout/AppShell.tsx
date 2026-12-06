@@ -225,6 +225,14 @@ function useDestinations() {
   ];
 }
 
+/** من يرى رابط «الإدارة» في «حسابي» (الخادم هو الذي يقرّر الصلاحية فعلاً عند فتح الصفحة). */
+export function canOpenAdmin(actor: { platformRole?: string } | null | undefined): boolean {
+  return Boolean(
+    actor?.platformRole &&
+      ['platform_admin', 'senior_reviewer', 'protocol_reviewer', 'content_editor', 'expert', 'expert_partner'].includes(actor.platformRole),
+  );
+}
+
 export function AppShell({
   children,
   minimalHome = false,
@@ -241,20 +249,36 @@ export function AppShell({
   const isActive = (d: { to: string; exact?: boolean }) =>
     d.exact ? location.pathname === '/' || location.pathname.startsWith('/r/') : location.pathname.startsWith(d.to);
 
-  // تطبيق Apple (NativeShell.swift): الوجهات الخمس نفسها شريطَ تبويبات أصليًّا؛ اختيارها ينادي navigate نفسها.
+  // تطبيق Apple (NativeShell.swift): الوجهات نفسها شريطَ تبويبات أصليًّا على iPhone وشريطًا جانبيًّا على iPad والماك؛
+  // اختيارها ينادي navigate نفسها. تُنشر لكل الحالات (زائر، جارٍ التحميل، مسجّل بأي دور)؛ القشرة لا تقرّر ما يحقّ لأحد فتحه.
+  // وجهات الدور (المؤسسة، الإدارة) تظهر بالشرط نفسه الذي تظهر به روابطها في «حسابي»، ولا يُفتح بها شيء جديد.
+  const actorRole = state.actor?.platformRole;
   useEffect(() => {
     const sym: Record<string, string> = { '/': 'magnifyingglass', '/projects': 'folder', '/tools': 'square.grid.2x2', '/practice': 'rosette', '/account': 'person.crop.circle' };
-    const active = destinations.find((d) => isActive(d))?.to ?? null;
+    const ar = locale === 'ar';
+    const secondary: Array<{ to: string; label: string; symbol: string; group: string; also?: string }> = [
+      { to: '/experts', label: t.nav.experts, symbol: 'person.2', group: ar ? 'الخدمات' : 'Services', also: '/request' },
+      { to: '/check', label: t.nav.checkPlan, symbol: 'checkmark.seal', group: ar ? 'الخدمات' : 'Services' },
+      ...(state.authenticated ? [{ to: '/org', label: t.nav.organization, symbol: 'building.2', group: ar ? 'المؤسسة' : 'Organization' }] : []),
+      ...(canOpenAdmin(state.actor) ? [{ to: '/admin', label: t.nav.admin, symbol: 'slider.horizontal.3', group: ar ? 'الإدارة' : 'Administration' }] : []),
+    ];
+    const active =
+      destinations.find((d) => isActive(d))?.to ??
+      secondary.find((d) => location.pathname.startsWith(d.to) || (d.also ? location.pathname.startsWith(d.also) : false))?.to ??
+      null;
     publishNativeNav(
       {
-        items: destinations.filter((d) => d.to !== '/account').map((d) => ({ id: d.to, label: d.label, symbol: sym[d.to] ?? 'circle', tab: true })),
+        items: [
+          ...destinations.filter((d) => d.to !== '/account').map((d) => ({ id: d.to, label: d.label, symbol: sym[d.to] ?? 'circle', tab: true })),
+          ...secondary.map((d) => ({ id: d.to, label: d.label, symbol: d.symbol, group: d.group })),
+        ],
         // The person's choice, not the resolved mode: "auto" lets the native bars follow the device as the page does.
         active, themePref: theme === 'system' ? 'auto' : theme, search: false,
       },
       { open: (id) => navigate(id), account: () => navigate('/account') },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [destinations.map((d) => d.label).join('|'), location.pathname, theme, navigate]);
+  }, [destinations.map((d) => d.label).join('|'), location.pathname, theme, navigate, state.authenticated, actorRole]);
 
   const toggleLanguage = () => setLocale(locale === 'ar' ? 'en' : 'ar');
 
@@ -319,7 +343,7 @@ export function AppShell({
           </Link>
 
           {!minimalHome && (
-            <form onSubmit={submitMini} className="wj-mini-search hidden md:flex flex-1 max-w-sm" role="search">
+            <form onSubmit={submitMini} className="wj-mini-search hidden md:flex flex-1 min-w-0 max-w-sm" role="search">
               <Search className="w-5 h-5 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
               <label htmlFor="wj-mini-search" className="sr-only">{locale === 'ar' ? 'بحث' : 'Search'}</label>
               <input
@@ -328,7 +352,7 @@ export function AppShell({
                 value={miniQuery}
                 onChange={(e) => setMiniQuery(e.target.value)}
                 placeholder={locale === 'ar' ? 'اكتب مناسبتك…' : 'Describe your occasion…'}
-                className="flex-1 min-w-0 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none"
+                className="flex-1 min-w-0 min-h-[44px] bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none"
               />
             </form>
           )}
@@ -353,9 +377,9 @@ export function AppShell({
               {locale === 'ar' ? 'EN' : 'ع'}
             </button>
             {state.authenticated && state.actor && (
-              <Link to="/account" aria-current={location.pathname.startsWith('/account') ? 'page' : undefined} className="wj-desk-account">
+              <Link to="/account" aria-label={state.actor.name} aria-current={location.pathname.startsWith('/account') ? 'page' : undefined} className="wj-desk-account">
                 <User className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
-                <span className="max-w-[130px] truncate">{state.actor.name}</span>
+                <span className="hidden lg:inline max-w-[130px] truncate">{state.actor.name}</span>
               </Link>
             )}
             </div>
