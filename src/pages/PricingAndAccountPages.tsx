@@ -15,7 +15,7 @@ import { useAuth } from '../lib/auth-client';
 import { useI18n, type ThemeMode } from '../lib/i18n';
 import { useAiConsent } from '../lib/ai-consent';
 import { AI_RECIPIENTS } from '../shared/ai-consent';
-import { commerceVisible, followCheckoutUrl } from '../lib/appleNativeShell';
+import { commerceText, commerceVisible, followCheckoutUrl } from '../lib/appleNativeShell';
 import type { Locale } from '../shared/types';
 
 interface PlanItem {
@@ -376,7 +376,7 @@ export function AccountPage() {
     <AppShell>
       <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.account.title}</h1>
+          <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{commerceText(t.account.title, locale === 'ar' ? 'الحساب والخصوصية' : 'Account & Privacy')}</h1>
           {state.authenticated && (
             <Button variant="ghost" size="sm" onClick={() => void signOut()}>
               <LogOut className="w-5 h-5" />
@@ -479,7 +479,7 @@ export function AccountPage() {
               <div className="flex items-center justify-between text-sm">
                 <span className="font-bold text-[var(--ink)]">{t.account.usageTitle}</span>
                 <span className="font-mono tabular-nums text-xs text-[var(--gold-ink)]">
-                  {state.entitlements?.planId.toUpperCase()} · {used} / {limit}
+                  {commerceVisible() && <>{state.entitlements?.planId.toUpperCase()} · </>}{used} / {limit}
                 </span>
               </div>
               <div className="h-2.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
@@ -497,7 +497,7 @@ export function AccountPage() {
                     </Button>
                   </Link>
                 )}
-                {state.entitlements?.planId !== 'free' && (
+                {commerceVisible() && state.entitlements?.planId !== 'free' && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -644,9 +644,14 @@ export function OrgPage() {
         );
       } else {
         setToast(
-          locale === 'ar'
-            ? 'تحقق من صلاحية الإدارة أو سعة المقاعد في باقتك.'
-            : 'Check admin permissions or seat capacity on your plan.',
+          commerceText(
+            locale === 'ar'
+              ? 'تحقق من صلاحية الإدارة أو سعة المقاعد في باقتك.'
+              : 'Check admin permissions or seat capacity on your plan.',
+            locale === 'ar'
+              ? 'تحقق من صلاحية الإدارة أو سعة المقاعد المتاحة.'
+              : 'Check admin permissions or available seats.',
+          ),
         );
       }
     } finally {
@@ -689,7 +694,7 @@ export function OrgPage() {
               <div>
                 <h2 className="text-lg font-bold text-[var(--ink)]">{orgData.org?.name}</h2>
                 <p className="text-xs text-[var(--gold-ink)] uppercase font-bold">
-                  {orgData.org?.planId}
+                  {commerceVisible() ? orgData.org?.planId : ''}
                 </p>
               </div>
               <div className="text-sm tabular-nums text-[var(--ink-2)]">

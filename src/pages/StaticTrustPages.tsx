@@ -14,6 +14,7 @@ import {
   RuleLevelTag,
 } from '../components/ui/Primitives';
 import { useI18n } from '../lib/i18n';
+import { commerceText } from '../lib/appleNativeShell';
 
 // ---------------------------------------------------------------------------
 // 1. About Wijaha (/about)
@@ -292,13 +293,13 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
             <>
               <p>
                 {locale === 'ar'
-                  ? '1. نطاق الخدمة: تقدم وجاهة أدوات تخطيط استرشادية وقوالب عمل ومحاكاة تدريبية في مجالات المراسم والإتيكيت والضيافة، وتخضع الباقات للحدود الرقمية المعلنة في صفحة الأسعار.'
-                  : '1. Service Scope: WIJAHA provides structured planning tools, templates, and training simulations for protocol and hospitality under transparent numerical plan entitlements.'}
+                  ? commerceText('1. نطاق الخدمة: تقدم وجاهة أدوات تخطيط استرشادية وقوالب عمل ومحاكاة تدريبية في مجالات المراسم والإتيكيت والضيافة، وتخضع الباقات للحدود الرقمية المعلنة في صفحة الأسعار.', '1. نطاق الخدمة: تقدم وجاهة أدوات تخطيط استرشادية وقوالب عمل ومحاكاة تدريبية في مجالات المراسم والإتيكيت والضيافة، ضمن حدود استخدام شهرية معلنة.')
+                  : commerceText('1. Service Scope: WIJAHA provides structured planning tools, templates, and training simulations for protocol and hospitality under transparent numerical plan entitlements.', '1. Service Scope: WIJAHA provides structured planning tools, templates, and training simulations for protocol and hospitality within stated monthly usage limits.')}
               </p>
               <p>
                 {locale === 'ar'
-                  ? '2. الإلغاء والاسترداد: يمكن إلغاء تجديد الاشتراك في أي وقت بنقرتين من إعدادات الحساب دون رسوم إلغاء.'
-                  : '2. Cancellation: Subscription renewal may be cancelled in two clicks from Account Settings at any time without penalty.'}
+                  ? commerceText('2. الإلغاء والاسترداد: يمكن إلغاء تجديد الاشتراك في أي وقت بنقرتين من إعدادات الحساب دون رسوم إلغاء.', '2. حذف الحساب: يمكنك طلب حذف حسابك وبياناتك في أي وقت من صفحة الحساب.')
+                  : commerceText('2. Cancellation: Subscription renewal may be cancelled in two clicks from Account Settings at any time without penalty.', '2. Account deletion: You can request deletion of your account and data at any time from the Account page.')}
               </p>
             </>
           )}

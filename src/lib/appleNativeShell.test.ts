@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { commerceVisible, followCheckoutUrl, isAppleNativeShell } from './appleNativeShell.ts';
+import { commerceText, commerceVisible, followCheckoutUrl, isAppleNativeShell, isCommercePath } from './appleNativeShell.ts';
 
 const cap = (native: boolean, platform: string) => ({
   Capacitor: { isNativePlatform: () => native, getPlatform: () => platform },
@@ -38,4 +38,29 @@ test('external checkout is followed on the web only, and only over https', () =>
   assert.equal(followCheckoutUrl('https://checkout.stripe.com/c/x', true), false);
   assert.equal(followCheckoutUrl('http://evil.example', false), false);
   assert.equal(followCheckoutUrl(undefined, false), false);
+});
+
+test('neutral text replaces commercial text inside the iOS app only', () => {
+  assert.equal(commerceText('الأسعار', 'الحساب', false), 'الأسعار');
+  assert.equal(commerceText('الأسعار', 'الحساب', true), 'الحساب');
+  assert.equal(commerceText('web', 'native'), 'web');
+});
+
+test('the pricing route is recognised, nothing else is', () => {
+  assert.equal(isCommercePath('/pricing'), true);
+  assert.equal(isCommercePath('/pricing?plan=pro'), true);
+  assert.equal(isCommercePath('/pricing/x'), true);
+  assert.equal(isCommercePath('/pricingfoo'), false);
+  assert.equal(isCommercePath('/account'), false);
+});
+
+test('commerce surfaces stay guarded by commerceVisible in the source (App Store 3.1.1)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const account = read('../pages/PricingAndAccountPages.tsx');
+  assert.match(account, /commerceVisible\(\) && state\.entitlements\?\.planId !== 'free'/); // cancel-subscription button
+  assert.match(account, /commerceVisible\(\) \? \[\{ to: '\/pricing'/); // account links list
+  assert.match(account, /if \(!commerceVisible\(\)\) \{\s*return \(\s*<AppShell>[\s\S]*?native-plan-notice/); // /pricing page
+  assert.match(read('../components/layout/AppShell.tsx'), /commerceVisible\(\) \? \(\[\['\/pricing'/); // page-title table
+  assert.match(read('../pages/StaticTrustPages.tsx'), /commerceText\('2\. الإلغاء والاسترداد/); // terms cancellation text
 });

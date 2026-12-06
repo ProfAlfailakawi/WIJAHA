@@ -9,6 +9,7 @@ import {
 import { BRAND } from '../../config/brand';
 import { useAuth } from '../../lib/auth-client';
 import { useI18n } from '../../lib/i18n';
+import { commerceVisible, commerceText } from '../../lib/appleNativeShell';
 import { Button, Dialog, OfflineBanner, WijahaEmblem } from '../ui/Primitives';
 import { StarThread } from './StarThread';
 import { ThemeMenu } from './ThemeMenu';
@@ -35,13 +36,13 @@ export function SignInModal() {
   const demoAccounts = [
     {
       email: 'owner@org-alpha.demo',
-      labelAr: 'مالك مؤسسة (باقة الفريق)',
-      labelEn: 'Org Owner (Team Plan)',
+      labelAr: commerceText('مالك مؤسسة (باقة الفريق)', 'مالك مؤسسة'),
+      labelEn: commerceText('Org Owner (Team Plan)', 'Org Owner'),
     },
     {
       email: 'member@individual.demo',
-      labelAr: 'مستخدم فردي (الباقة المجانية)',
-      labelEn: 'Individual (Free Plan)',
+      labelAr: commerceText('مستخدم فردي (الباقة المجانية)', 'مستخدم فردي'),
+      labelEn: commerceText('Individual (Free Plan)', 'Individual'),
     },
     {
       email: 'yousef@wijaha.demo',
@@ -302,7 +303,7 @@ export function AppShell({
       ['/check', t.nav.checkPlan],
       ['/experts', t.nav.experts],
       ['/request', t.nav.experts],
-      ['/pricing', t.nav.pricing],
+      ...(commerceVisible() ? ([['/pricing', t.nav.pricing]] as Array<[string, string]>) : []),
       ['/projects', t.nav.myProjects],
       ['/account', t.nav.account],
       ['/org', t.nav.organization],

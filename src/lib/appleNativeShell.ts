@@ -25,6 +25,12 @@ export function isAppleNativeShell(win: WindowLike = currentWindow()): boolean {
 /** هل تُعرض الأسعار والاشتراكات وأزرار الدفع والترقية؟ في الموقع نعم، وفي تطبيق iOS لا. */
 export const commerceVisible = (native: boolean = isAppleNativeShell()): boolean => !native;
 
+/** نصّ الموقع في المتصفح، والنصّ المحايد (بلا سعر ولا اشتراك ولا ترقية) داخل تطبيق iOS. */
+export const commerceText = <T,>(web: T, native: T, isNative: boolean = isAppleNativeShell()): T => (isNative ? native : web);
+
+/** هل المسار صفحة الأسعار؟ (لا اسم لها في تطبيق iOS: تُعرض بإشعار محايد فقط.) */
+export const isCommercePath = (path: string): boolean => /^\/pricing(?:[/?#]|$)/.test(path);
+
 /** يُتبَع رابط بوابة الدفع الخارجية في الموقع فقط، وبشرط أن يكون https. */
 export const followCheckoutUrl = (url: string | undefined | null, native: boolean = isAppleNativeShell()): boolean =>
   !native && typeof url === 'string' && url.startsWith('https://');
