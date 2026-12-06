@@ -218,6 +218,15 @@ final class KitAPITests: XCTestCase {
         XCTAssertFalse(KitError.offline.message.isEmpty)
     }
 
+    func testKitWordsFollowThePageLanguage() {
+        defer { KitConfig.english = false }
+        KitConfig.english = false
+        XCTAssertEqual(KitError.offline.message, "لا يوجد اتصال بالإنترنت.")
+        KitConfig.english = true
+        XCTAssertEqual(KitError.offline.message, "No internet connection.")
+        XCTAssertEqual(KitError.forbidden("custom").message, "custom")
+    }
+
     func testReadsRetryOnTransientFailure() async throws {
         let (session, _) = makeSession()
         var calls = 0

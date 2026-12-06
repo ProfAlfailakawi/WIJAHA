@@ -19,17 +19,18 @@ enum KitError: Error, Equatable, LocalizedError {
     var errorDescription: String? { message }
 
     var message: String {
+        let say = KitConfig.say
         switch self {
-        case .offline: return "لا يوجد اتصال بالإنترنت."
-        case .timeout: return "استغرق الاتصال وقتاً أطول من المعتاد."
-        case .unauthorized: return "انتهت الجلسة. ادخل مرة أخرى."
-        case .forbidden(let m): return m ?? "ليست لديك صلاحية لهذا الإجراء."
-        case .notFound: return "لم يُعثر على المطلوب."
-        case .conflict(let m, _): return m ?? "تغيّر شيء أثناء عملك. حدّث الشاشة وأعد المحاولة."
-        case .server(_, let m): return m ?? "تعذّر على الخادم إكمال الطلب."
-        case .decoding: return "وصلت بيانات لا يفهمها التطبيق."
-        case .cancelled: return "أُلغي الطلب."
-        case .invalidURL: return "عنوان غير صالح."
+        case .offline: return say("لا يوجد اتصال بالإنترنت.", "No internet connection.")
+        case .timeout: return say("استغرق الاتصال وقتاً أطول من المعتاد.", "The connection took longer than usual.")
+        case .unauthorized: return say("انتهت الجلسة. ادخل مرة أخرى.", "Your session ended. Sign in again.")
+        case .forbidden(let m): return m ?? say("ليست لديك صلاحية لهذا الإجراء.", "You do not have permission for this action.")
+        case .notFound: return say("لم يُعثر على المطلوب.", "Not found.")
+        case .conflict(let m, _): return m ?? say("تغيّر شيء أثناء عملك. حدّث الشاشة وأعد المحاولة.", "Something changed while you worked. Refresh and try again.")
+        case .server(_, let m): return m ?? say("تعذّر على الخادم إكمال الطلب.", "The server could not complete the request.")
+        case .decoding: return say("وصلت بيانات لا يفهمها التطبيق.", "The app received data it does not understand.")
+        case .cancelled: return say("أُلغي الطلب.", "The request was cancelled.")
+        case .invalidURL: return say("عنوان غير صالح.", "Invalid address.")
         }
     }
 

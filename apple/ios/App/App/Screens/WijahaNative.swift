@@ -177,6 +177,7 @@ final class WijahaNative: ObservableObject {
         if self.path != path { self.path = path }
         guard let data else { return }
         if arabic != data.arabic { arabic = data.arabic }
+        KitConfig.english = !data.arabic
         if recentProjects != data.recentProjects { recentProjects = data.recentProjects }
         adopt(account: data.account)
         if !settled { settled = true }
