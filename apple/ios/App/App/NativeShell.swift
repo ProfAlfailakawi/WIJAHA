@@ -8,16 +8,17 @@ import UniformTypeIdentifiers
 //
 // The app keeps ONE Capacitor web view (MainViewController): passkeys, print,
 // downloads, links and the Duo geometry bridge all live on it and keep working
-// unchanged. The SwiftUI shell only adds native chrome for a signed-in teacher:
+// unchanged. The SwiftUI shell adds native chrome around every state of the page (visitor, loading, any signed-in role):
 //   · compact width (iPhone, Duo closed): TabView with the system tab bar;
 //   · regular width (iPad, Mac, Duo open):  NavigationSplitView with a sidebar.
 // The single web view moves into whichever container is on screen.
 //
 // The shell never decides what a person may open. It reads the destinations the
-// web app itself renders for the signed-in teacher (its dock) and, when one is
-// chosen, presses that same web control. Roles, routes and rules stay in the web
-// app and the server. A student (and anyone signed out) sees the page bare, as
-// before: no native chrome around an exam.
+// web app itself publishes (src/native/nativeNav.ts, from AppShell.tsx) and, when
+// one is chosen, runs the same navigate() the web control runs. Roles, routes and
+// rules stay in the web app and the server. The web publishes for everyone, visitors
+// included (verified by running the app), so the page is bare only while it has not
+// published yet (first paint, the offline page).
 
 struct ShellNavItem: Identifiable, Hashable {
     let id: String
@@ -39,7 +40,7 @@ struct ShellRequest: Equatable {
 /// Where the web view currently sits; the page's stylesheet hides the web
 /// controls the native chrome replaces in that position.
 enum ShellPlacement: String {
-    case bare = ""        // signed out, student, loading: the page as it is today
+    case bare = ""        // before the page has published its destinations (first paint, offline page)
     case tabs             // root of an iPhone tab
     case stack            // pushed from «المزيد», under a native navigation bar
     case split            // detail column of the split view
@@ -67,7 +68,7 @@ final class ShellModel: ObservableObject {
     @Published var pageReady = false
     @Published var request: ShellRequest?
 
-    /// Signed in as a teacher = the web app renders its dock. Before that the page is shown bare.
+    /// True once the web app has published its destinations (it does so for visitors too). Before that the page is shown bare.
     var signedIn: Bool { !destinations.isEmpty }
 
     /// The iPhone tab bar: the destinations the web app marks as tabs (at most four); the rest live under «المزيد».
@@ -257,8 +258,8 @@ enum ShellScript {
       // The web app publishes its own destinations (src/native/nativeNav.ts):
       //   window.__nativeNav = { items:[{id,label,badge,symbol,tab,group}], active, themePref, search }
       //   window.__nativeNavActions = { open(id), account(), search() }
-      // and fires 'native-nav' whenever they change. Signed out (or a role that gets no
-      // native chrome) = no items: the page is shown bare.
+      // and fires 'native-nav' whenever they change. No items yet (first paint, offline page)
+      // = the page is shown bare.
       var STYLE = [".wj-tabbar", ".wj-duo-bar"];
       function ensureStyle() {
         if (document.getElementById('native-shell-style')) return;

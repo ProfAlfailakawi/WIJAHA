@@ -151,7 +151,7 @@ function AnswerBlockView({
                     <button
                       type="button"
                       onClick={() => onInspectRule?.(pt.ruleId!)}
-                      className="font-mono text-xs text-[var(--ink-2)] hover:text-[var(--ink)] underline underline-offset-2 cursor-pointer"
+                      className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] font-mono text-xs text-[var(--ink-2)] hover:text-[var(--ink)] underline underline-offset-2 cursor-pointer"
                       dir="ltr"
                     >
                       {pt.ruleId}
@@ -362,7 +362,7 @@ function ChecklistBlockView({
                             );
                             onChange({ ...block, groups: nextGroups });
                           }}
-                          className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-sm text-[var(--ink)]"
+                          className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 min-h-[44px] text-sm text-[var(--ink)]"
                         />
                       ) : (
                         <p
@@ -398,7 +398,7 @@ function ChecklistBlockView({
                             <button
                               type="button"
                               onClick={() => onInspectRule?.(item.ruleId!)}
-                              className="font-mono text-xs hover:text-[var(--ink)] underline cursor-pointer"
+                              className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] font-mono text-xs hover:text-[var(--ink)] underline cursor-pointer"
                               dir="ltr"
                             >
                               {item.ruleId}
@@ -421,9 +421,9 @@ function ChecklistBlockView({
               value={newItemText}
               onChange={(e) => setNewItemText(e.target.value)}
               placeholder={locale === 'ar' ? 'أضف بند تجهيز جديد…' : 'Add new checklist item…'}
-              className="flex-1 min-h-[42px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-sm text-[var(--ink)]"
+              className="flex-1 min-w-0 min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-sm text-[var(--ink)]"
             />
-            <Button type="submit" variant="secondary" size="sm">
+            <Button type="submit" variant="secondary" size="sm" className="shrink-0 min-h-[44px]">
               <Plus className="w-5 h-5" />
               <span>{t.projects.addChecklistItem}</span>
             </Button>
@@ -513,7 +513,7 @@ function TimelineBlockView({
                           );
                           onChange({ ...block, days: nextDays });
                         }}
-                        className="w-24 rounded border border-[var(--line)] bg-[var(--bg)] px-2 py-0.5 text-xs font-mono tabular-nums"
+                        className="w-24 rounded border border-[var(--line)] bg-[var(--bg)] px-2 py-0.5 min-h-[44px] text-xs font-mono tabular-nums"
                         dir="ltr"
                       />
                     ) : (
@@ -545,7 +545,7 @@ function TimelineBlockView({
                             );
                             onChange({ ...block, days: nextDays });
                           }}
-                          className="w-full rounded border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-sm font-normal text-[var(--ink)]"
+                          className="w-full rounded border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 min-h-[44px] text-sm font-normal text-[var(--ink)]"
                         />
                       ) : (
                         <p className="text-sm font-bold text-[var(--ink)]">{item.title}</p>
@@ -566,7 +566,7 @@ function TimelineBlockView({
                             <button
                               type="button"
                               onClick={() => onInspectRule?.(item.ruleId!)}
-                              className="font-mono text-xs hover:text-[var(--ink)] underline cursor-pointer"
+                              className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] font-mono text-xs hover:text-[var(--ink)] underline cursor-pointer"
                               dir="ltr"
                             >
                               {item.ruleId}
@@ -852,7 +852,7 @@ function SeatingBlockView({
                 <button
                   type="button"
                   onClick={() => onInspectRule?.(pr.ruleId!)}
-                  className="font-mono text-xs text-[var(--ink-3)] hover:text-[var(--ink)] underline cursor-pointer"
+                  className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] font-mono text-xs text-[var(--ink-3)] hover:text-[var(--ink)] underline cursor-pointer"
                   dir="ltr"
                 >
                   {pr.ruleId}

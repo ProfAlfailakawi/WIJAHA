@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   BadgeCheck, BookOpen, Building2, Check, CreditCard, Download, FileText, FolderOpen, Info, LayoutGrid, LogOut, ShieldCheck, Sparkles, Trash2, User, Users, type LucideIcon,
 } from 'lucide-react';
-import { AppShell } from '../components/layout/AppShell';
+import { AppShell, canOpenAdmin } from '../components/layout/AppShell';
 import { Sheet } from '../components/ui/Sheet';
 import {
   Button,
@@ -292,10 +292,8 @@ export function AccountPage() {
   const { locale, setLocale, theme, setTheme, t } = useI18n();
   const { state, openSignInModal, signOut, getBearerHeaders, refreshAuth } = useAuth();
   const navigate = useNavigate();
-  const isAdminActor = Boolean(
-    state.actor &&
-      ['platform_admin', 'senior_reviewer', 'protocol_reviewer', 'content_editor', 'expert', 'expert_partner'].includes(state.actor.platformRole),
-  );
+  const isAdminActor = canOpenAdmin(state.actor);
+
 
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [expertEnabled, setExpertEnabled] = useState<boolean>(
@@ -397,7 +395,7 @@ export function AccountPage() {
                   key={l}
                   type="button"
                   onClick={() => void updatePreference({ locale: l })}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
+                  className={`px-3.5 py-1.5 min-h-[44px] text-xs font-bold rounded-md cursor-pointer ${
                     locale === l
                       ? 'bg-[var(--surface)] text-[var(--ink)]'
                       : 'text-[var(--ink-2)]'
@@ -419,7 +417,7 @@ export function AccountPage() {
                   role="radio"
                   aria-checked={theme === th}
                   onClick={() => void updatePreference({ theme: th })}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
+                  className={`px-3 py-1.5 min-h-[44px] text-xs font-bold rounded-md cursor-pointer ${
                     theme === th
                       ? 'bg-[var(--surface)] text-[var(--ink)]'
                       : 'text-[var(--ink-2)]'
@@ -894,7 +892,7 @@ function AiConsentSection() {
           {justWithdrawn ? c.withdrawn : c.accountNone}
         </p>
       )}
-      <Link to="/legal/privacy" className="inline-block text-sm underline text-[var(--ink)]">
+      <Link to="/legal/privacy" className="inline-flex items-center min-h-[44px] text-sm underline text-[var(--ink)]">
         {c.privacyLink}
       </Link>
     </section>
