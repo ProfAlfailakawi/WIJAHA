@@ -20,6 +20,16 @@ import UniformTypeIdentifiers
 // included (verified by running the app), so the page is bare only while it has not
 // published yet (first paint, the offline page).
 
+/// The shell's own words. They follow the page's language (ShellModel.english), like the page does.
+enum ShellText {
+    nonisolated(unsafe) static var english = false
+    static func say(_ ar: String, _ en: String) -> String { english ? en : ar }
+    static var more: String { say("المزيد", "More") }
+    static var search: String { say("بحث سريع", "Quick search") }
+    static var account: String { say("الحساب والإعدادات", "Account & settings") }
+    static var goMenu: String { say("انتقال", "Go") }
+}
+
 struct ShellNavItem: Identifiable, Hashable {
     let id: String
     let label: String
@@ -66,6 +76,8 @@ final class ShellModel: ObservableObject {
     /// The web dock offers quick search (admin teachers).
     @Published private(set) var canSearch = false
     @Published var pageReady = false
+    /// The page's language (html lang): the shell's own words and direction follow it, never a fixed Arabic.
+    @Published private(set) var english = false
     @Published var request: ShellRequest?
 
     /// True once the web app has published its destinations (it does so for visitors too). Before that the page is shown bare.
@@ -85,8 +97,8 @@ final class ShellModel: ObservableObject {
     }
 
     func label(for id: String) -> String {
-        if id == ShellScript.accountID { return "الحساب والإعدادات" }
-        if id == ShellScript.searchID { return "بحث سريع" }
+        if id == ShellScript.accountID { return ShellText.account }
+        if id == ShellScript.searchID { return ShellText.search }
         return destinations.first { $0.id == id }?.label ?? ShellBrand.name
     }
 
@@ -108,6 +120,12 @@ final class ShellModel: ObservableObject {
             return
         }
         let wasSignedIn = signedIn
+        let pageEnglish = ((dict["lang"] as? String) ?? "").lowercased().hasPrefix("en")
+        if pageEnglish != english {
+            english = pageEnglish
+            ShellText.english = pageEnglish
+            DispatchQueue.main.async { UIMenuSystem.main.setNeedsRebuild() }
+        }
         WijahaNative.shared.receive(data: WPageData.decode(dict["data"]), path: dict["path"] as? String)
         let list: [ShellNavItem] = (dict["dock"] as? [[String: Any]] ?? []).compactMap { d in
             guard let id = d["id"] as? String, !id.isEmpty else { return nil }
@@ -278,6 +296,7 @@ enum ShellScript {
                    symbol: String(i.symbol || 'square.grid.2x2'), tab: !!i.tab, group: String(i.group || '') }; }),
                  active: items.length ? (n.active || null) : null,
                  themePref: n.themePref || null, search: !!n.search,
+                 lang: String(root.lang || ''),
                  path: items.length ? String(n.path || '') : '', data: window.__nativeData || null };
       }
       var last = '', timer = 0;
@@ -489,6 +508,7 @@ struct ShellRoot: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var curtain = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -504,21 +524,21 @@ struct ShellRoot: View {
             if curtain {
                 LaunchCurtain()
                     .transition(.asymmetric(insertion: .identity,
-                                            removal: .opacity.combined(with: .scale(scale: 1.08))))
+                                            removal: reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 1.08))))
                     .zIndex(1)
             }
         }
         .onReceive(model.$pageReady) { ready in if ready { lift(after: 0.35) } }
         .onAppear { lift(after: 15) }   // never hold the page hostage
         .tint(Color("ShellAccent"))
-        .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar"))
+        .environment(\.layoutDirection, model.english ? .leftToRight : .rightToLeft)
+        .environment(\.locale, Locale(identifier: model.english ? "en" : "ar-u-nu-latn"))
     }
 
     private func lift(after delay: Double) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard curtain else { return }
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.9)) { curtain = false }
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.6, dampingFraction: 0.9)) { curtain = false }
         }
     }
 }
@@ -559,7 +579,7 @@ struct TabsShell: View {
                     .badge(item.badge)
             }
             MoreView(model: model, path: $morePath)
-                .tabItem { Label("المزيد", systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
+                .tabItem { Label(ShellText.more, systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
                 .tag(ShellScript.moreID)
                 .badge(model.moreItems.reduce(0) { $0 + $1.badge })
         }
@@ -612,19 +632,19 @@ struct MoreView: View {
                 if model.canSearch {
                     Section {
                         NavigationLink(value: ShellScript.searchID) {
-                            ShellRow(item: ShellNavItem(id: ShellScript.searchID, label: "بحث سريع", badge: 0))
+                            ShellRow(item: ShellNavItem(id: ShellScript.searchID, label: ShellText.search, badge: 0))
                         }
                     }
                 }
                 Section {
                     NavigationLink(value: ShellScript.accountID) {
-                        ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: "الحساب والإعدادات", badge: 0), neutral: true)
+                        ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: ShellText.account, badge: 0), neutral: true)
                     }
                 } footer: {
-                    Text("حسابي والإعدادات — كما في الموقع.")
+                    Text(model.english ? "Your account and settings, as on the website." : "حسابي والإعدادات — كما في الموقع.")
                 }
             }
-            .navigationTitle("المزيد")
+            .navigationTitle(ShellText.more)
             .navigationDestination(for: String.self) { id in
                 WebSlot(placement: .stack, stopsAtBottomBar: true)
                     .ignoresSafeArea(edges: [.top, .bottom])
@@ -656,7 +676,7 @@ struct ShellRow: View {
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(Capsule().fill(Color.accentColor))
                     .foregroundStyle(.white)
-                    .accessibilityLabel("\(item.badge) جديدة")
+                    .accessibilityLabel(ShellText.say("\(item.badge) جديدة", "\(item.badge) new"))
             }
         }
     }
@@ -667,7 +687,7 @@ struct SidebarButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: { selectionHaptic(); action() }) {
-            Image(systemName: "sidebar.right")
+            Image(systemName: ShellText.english ? "sidebar.left" : "sidebar.right")
                 .font(.system(size: 18, weight: .semibold))
                 .frame(width: 48, height: 48)
         }
@@ -675,8 +695,8 @@ struct SidebarButton: View {
         .foregroundStyle(Color("ShellAccent"))
         .modifier(GlassCircle())
         .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-        .accessibilityLabel("القائمة")
-        .accessibilityHint("يُظهر الشريط الجانبي بكل الصفحات")
+        .accessibilityLabel(ShellText.say("القائمة", "Menu"))
+        .accessibilityHint(ShellText.say("يُظهر الشريط الجانبي بكل الصفحات", "Shows the sidebar with every page"))
     }
 }
 
@@ -713,7 +733,7 @@ struct SplitShell: View {
                     }
                 }
                 Section {
-                    ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: "الحساب والإعدادات", badge: 0), neutral: true)
+                    ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: ShellText.account, badge: 0), neutral: true)
                         .tag(Optional(ShellScript.accountID))
                 }
             }
@@ -722,7 +742,7 @@ struct SplitShell: View {
                 if model.canSearch {
                     ToolbarItem(placement: .primaryAction) {
                         Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
-                            .accessibilityLabel("بحث سريع")
+                            .accessibilityLabel(ShellText.search)
                     }
                 }
             }
@@ -872,13 +892,13 @@ enum ShellMenu {
         }
         var tools: [UIMenuElement] = []
         if model.canSearch {
-            tools.append(UIKeyCommand(title: "بحث سريع", image: UIImage(systemName: "magnifyingglass"),
+            tools.append(UIKeyCommand(title: ShellText.search, image: UIImage(systemName: "magnifyingglass"),
                                       action: #selector(AppDelegate.shellOpen(_:)), input: "k",
                                       modifierFlags: .command, propertyList: ShellScript.searchID))
         }
-        tools.append(UICommand(title: "الحساب والإعدادات", image: UIImage(systemName: "person.crop.circle"),
+        tools.append(UICommand(title: ShellText.account, image: UIImage(systemName: "person.crop.circle"),
                                action: #selector(AppDelegate.shellOpen(_:)), propertyList: ShellScript.accountID))
-        let menu = UIMenu(title: "انتقال", identifier: identifier, children: [
+        let menu = UIMenu(title: ShellText.goMenu, identifier: identifier, children: [
             UIMenu(options: .displayInline, children: items),
             UIMenu(options: .displayInline, children: tools)
         ])

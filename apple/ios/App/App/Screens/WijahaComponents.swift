@@ -63,8 +63,9 @@ struct WijahaHost<Content: View>: View {
                 native()
                     .environmentObject(actions)
                     .environment(\.layoutDirection, data.arabic ? .rightToLeft : .leftToRight)
-                    .environment(\.locale, Locale(identifier: data.arabic ? "ar" : "en"))
-                    .background(KitTheme.background.ignoresSafeArea())
+                    .environment(\.locale, KitConfig.locale(english: !data.arabic))
+                    .background(KitBackdrop().ignoresSafeArea())
+                    .kitPageEnter()
                     .transition(KitMotion.page(reduce: reduceMotion))
             }
         }

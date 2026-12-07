@@ -13,12 +13,19 @@ enum KitContinuity {
     /// `<bundle id>.browsing`, declared in Info.plist `NSUserActivityTypes`.
     static func activityType(bundleID: String) -> String { bundleID + ".browsing" }
 
+    static let defaultDeny = ["token", "secret", "password", "code=", "/share/", "/s/", "/board", "#board"]
+
     /// The address that may leave this device, or nil. Same host as the app, https, no credentials, no query,
     /// and a fragment only if it looks like a route («#/journey», «#overview»). Paths that name a secret are refused.
-    static func safeURL(_ url: URL?, base: URL, deny: [String] = ["token", "secret", "password", "code=", "/share/", "/s/", "/board", "#board"]) -> URL? {
+    /// `keepQuery` names the few query parameters that are only a route («tab»), with a short simple value; every other parameter is dropped.
+    static func safeURL(_ url: URL?, base: URL, deny: [String] = ["token", "secret", "password", "code=", "/share/", "/s/", "/board", "#board"], keepQuery: [String] = []) -> URL? {
         guard let url, var c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
         guard c.scheme == "https", let host = c.host, host == base.host else { return nil }
+        let kept = (c.queryItems ?? []).filter { item in
+            keepQuery.contains(item.name) && (item.value ?? "").count <= 40 && (item.value ?? "").range(of: #"^[A-Za-z0-9_\-]+$"#, options: .regularExpression) != nil
+        }
         c.user = nil; c.password = nil; c.query = nil; c.port = nil
+        if !kept.isEmpty { c.queryItems = kept }
         if let f = c.fragment {
             let ok = f.count <= 80 && f.range(of: #"^[A-Za-z0-9/_.\-]*$"#, options: .regularExpression) != nil
             if !ok { c.fragment = nil }
@@ -30,8 +37,8 @@ enum KitContinuity {
     }
 
     /// The activity for the page the person is on; nil when the address is not one that may leave the device.
-    static func activity(bundleID: String, title: String, page: URL?, base: URL) -> NSUserActivity? {
-        guard let url = safeURL(page, base: base) else { return nil }
+    static func activity(bundleID: String, title: String, page: URL?, base: URL, deny: [String]? = nil, keepQuery: [String] = []) -> NSUserActivity? {
+        guard let url = safeURL(page, base: base, deny: deny ?? defaultDeny, keepQuery: keepQuery) else { return nil }
         let a = NSUserActivity(activityType: activityType(bundleID: bundleID))
         a.title = title
         a.webpageURL = url
@@ -42,9 +49,9 @@ enum KitContinuity {
     }
 
     /// The address a continued activity asks to open: only this app's own type, only a safe address.
-    static func incoming(_ activity: NSUserActivity, bundleID: String, base: URL) -> URL? {
+    static func incoming(_ activity: NSUserActivity, bundleID: String, base: URL, deny: [String]? = nil, keepQuery: [String] = []) -> URL? {
         guard activity.activityType == activityType(bundleID: bundleID) else { return nil }
-        return safeURL(activity.webpageURL, base: base)
+        return safeURL(activity.webpageURL, base: base, deny: deny ?? defaultDeny, keepQuery: keepQuery)
     }
 }
 

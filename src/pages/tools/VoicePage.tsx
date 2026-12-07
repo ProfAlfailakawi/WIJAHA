@@ -39,12 +39,12 @@ export function VoicePage() {
   const [answer, setAnswer] = useState('');
   const [log, setLog] = useState<Exchange[]>([]);
   const [listening, setListening] = useState(false);
-  const [mute, setMute] = useState(false);
   const rec = useRef<RecognitionLike | null>(null);
   const canListen = typeof window !== 'undefined' && getRecognition() !== null;
 
+  // Speech only ever happens when the person presses «Hear again»: nothing is spoken by itself.
   const speak = (text: string) => {
-    if (mute || typeof speechSynthesis === 'undefined') return;
+    if (typeof speechSynthesis === 'undefined') return;
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
@@ -57,10 +57,6 @@ export function VoicePage() {
 
   const turn = persona?.turns[idx];
   const guestLine = turn ? tr(locale, turn.guestAr, turn.guestEn) : '';
-  useEffect(() => {
-    if (guestLine) speak(guestLine);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guestLine]);
   useEffect(
     () => () => {
       try {
@@ -114,7 +110,6 @@ export function VoicePage() {
     const reaction = tr(locale, ...(turn.reaction[result.tier] as [string, string]).slice(0, 2) as [string, string]);
     setLog((l) => [...l, { guest: guestLine, answer: answer.trim(), reaction, result }]);
     setAnswer('');
-    speak(reaction);
     setIdx((i) => i + 1);
   };
 
@@ -142,10 +137,6 @@ export function VoicePage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-[var(--ink)]">{tr(locale, persona.nameAr, persona.nameEn)}</h2>
               <div className="flex gap-2">
-                <button type="button" className={btn} onClick={() => setMute((m) => !m)} aria-pressed={mute}>
-                  <Volume2 className="w-5 h-5" aria-hidden="true" />
-                  {mute ? (ar ? 'الصوت مكتوم' : 'Muted') : ar ? 'كتم الصوت' : 'Mute'}
-                </button>
                 <button type="button" className={btn} onClick={() => setPersona(null)}>{ar ? 'تغيير الضيف' : 'Change guest'}</button>
               </div>
             </div>
@@ -166,7 +157,7 @@ export function VoicePage() {
                 <p className="rounded-2xl bg-[var(--surface-2)] p-3 text-[var(--ink)]" data-testid="voice-guest-line"><strong>{ar ? 'الضيف: ' : 'Guest: '}</strong>{guestLine}</p>
                 <button type="button" className={btn} onClick={() => speak(guestLine)}>
                   <Volume2 className="w-5 h-5" aria-hidden="true" />
-                  {ar ? 'أعد الاستماع' : 'Hear again'}
+                  {ar ? 'استمع إلى السطر' : 'Hear this line'}
                 </button>
                 <label className="block text-sm font-bold text-[var(--ink)]">
                   {ar ? 'ردّك' : 'Your reply'}

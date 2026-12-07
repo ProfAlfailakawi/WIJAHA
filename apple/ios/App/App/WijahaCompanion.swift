@@ -2,8 +2,8 @@ import UIKit
 import WidgetKit
 
 /// Everything that lives outside the app's own screens: the widget's reading, Spotlight entries for the person's
-/// recent projects, and `wijaha://open/<screen>` links. The widget holds only titles and a count (never a token,
-/// an e-mail or project content) and the Lock Screen sizes only the count. No audio, no speech.
+/// recent projects, and `wijaha://open/<screen>` links. The widget holds only a count (never a token, an e-mail,
+/// project content or a project title: a title is free text that can name a person). No audio, no speech.
 @MainActor
 final class WijahaCompanion {
     static let shared = WijahaCompanion()
@@ -14,7 +14,7 @@ final class WijahaCompanion {
     // MARK: A new reading
 
     func update(account: String?, arabic: Bool, recent: [WProject]) {
-        guard let b = WijahaBriefing.make(account: account, arabic: arabic, titles: recent.map(\.title)) else { return }
+        guard let b = WijahaBriefing.make(account: account, arabic: arabic, count: recent.count) else { return }
         // A different person than the one the widget shows must never see it: replace it whole.
         var previous = last
         previous?.updatedAt = b.updatedAt
@@ -22,7 +22,8 @@ final class WijahaCompanion {
         last = b
         WijahaShared.writeBriefing(b)
         WidgetCenter.shared.reloadAllTimelines()
-        index(recent)
+        // Project titles are never indexed: remove anything an earlier build put there.
+        KitSpotlight.clear(domain: Self.spotlightDomain)
     }
 
     /// Signed out (or another account): nothing of the last person remains outside the app.
@@ -33,15 +34,7 @@ final class WijahaCompanion {
         KitSpotlight.clear(domain: Self.spotlightDomain)
     }
 
-    // MARK: Spotlight (the person's own recent projects, by title only)
-
-    private func index(_ recent: [WProject]) {
-        let entries = recent.compactMap { p -> KitSpotlight.Entry? in
-            guard WijahaLink.projectRoute(p.id) != nil, !p.title.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-            return KitSpotlight.Entry(id: Self.projectPrefix + p.id, title: p.title, detail: "وجاهة", keywords: ["وجاهة", "WIJAHA"])
-        }
-        KitSpotlight.replace(domain: Self.spotlightDomain, appName: "وجاهة", entries: entries)
-    }
+    // MARK: Spotlight: only the shell's own destinations are indexed (by name), never a project's title.
 
     /// A Spotlight result: a recent project opens in the page once signed in.
     /// Returns false for any other id (the shell's destinations handle those).

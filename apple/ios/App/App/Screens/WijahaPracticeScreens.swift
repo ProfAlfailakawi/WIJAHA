@@ -104,6 +104,7 @@ final class WijahaRunner: ObservableObject {
     enum Phase { case starting, failed(String), playing }
 
     @Published var phase: Phase = .starting
+    private var startInFlight = false
     @Published var runId: String?
     @Published var scenario: WScenarioFull?
     @Published var nodeId = ""
@@ -120,6 +121,8 @@ final class WijahaRunner: ObservableObject {
     var node: WNode? { scenario.flatMap { sc in WSimulation.playable(sc.nodes).first { $0.id == nodeId } } }
 
     func start(scenarioId: String) async {
+        guard !startInFlight else { return }   // a second tap must not start a second session
+        startInFlight = true; defer { startInFlight = false }
         phase = .starting
         do {
             let r: WSimulationStart = try await native.api.send("POST", "/api/simulations",
@@ -133,7 +136,7 @@ final class WijahaRunner: ObservableObject {
     }
 
     func submit() async {
-        guard let runId, let node, WSimulation.canSubmit(node: node, optionId: optionId, freeText: freeText) else { return }
+        guard !submitting, let runId, let node, WSimulation.canSubmit(node: node, optionId: optionId, freeText: freeText) else { return }
         submitting = true; stepError = nil
         defer { submitting = false }
         do {
