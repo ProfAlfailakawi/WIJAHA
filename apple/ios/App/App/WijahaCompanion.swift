@@ -29,6 +29,7 @@ final class WijahaCompanion {
     /// Signed out (or another account): nothing of the last person remains outside the app.
     func forget() {
         last = nil
+        WijahaLive.end()
         WijahaShared.clear()
         WidgetCenter.shared.reloadAllTimelines()
         KitSpotlight.clear(domain: Self.spotlightDomain)
