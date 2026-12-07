@@ -105,6 +105,7 @@ final class WijahaRunner: ObservableObject {
 
     @Published var phase: Phase = .starting
     private var startInFlight = false
+    private var startedAt = Date()
     @Published var runId: String?
     @Published var scenario: WScenarioFull?
     @Published var nodeId = ""
@@ -131,6 +132,8 @@ final class WijahaRunner: ObservableObject {
             scenario = r.scenario
             nodeId = r.currentNodeId ?? WSimulation.playable(r.scenario.nodes).first?.id ?? ""
             phase = .playing
+            startedAt = Date()
+            WijahaLive.begin(title: r.scenario.title(arabic: native.arabic), state: liveState())
         } catch let e as KitError { phase = .failed(e.message) }
         catch { phase = .failed(KitError.server(0, nil).message) }
     }
@@ -145,8 +148,16 @@ final class WijahaRunner: ObservableObject {
             outcome = Outcome(feedback: WLang.pick(r.stepFeedback.ar, r.stepFeedback.en, arabic: native.arabic),
                               ruleIds: r.stepFeedback.ruleIds ?? [], finished: r.finished, nextNodeId: r.nextNodeId)
             KitHaptics.success()
+            if r.finished { WijahaLive.finish(liveState()) }
         } catch let e as KitError { stepError = e.message; KitHaptics.error() }
         catch { stepError = KitError.server(0, nil).message }
+    }
+
+    /// The Live Activity's reading of where the person is: the situation, the number of situations, since when.
+    private func liveState() -> WijahaLiveState {
+        let nodes = scenario?.nodes ?? []
+        return WijahaLiveRules.playing(position: (WSimulation.index(of: nodeId, in: nodes) ?? 0) + 1, total: WSimulation.playable(nodes).count,
+                                       startedAt: startedAt, arabic: native.arabic)
     }
 
     /// Moves on; returns the run id when the simulation is over (the report is next).
@@ -155,6 +166,7 @@ final class WijahaRunner: ObservableObject {
         if outcome.finished { return runId }
         if let next = outcome.nextNodeId {
             nodeId = next; optionId = ""; freeText = ""; self.outcome = nil
+            WijahaLive.update(liveState())
         }
         return nil
     }
@@ -184,6 +196,7 @@ struct WijahaRunnerScreen: View {
         .navigationTitle(scenario.title(arabic: ar))
         .navigationBarTitleDisplayMode(.inline)
         .task { if run.runId == nil { await run.start(scenarioId: scenario.id) } }
+        .onDisappear { WijahaLive.leave() }
     }
 
     @ViewBuilder

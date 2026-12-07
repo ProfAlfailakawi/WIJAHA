@@ -3,7 +3,12 @@ import SwiftUI
 
 @main
 struct WijahaWidgetsBundle: WidgetBundle {
-    var body: some Widget { WijahaProjectsWidget() }
+    var body: some Widget {
+        WijahaProjectsWidget()
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *) { WijahaSimulationLiveActivity() }
+        #endif
+    }
 }
 
 struct WijahaEntry: TimelineEntry {
