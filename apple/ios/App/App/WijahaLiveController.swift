@@ -30,7 +30,8 @@ enum WijahaLive {
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
         let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(WijahaLiveRules.staleAfter))
-        for a in Activity<WijahaLiveAttributes>.activities where a.activityState == .active { Task { await a.update(content) } }
+        // A run left open past the stale date is `.stale`, not `.active`: it must still move on to the next situation.
+        for a in Activity<WijahaLiveAttributes>.activities where a.activityState == .active || a.activityState == .stale { Task { await a.update(content) } }
         #endif
     }
 
