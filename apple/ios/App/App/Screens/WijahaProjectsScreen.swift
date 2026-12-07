@@ -19,6 +19,7 @@ final class WijahaProjectsModel: ObservableObject {
 
     /// DELETE /api/projects/:id: moves it to the deleted ones and stops its share links, as the page does.
     func delete(_ project: WProject) async {
+        guard !deleting.contains(project.id) else { return }   // a second tap while the first is running does nothing
         failure = nil
         deleting.insert(project.id)
         defer { deleting.remove(project.id) }

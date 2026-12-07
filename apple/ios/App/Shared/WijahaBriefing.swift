@@ -3,25 +3,39 @@ import Foundation
 // MARK: - What the widget shows (a reading of what the person's own Projects screen already shows)
 //
 // Written by the app, read by the widget extension. It holds no token, cookie, password, e-mail or project
-// content: only the titles of the last few projects and their count. Foundation only, so tests run it.
+// content, and no project title either (a title can carry a person's or a delegation's name, and a widget is seen
+// by whoever holds the phone): only how many recent projects there are. Foundation only, so tests run it.
 
 struct WijahaBriefing: Codable, Equatable {
     /// Who the reading belongs to (the page's uid): a different person never sees it.
     var account: String
     var updatedAt: Date
     var arabic: Bool
-    /// Titles of the most recent projects, newest first (at most 3).
-    var recent: [String]
+    /// How many recent projects the person has (never their titles).
+    var count: Int
     /// Destination the widget opens (`wijaha://open/<id>`).
     var destination: String
 
+    init(account: String, updatedAt: Date, arabic: Bool, count: Int, destination: String) {
+        self.account = account; self.updatedAt = updatedAt; self.arabic = arabic; self.count = count; self.destination = destination
+    }
+
+    /// A reading an older build stored (it carried titles) decodes with a count of 0: the titles are dropped, never kept.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        account = try c.decode(String.self, forKey: .account)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        arabic = try c.decode(Bool.self, forKey: .arabic)
+        count = try c.decodeIfPresent(Int.self, forKey: .count) ?? 0
+        destination = try c.decode(String.self, forKey: .destination)
+    }
+
     static let maxRecent = 3
 
-    static func make(account: String?, arabic: Bool, titles: [String], now: Date = Date()) -> WijahaBriefing? {
+    static func make(account: String?, arabic: Bool, count: Int, now: Date = Date()) -> WijahaBriefing? {
         guard let account, !account.isEmpty else { return nil }
-        let clean = titles.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-        return WijahaBriefing(account: account, updatedAt: now, arabic: arabic, recent: Array(clean.prefix(maxRecent)),
-                              destination: clean.isEmpty ? "tools" : "projects")
+        let n = max(0, min(count, maxRecent))
+        return WijahaBriefing(account: account, updatedAt: now, arabic: arabic, count: n, destination: n == 0 ? "tools" : "projects")
     }
 }
 

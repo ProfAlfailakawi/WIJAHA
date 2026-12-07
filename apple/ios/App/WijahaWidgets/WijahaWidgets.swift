@@ -20,8 +20,7 @@ struct WijahaProvider: TimelineProvider {
         let now = Date()
         completion(Timeline(entries: [WijahaEntry(date: now, briefing: WijahaShared.readBriefing())], policy: .after(now.addingTimeInterval(60 * 60))))
     }
-    static let sample = WijahaBriefing(account: "", updatedAt: Date(), arabic: true,
-                                       recent: ["حفل استقبال وفد رسمي", "مؤتمر صحفي", "عشاء رسمي"], destination: "projects")
+    static let sample = WijahaBriefing(account: "", updatedAt: Date(), arabic: true, count: 3, destination: "projects")
 }
 
 struct WijahaProjectsWidget: Widget {
@@ -30,7 +29,7 @@ struct WijahaProjectsWidget: Widget {
             WijahaProjectsView(entry: entry).widgetURL(WijahaLink.url(entry.briefing?.destination ?? "projects"))
         }
         .configurationDisplayName("وجاهة")
-        .description("آخر مشاريعك للوصول السريع.")
+        .description("عدد مشاريعك الحديثة للوصول السريع.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
     }
 }
@@ -70,8 +69,8 @@ struct WijahaProjectsView: View {
         .fieldBackground(family)
     }
 
-    // Lock Screen: only the count, never a project's title (a Lock Screen is seen by others).
-    private var count: Int { entry.briefing?.recent.count ?? 0 }
+    // Only the count, never a project's title (a widget is seen by others).
+    private var count: Int { entry.briefing?.count ?? 0 }
 
     private var inline: some View {
         if entry.briefing != nil { Text("\(name) · \(count)") } else { Text(name) }
@@ -102,10 +101,10 @@ struct WijahaProjectsView: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(name, systemImage: "folder").font(.caption.weight(.semibold)).foregroundStyle(WijahaPalette.gold)
             Spacer(minLength: 0)
-            if let b = entry.briefing {
-                if let first = b.recent.first {
-                    Text(t("آخر مشروع", "Latest project")).font(.caption2).foregroundStyle(.white.opacity(0.75))
-                    Text(first).font(.headline).foregroundStyle(.white).lineLimit(3)
+            if entry.briefing != nil {
+                if count > 0 {
+                    Text("\(count)").font(.system(size: 40, weight: .bold, design: .serif).monospacedDigit()).foregroundStyle(.white)
+                    Text(t("مشاريع حديثة", "Recent projects")).font(.caption).foregroundStyle(.white.opacity(0.75))
                 } else {
                     Text(t("ابدأ مشروعك الأول", "Start your first project")).font(.headline).foregroundStyle(.white).lineLimit(3)
                 }
@@ -117,15 +116,13 @@ struct WijahaProjectsView: View {
     private var medium: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(name, systemImage: "folder").font(.caption.weight(.semibold)).foregroundStyle(WijahaPalette.gold)
-            if let b = entry.briefing, !b.recent.isEmpty {
-                ForEach(Array(b.recent.enumerated()), id: \.offset) { _, title in
-                    HStack(spacing: 8) {
-                        Circle().fill(WijahaPalette.gold).frame(width: 5, height: 5)
-                        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-                    }
+            Spacer(minLength: 0)
+            if entry.briefing != nil, count > 0 {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(count)").font(.system(size: 44, weight: .bold, design: .serif).monospacedDigit()).foregroundStyle(.white)
+                    Text(t("مشاريع حديثة في انتظارك", "recent projects are waiting")).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
                 }
             } else {
-                Spacer(minLength: 0)
                 Text(entry.briefing == nil ? t("افتح وجاهة", "Open WIJAHA") : t("ابدأ مشروعك الأول", "Start your first project"))
                     .font(.title3.weight(.bold)).foregroundStyle(.white)
             }

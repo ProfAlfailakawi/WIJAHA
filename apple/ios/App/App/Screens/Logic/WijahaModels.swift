@@ -48,7 +48,7 @@ enum WProjects {
     static func dateText(_ iso: String?, arabic: Bool) -> String? {
         guard let date = parse(iso) else { return nil }
         let f = DateFormatter()
-        f.locale = Locale(identifier: arabic ? "ar_KW" : "en_US")
+        f.locale = Locale(identifier: arabic ? "ar_KW@numbers=latn" : "en_US")
         f.dateStyle = .medium
         f.timeStyle = .none
         return f.string(from: date)

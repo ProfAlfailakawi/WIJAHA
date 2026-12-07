@@ -60,6 +60,15 @@ final class KitAPI {
 
     // MARK: URL building
 
+    /// Unreserved characters only (RFC 3986): «+», «&», «=», «#», «?» and spaces are all escaped inside a value.
+    static func encode(_ text: String) -> String {
+        text.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
+    }
+    private static let unreserved: CharacterSet = {
+        var c = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+        c.insert(charactersIn: "-._~"); return c
+    }()
+
     func url(_ path: String, query: [String: String] = [:]) throws -> URL {
         var comps = URLComponents(url: session.config.baseURL, resolvingAgainstBaseURL: false)
         let p = path.hasPrefix("/") ? path : "/" + path
@@ -71,9 +80,10 @@ final class KitAPI {
             comps?.path = p
         }
         if !query.isEmpty {
-            var items = comps?.queryItems ?? []
-            for (k, v) in query.sorted(by: { $0.key < $1.key }) { items.append(URLQueryItem(name: k, value: v)) }
-            comps?.queryItems = items
+            // Encoded by hand: `URLQueryItem` leaves «+» as it is, and a server reads a bare «+» as a space («a+b» became «a b»).
+            let extra = query.sorted(by: { $0.key < $1.key }).map { Self.encode($0.key) + "=" + Self.encode($0.value) }.joined(separator: "&")
+            let kept = comps?.percentEncodedQuery.flatMap { $0.isEmpty ? nil : $0 }
+            comps?.percentEncodedQuery = [kept, extra].compactMap { $0 }.joined(separator: "&")
         }
         guard let url = comps?.url else { throw KitError.invalidURL }
         return url
@@ -155,7 +165,7 @@ final class KitAPI {
         if let kit = error as? KitError { return kit }
         if error is CancellationError { return .cancelled }
         let ns = error as NSError
-        guard ns.domain == NSURLErrorDomain else { return .server(0, error.localizedDescription) }
+        guard ns.domain == NSURLErrorDomain else { return .server(0, nil) }
         switch ns.code {
         case NSURLErrorCancelled: return .cancelled
         case NSURLErrorTimedOut: return .timeout
@@ -167,10 +177,18 @@ final class KitAPI {
         }
     }
 
+    /// Not a bare identifier such as `NOT_FOUND` or `NOT_JSON_500`.
+    static func isSentence(_ text: String) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !t.isEmpty && !t.allSatisfy { $0.isASCII && ($0.isUppercase || $0.isNumber || $0 == "_") }
+    }
+
     /// The server answers errors as `{"error": "نص", "code": "..."}`.
     static func classify(status: Int, body: Data, session: KitSession?) -> KitError {
         let object = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
-        let message = (object?["error"] as? String) ?? (object?["message"] as? String)
+        // A machine code («NOT_JSON_500») is for logs, never for a person: only a sentence is kept as the message.
+        let raw = (object?["error"] as? String) ?? (object?["message"] as? String)
+        let message = raw.flatMap { isSentence($0) ? $0 : nil }
         let code = object?["code"] as? String
         switch status {
         case 401:

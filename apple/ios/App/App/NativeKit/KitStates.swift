@@ -55,7 +55,7 @@ final class KitResource<T: Codable>: ObservableObject {
         } catch is CancellationError {
             return
         } catch {
-            if state.value == nil { state = .failed(.server(0, error.localizedDescription)) }
+            if state.value == nil { state = .failed(.server(0, nil)) }
         }
     }
 }
@@ -103,7 +103,7 @@ struct KitStaleBanner: View {
     private var line: String {
         let base = reason?.message ?? KitConfig.say("آخر قراءة محفوظة", "Last saved reading")
         guard let savedAt else { return base }
-        let f = RelativeDateTimeFormatter(); f.locale = Locale(identifier: KitConfig.english ? "en" : "ar"); f.unitsStyle = .short
+        let f = RelativeDateTimeFormatter(); f.locale = KitConfig.locale(english: KitConfig.english); f.unitsStyle = .short
         return "\(base) — " + KitConfig.say("قراءة ", "read ") + f.localizedString(for: savedAt, relativeTo: Date())
     }
 }
@@ -116,7 +116,12 @@ struct KitEmptyView: View {
     var action: (() -> Void)?
     var body: some View {
         VStack(spacing: KitTheme.Space.m) {
-            Image(systemName: symbol).font(.system(size: 38, weight: .light)).foregroundStyle(KitTheme.accent.opacity(0.8))
+            ZStack {
+                Circle().fill(KitTheme.accent.opacity(0.10)).frame(width: 84, height: 84)
+                Circle().strokeBorder(KitTheme.accent.opacity(0.18), lineWidth: 0.6).frame(width: 84, height: 84)
+                Image(systemName: symbol).font(.system(size: 36, weight: .light)).foregroundStyle(KitTheme.accent.opacity(0.9))
+            }
+            .accessibilityHidden(true)
             Text(title).font(KitTheme.headline()).multilineTextAlignment(.center)
             if let message { Text(message).font(.subheadline).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.center) }
             if let actionTitle, let action {
@@ -138,6 +143,9 @@ struct KitErrorView: View {
             case .offline, .timeout: return "wifi.slash"
             case .unauthorized: return "lock"
             case .forbidden: return "hand.raised"
+            case .notFound: return "magnifyingglass"
+            case .conflict: return "arrow.triangle.2.circlepath"
+            case .decoding: return "doc.badge.ellipsis"
             default: return "exclamationmark.triangle"
             }
         }()
