@@ -180,6 +180,7 @@ final class WijahaNative: ObservableObject {
         KitConfig.english = !data.arabic
         if recentProjects != data.recentProjects { recentProjects = data.recentProjects }
         adopt(account: data.account)
+        if data.account != nil { WijahaCompanion.shared.update(account: data.account, arabic: data.arabic, recent: data.recentProjects) }
         if !settled { settled = true }
     }
 
@@ -197,6 +198,7 @@ final class WijahaNative: ObservableObject {
             if sawSignedIn {
                 store.eraseAll()
                 UserDefaults.standard.removeObject(forKey: Self.lastAccountKey)
+                WijahaCompanion.shared.forget()
                 sawSignedIn = false
             }
             store.identity = nil

@@ -43,6 +43,10 @@
 	<string>يُستخدم الميكروفون عند اختيارك الإملاء الصوتي أو التسجيل داخل التطبيق فقط.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>يُستخدم التعرّف على الكلام لتحويل صوتك إلى نص عندما تختار الإملاء الصوتي فقط.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.dralfailakawi.wijaha.browsing</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -95,5 +99,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>WijahaSharedKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)com.dralfailakawi.wijaha.shared</string>
 </dict>
 </plist>

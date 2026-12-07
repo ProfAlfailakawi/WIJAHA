@@ -116,6 +116,7 @@ final class ShellModel: ObservableObject {
                                 tab: (d["tab"] as? Bool) ?? false, group: (d["group"] as? String) ?? "")
         }
         applyTheme(dict["themePref"] as? String)
+        ShellContinuity.shared.pageChanged()
         let search = (dict["search"] as? Bool) ?? false
         if search != canSearch { canSearch = search }
         if list.map(\.id) != destinations.map(\.id) || search != canSearch {
@@ -144,17 +145,8 @@ final class ShellModel: ObservableObject {
                                       icon: UIApplicationShortcutIcon(systemImageName: $0.symbol),
                                       userInfo: ["id": $0.id as NSString])
         }
-        let items = ordered.map { d -> CSSearchableItem in
-            let a = CSSearchableItemAttributeSet(contentType: .content)
-            a.title = d.label
-            a.contentDescription = ShellBrand.name
-            a.keywords = [d.label, ShellBrand.name]
-            return CSSearchableItem(uniqueIdentifier: "shell:" + d.id, domainIdentifier: Self.spotlightDomain, attributeSet: a)
-        }
-        let index = CSSearchableIndex.default()
-        index.deleteSearchableItems(withDomainIdentifiers: [Self.spotlightDomain]) { _ in
-            if !items.isEmpty { index.indexSearchableItems(items, completionHandler: nil) }
-        }
+        KitSpotlight.replace(domain: Self.spotlightDomain, appName: ShellBrand.name,
+                             entries: ordered.map { KitSpotlight.Entry(id: $0.id, title: $0.label, detail: ShellBrand.name, keywords: [$0.label]) })
     }
 
     /// A Home Screen quick action: opens its destination once the page is signed in.
@@ -164,12 +156,14 @@ final class ShellModel: ObservableObject {
         return true
     }
 
-    /// A Spotlight result for one of the destinations above.
+    /// A Spotlight result (a destination or a recent project), or a page continued from another device (Handoff).
     static func handle(activity: NSUserActivity) -> Bool {
-        guard activity.activityType == CSSearchableItemActionType,
-              let uid = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String, uid.hasPrefix("shell:") else { return false }
-        shared.open(String(uid.dropFirst(6)))
-        return true
+        if let id = KitSpotlight.routeID(from: activity) {
+            if WijahaCompanion.shared.openProject(fromSpotlightID: id) { return true }
+            shared.open(id)
+            return true
+        }
+        return ShellContinuity.shared.continueActivity(activity)
     }
 
     /// The page's theme choice (account menu): «فاتح» is the default, «تلقائي» follows the
