@@ -65,7 +65,7 @@ struct WijahaHost<Content: View>: View {
                     .environment(\.layoutDirection, data.arabic ? .rightToLeft : .leftToRight)
                     .environment(\.locale, Locale(identifier: data.arabic ? "ar" : "en"))
                     .background(KitTheme.background.ignoresSafeArea())
-                    .transition(.opacity)
+                    .transition(KitMotion.page(reduce: reduceMotion))
             }
         }
         .overlay(alignment: .bottomLeading) {
