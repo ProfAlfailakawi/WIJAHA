@@ -421,35 +421,31 @@ input[type="file"]::file-selector-button:hover {
 }
 
 /* ==========================================================================
-   Phone tab bar (2026-12 polish). Phones only; the iPhone Duo keeps its own dock (duo.css).
+   Phone tab bar: the five destinations on one piece of Liquid Glass (glisse TabBar, GlassTabBar.tsx).
+   Phones only; the iPhone Duo keeps its own dock (duo.css) and the Apple app its native bar (signature.css).
+   The glass itself is glisse's; this file only places it and hands it the app's tokens.
    ========================================================================== */
 .wj-tabbar { display: none; }
 @media (max-width: 767px) {
   html:not([data-device="duo"]) .wj-tabbar {
     position: fixed; inset-inline: 0; bottom: 0; z-index: 40;
-    display: flex; align-items: stretch; justify-content: space-around;
-    padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-    border-top: 1px solid var(--line);
+    display: flex; justify-content: center;
+    padding: 0 max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    pointer-events: none; /* only the glass takes presses; the page shows and scrolls beside it */
   }
-  html:not([data-device="duo"]) .wj-shell { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-  html:not([data-device="duo"]) .wj-result-cta { bottom: calc(66px + env(safe-area-inset-bottom)); }
-  html:not([data-device="duo"]) .wj-toast { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  html:not([data-device="duo"]) .wj-shell { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  html:not([data-device="duo"]) .wj-result-cta { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  html:not([data-device="duo"]) .wj-toast { bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
-.wj-tab {
-  flex: 1 1 0; min-width: 0; min-height: 52px;
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  border-radius: 16px; color: var(--ink-3); font-size: 13px; font-weight: 700; line-height: 1.15;
-  cursor: pointer; position: relative; transition: color .15s ease, background-color .15s ease;
+.wj-tabbar .lg-tab-bar[data-icons] {
+  pointer-events: auto;
+  --lg-fill: var(--gold-ink);
+  --lg-foreground: var(--ink);
+  --lg-tab-width: min(72px, calc((100vw - 32px) / 5)); /* five tabs fit a 320px screen */
 }
-.wj-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wj-tab[aria-current="page"], .wj-tab[aria-expanded="true"] { color: var(--ink); }
-.wj-tab[aria-current="page"]::before {
-  content: ""; position: absolute; top: -6px; width: 26px; height: 3px; border-radius: 0 0 8px 8px; background: var(--gold);
-}
-.wj-tab[aria-current="page"] svg { color: var(--gold-ink); }
-.wj-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* glisse draws tab labels at 10px; the family floor is 12px. */
+.wj-tabbar .lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) { font-size: 12px; font-weight: 700; }
+.wj-tabbar .lg-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* Tools hub (phase 3): an icon and a title, one accent. */
 .wj-toolgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }

@@ -18,6 +18,8 @@
         var d = p === 'dark' || (p === 'system' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
         var r = document.documentElement;
         r.classList.toggle('dark', d);
+        r.setAttribute('data-theme', d ? 'dark' : 'light');
+        if (/Android/i.test(navigator.userAgent)) r.setAttribute('data-glisse-refraction', 'off');
         r.style.colorScheme = d ? 'dark' : 'light';
         r.setAttribute('data-theme-pref', p);
         if (p !== 'system') {
