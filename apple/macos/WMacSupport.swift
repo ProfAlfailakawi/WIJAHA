@@ -27,6 +27,23 @@ enum WMacPages {
         if focused == nil { focused = model }
     }
     static func focus(_ model: WMacWindowModel) { focused = model }
+
+    /// The model whose window is still open: the focused one first, else any other.
+    static var withOpenWindow: WMacWindowModel? {
+        func open(_ m: WMacWindowModel?) -> Bool { m?.window.map { $0.isVisible || $0.isMiniaturized } ?? false }
+        if open(focused) { return focused }
+        return all.lazy.compactMap(\.model).first(where: { open($0) })
+    }
+
+    /// A section asked for while no window is open (the menu bar): the next window to start takes it.
+    private static var pending: WMacSection?
+    static func open(_ section: WMacSection) {
+        if let model = withOpenWindow { model.select(section) } else { pending = section }
+    }
+    static func takePending() -> WMacSection? {
+        defer { pending = nil }
+        return pending
+    }
     static var current: WMacWindowModel? { focused ?? all.lazy.compactMap(\.model).first }
 }
 

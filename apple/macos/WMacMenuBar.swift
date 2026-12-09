@@ -111,9 +111,18 @@ struct WMacMenuBarStatus: View {
         .controlSize(.small)
     }
 
+    /// Brings the window in front forward (the app's windows are a WindowGroup: `openWindow` would add another one), and
+    /// opens a window only when none is open. A section asked for before the new window exists waits for it.
     private func show(_ section: WMacSection?) {
-        openWindow(id: "main")
+        // An open window's own NSWindow (each window hands it to its model).
+        let existing = WMacPages.withOpenWindow?.window
+        if let section { WMacPages.open(section) }
+        if let window = existing {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            openWindow(id: "main")
+        }
         NSApplication.shared.activate(ignoringOtherApps: true)
-        if let section { WMacPages.current?.select(section) }
     }
 }
