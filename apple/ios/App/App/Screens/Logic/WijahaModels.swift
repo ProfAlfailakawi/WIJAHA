@@ -499,3 +499,27 @@ enum WijahaLinks {
         return c.url
     }
 }
+
+
+// MARK: - iPhone Duo closed (the side tab rail)
+
+/// The only gate for the rail's top capsule on web tabs: UIKit's own report (iOS 27.1+, `reservedRegions`), never a
+/// guess from the window's shape (which misfires on iPad Split View, Stage Manager, the app on a Mac, the keyboard).
+/// Duo closed = an active occlusion region (the system's clock/battery column) at the top trailing corner, and no hinge.
+enum DuoRail {
+    static func isClosed(occlusions: [CGRect], divisions: [CGRect], bounds: CGSize) -> Bool {
+        guard bounds.width > 0, bounds.height > 0, divisions.isEmpty else { return false }
+        let trailing: CGFloat = bounds.width - 1
+        let topBand: CGFloat = bounds.height * 0.25
+        return occlusions.contains { (r: CGRect) -> Bool in
+            guard r.size.width > 0, r.size.height > 0 else { return false }
+            return r.origin.x + r.size.width >= trailing && r.origin.y < topBand
+        }
+    }
+
+    /// The bar above a web tab is shown only on Duo closed AND when at least one rail button is drawn:
+    /// an empty bar would be a blank band above the page.
+    static func showsBar(closed: Bool, search: Bool, guide: Bool = false, alerts: Bool) -> Bool {
+        closed && (search || guide || alerts)
+    }
+}

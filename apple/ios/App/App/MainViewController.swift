@@ -67,11 +67,16 @@ final class MainViewController: CAPBridgeViewController {
     /// The web layer keeps its existing conservative fallback on older iOS;
     /// on iOS 27.1+ these measured regions replace fixed device guesses.
     private func publishDuoGeometry() {
-        guard #available(iOS 27.1, *), let webView else { return }
+        guard #available(iOS 27.1, *) else { return }
 
         let occlusions = view.reservedRegions(kind: .occlusion).filter(\.isActive)
         let divisions = view.reservedRegions(kind: .division).filter(\.isActive)
         let bounds = view.bounds
+        // The native shell's one Duo-closed signal (the rail's top capsule on web tabs).
+        let sideRail = DuoRail.isClosed(occlusions: occlusions.map(\.frame), divisions: divisions.map(\.frame), bounds: bounds.size)
+        // Next turn of the main loop: this runs inside a layout pass the SwiftUI shell may be driving.
+        DispatchQueue.main.async { if ShellModel.shared.duoSideRail != sideRail { ShellModel.shared.duoSideRail = sideRail } }
+        guard let webView else { return }
 
         func dictionary(_ region: UIView.ReservedRegion) -> [String: Any] {
             let frame = region.frame.intersection(bounds)
