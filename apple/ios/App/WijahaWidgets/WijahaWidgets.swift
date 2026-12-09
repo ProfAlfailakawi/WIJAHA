@@ -5,6 +5,7 @@ import SwiftUI
 struct WijahaWidgetsBundle: WidgetBundle {
     var body: some Widget {
         WijahaProjectsWidget()
+        WijahaPracticeWidget()
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) { WijahaSimulationLiveActivity() }
         #endif

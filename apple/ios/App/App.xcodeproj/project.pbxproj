@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F6071829304A07 /* WijahaPracticeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A06 /* WijahaPracticeWidget.swift */; };
+		A1B2C3D4E5F6071829304A05 /* WijahaIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A04 /* WijahaIntents.swift */; };
+		A1B2C3D4E5F6071829304A03 /* WijahaPractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* WijahaPractice.swift */; };
+		A1B2C3D4E5F6071829304A02 /* WijahaPractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* WijahaPractice.swift */; };
 		92BC1AFABC811A22D1E83B3D /* WijahaLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCC8A769943C0F1A23D9FA68 /* WijahaLive.swift */; };
 		1E2B64B36393FB76BD3EC1D4 /* WijahaLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCC8A769943C0F1A23D9FA68 /* WijahaLive.swift */; };
 		5240752FBB757BF7C0D29DF2 /* WijahaLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0593521051BA4A3C11C5926 /* WijahaLiveActivity.swift */; };
@@ -76,6 +80,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F6071829304A06 /* WijahaPracticeWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WijahaPracticeWidget.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829304A04 /* WijahaIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WijahaIntents.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829304A01 /* WijahaPractice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WijahaPractice.swift; sourceTree = "<group>"; };
 		FCC8A769943C0F1A23D9FA68 /* WijahaLive.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WijahaLive.swift; sourceTree = "<group>"; };
 		C0593521051BA4A3C11C5926 /* WijahaLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WijahaLiveActivity.swift; sourceTree = "<group>"; };
 		B70EF5373B50A427CC542448 /* WijahaLiveController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WijahaLiveController.swift; sourceTree = "<group>"; };
@@ -154,6 +161,7 @@
 			isa = PBXGroup;
 			children = (
 				6A60DFC929A5AA576C4D3181 /* WijahaWidgets.swift */,
+				A1B2C3D4E5F6071829304A06 /* WijahaPracticeWidget.swift */,
 				C0593521051BA4A3C11C5926 /* WijahaLiveActivity.swift */,
 				BCE312184AAF2D33CB365F13 /* Info.plist */,
 				2FEBA8463A5254EA774FCDC1 /* WijahaWidgets.entitlements */,
@@ -221,6 +229,7 @@
 				EC7FF95C733CEED4F1497EF1 /* NativeKit */,
 				9D333768C58B2AFE8F3FACBB /* Screens */,
 				2A1C8B873A5DBED2E5E9FBB8 /* WijahaCompanion.swift */,
+				A1B2C3D4E5F6071829304A04 /* WijahaIntents.swift */,
 				B70EF5373B50A427CC542448 /* WijahaLiveController.swift */,
 				27AFE91062741B11FC357C6A /* ShellContinuity.swift */,
 			);
@@ -232,6 +241,7 @@
 			children = (
 				AA10926956D4F743DB9E7A46 /* WijahaBriefing.swift */,
 				FCC8A769943C0F1A23D9FA68 /* WijahaLive.swift */,
+				A1B2C3D4E5F6071829304A01 /* WijahaPractice.swift */,
 				5F3BB7A7E39EBE3D52C3C91B /* WijahaShared.swift */,
 			);
 			name = Shared;
@@ -398,7 +408,9 @@
 				58D3CC37849E9A9AF89210EC /* WijahaBriefing.swift in Sources */,
 				8EDD89D0FF901992498C2539 /* WijahaShared.swift in Sources */,
 				0DD2BC8A5BBCFA40BE9783E9 /* WijahaCompanion.swift in Sources */,
+				A1B2C3D4E5F6071829304A05 /* WijahaIntents.swift in Sources */,
 				92BC1AFABC811A22D1E83B3D /* WijahaLive.swift in Sources */,
+				A1B2C3D4E5F6071829304A02 /* WijahaPractice.swift in Sources */,
 				CE23068FF2404FF6C64C108C /* WijahaLiveController.swift in Sources */,
 				149CA25DF7E01D20EF00AB24 /* ShellContinuity.swift in Sources */,
 				B3AA8F0FCBEFE131C287F12A /* KitContinuity.swift in Sources */,
@@ -410,7 +422,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				B381403785AFFBCEB7CFE1BD /* WijahaWidgets.swift in Sources */,
+				A1B2C3D4E5F6071829304A07 /* WijahaPracticeWidget.swift in Sources */,
 				1E2B64B36393FB76BD3EC1D4 /* WijahaLive.swift in Sources */,
+				A1B2C3D4E5F6071829304A03 /* WijahaPractice.swift in Sources */,
 				5240752FBB757BF7C0D29DF2 /* WijahaLiveActivity.swift in Sources */,
 				7097ACD171BA25864197D848 /* WijahaBriefing.swift in Sources */,
 				884738A2AA0DB8FF9B0E13E1 /* WijahaShared.swift in Sources */,

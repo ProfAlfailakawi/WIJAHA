@@ -178,7 +178,7 @@ final class ShellModel: ObservableObject {
     /// A Spotlight result (a destination or a recent project), or a page continued from another device (Handoff).
     static func handle(activity: NSUserActivity) -> Bool {
         if let id = KitSpotlight.routeID(from: activity) {
-            if WijahaCompanion.shared.openProject(fromSpotlightID: id) { return true }
+            if WijahaCompanion.shared.open(fromSpotlightID: id) { return true }
             shared.open(id)
             return true
         }

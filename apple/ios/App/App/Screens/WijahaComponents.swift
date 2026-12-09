@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // MARK: - Which web destination each native screen replaces
 
@@ -117,6 +118,13 @@ struct WijahaHost<Content: View>: View {
         // The page came back to this screen's own root by itself (its back button): the native screen returns.
         .onChange(of: data.path) { path in
             if forcedWeb, WRoute.isRoot(path: path, root: screen.root) { backToNativeState() }
+        }
+        // Siri or Shortcuts asked this screen's page for a tool or a request: the page comes forward and does it.
+        .onReceive(data.$requestedPage.compactMap { $0 }.filter { [root = screen.root] in $0.root == root }) { req in
+            data.requestedPage = nil
+            withAnimation(KitMotion.animation(KitMotion.quick, reduce: reduceMotion)) { forcedWeb = true }
+            if let path = req.path { WijahaNative.shared.goWeb(path) }
+            if let query = req.query { WijahaNative.shared.submitQuery(query) }
         }
         // Signed in (or out) through the page: the native screen returns once the account is known.
         .onChange(of: data.account) { _ in

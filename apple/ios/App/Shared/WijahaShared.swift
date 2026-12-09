@@ -19,37 +19,49 @@ enum WijahaShared {
         return g
     }
 
-    private static func query() -> [String: Any] {
+    static let practiceAccount = "practice"
+
+    private static func query(_ item: String = account) -> [String: Any] {
         var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                 kSecAttrService as String: service,
-                                kSecAttrAccount as String: account]
+                                kSecAttrAccount as String: item]
         if let g = accessGroup { q[kSecAttrAccessGroup as String] = g }
         return q
     }
 
-    static func readBriefing() -> WijahaBriefing? {
-        var q = query()
+    static func readBriefing() -> WijahaBriefing? { read(WijahaBriefing.self, item: account) }
+    static func writeBriefing(_ b: WijahaBriefing) { write(b, item: account) }
+
+    /// Today's practice (streak and next scenario): see WijahaPractice.swift.
+    static func readPractice() -> WijahaPracticeCard? { read(WijahaPracticeCard.self, item: practiceAccount) }
+    static func writePractice(_ c: WijahaPracticeCard) { write(c, item: practiceAccount) }
+
+    private static func read<T: Decodable>(_ type: T.Type, item: String) -> T? {
+        var q = query(item)
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: AnyObject?
         guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
         let d = JSONDecoder(); d.dateDecodingStrategy = .secondsSince1970
-        return try? d.decode(WijahaBriefing.self, from: data)
+        return try? d.decode(T.self, from: data)
     }
 
-    static func writeBriefing(_ b: WijahaBriefing) {
+    private static func write<T: Encodable>(_ value: T, item: String) {
         let e = JSONEncoder(); e.dateEncodingStrategy = .secondsSince1970
-        guard let data = try? e.encode(b) else { return }
+        guard let data = try? e.encode(value) else { return }
         let update: [String: Any] = [kSecValueData as String: data]
-        if SecItemUpdate(query() as CFDictionary, update as CFDictionary) == errSecItemNotFound {
-            var add = query()
+        if SecItemUpdate(query(item) as CFDictionary, update as CFDictionary) == errSecItemNotFound {
+            var add = query(item)
             add[kSecValueData as String] = data
             add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             SecItemAdd(add as CFDictionary, nil)
         }
     }
 
-    static func clear() { SecItemDelete(query() as CFDictionary) }
+    static func clear() {
+        SecItemDelete(query(account) as CFDictionary)
+        SecItemDelete(query(practiceAccount) as CFDictionary)
+    }
 }
 
 /// The page's own colours (src/index.css: --ink, --gold, --bg), not new ones.

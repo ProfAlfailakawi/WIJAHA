@@ -45,6 +45,21 @@ enum WProjects {
         return f.date(from: iso)
     }
 
+    /// Siri and Shortcuts know the projects the Projects screen last loaded plus the page's recent ones, once each,
+    /// only those with a title and an id that can be a route.
+    static func merge(cached: [WProject], recent: [WProject]) -> [WProject] {
+        var out: [WProject] = []
+        for p in cached + recent where !out.contains(where: { $0.id == p.id }) {
+            guard !p.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, WProjects.safeID(p.id) else { continue }
+            out.append(p)
+        }
+        return out
+    }
+
+    static func safeID(_ id: String) -> Bool {
+        !id.isEmpty && id.count <= 64 && id.range(of: #"^[A-Za-z0-9_\-]+$"#, options: .regularExpression) != nil
+    }
+
     static func dateText(_ iso: String?, arabic: Bool) -> String? {
         guard let date = parse(iso) else { return nil }
         let f = DateFormatter()
@@ -351,6 +366,26 @@ enum WTools {
         WTool(path: "/check", symbol: "checkmark.seal", ar: "فحص الخطة", en: "Plan check"),
         WTool(path: "/review", symbol: "checkmark.shield", ar: "حالة المراجعة", en: "Review status"),
     ]
+}
+
+/// What Siri or Shortcuts asks the page for, through the host of a native screen.
+struct WPageRequest: Equatable {
+    var root: String
+    var path: String?
+    var query: String?
+
+    /// A tool of the Tools screen (opens over the Tools tab).
+    static func tool(_ path: String) -> WPageRequest? {
+        guard WTools.all.contains(where: { $0.path == path }) else { return nil }
+        return WPageRequest(root: "/tools", path: path, query: nil)
+    }
+
+    /// The home request box: the same limits as the screen's own (2...2000 characters, trimmed).
+    static func ask(_ raw: String) -> WPageRequest? {
+        let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard q.count >= 2, q.count <= 2000 else { return nil }
+        return WPageRequest(root: "/", path: nil, query: q)
+    }
 }
 
 // MARK: Where the page is (so the shell knows when a native screen may show)

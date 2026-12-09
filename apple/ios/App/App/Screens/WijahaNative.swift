@@ -167,6 +167,12 @@ final class WijahaNative: ObservableObject {
     @Published private(set) var path: String?
     /// The page has published its data at least once (so «visitor» is a fact, not a wait).
     @Published private(set) var settled = false
+    /// A scenario asked for from outside the Practice screen (Siri, Shortcuts, the widget, Spotlight): the Practice
+    /// screen opens its runner and clears it.
+    @Published var requestedScenario: WScenario?
+    /// A page asked for from outside a native screen (Siri, Shortcuts): the host of `root` lifts its native layer and
+    /// the page opens `path`, or runs the home request `query`, as the screen's own buttons do.
+    @Published var requestedPage: WPageRequest?
 
     private var sawSignedIn = false
     private static let lastAccountKey = "wijaha.native.lastAccount"
@@ -223,6 +229,9 @@ final class WijahaNative: ObservableObject {
     }
 
     var isSignedIn: Bool { account != nil }
+
+    func requestScenario(_ scenario: WScenario) { requestedScenario = scenario }
+    func requestPage(_ request: WPageRequest) { requestedPage = request }
 
     // MARK: Native -> page (closed list of safe actions the page offers)
 
