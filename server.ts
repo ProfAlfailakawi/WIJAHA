@@ -213,7 +213,8 @@ export async function buildExpressApp() {
   const billingProvider = createBillingProvider(appEnv);
   const app = express();
   // Public previews can hide the admin/reviewer demo accounts (DEMO_ALLOW_PRIVILEGED=false).
-  const demoPrivilegedEnabled = process.env.DEMO_ALLOW_PRIVILEGED !== 'false';
+  // Admin/reviewer demo accounts are opt-in (local development only): demo login never opens them by default.
+  const demoPrivilegedEnabled = process.env.DEMO_ALLOW_PRIVILEGED === 'true';
   // True while any unreviewed demo rule exists; the UI shows "demo content" notices only then (cached 60s).
   let demoContentCache: { at: number; value: boolean } | null = null;
   const getDemoContentActive = async (): Promise<boolean> => {
@@ -319,6 +320,30 @@ export async function buildExpressApp() {
 
   app.use('/api', attachActorMiddleware);
 
+  // Shared demo accounts (uid "demo:…", used by App Review) stay inside their seeded demo orgs:
+  // tenant isolation already limits what they can read; these actions would reach real people,
+  // real orgs or billing, or lock the shared account for the next reviewer, so they are refused.
+  const DEMO_BLOCKED: Array<[string, RegExp]> = [
+    ['POST', /^\/api\/invitations\/[^/]+\/accept$/],
+    ['POST', /^\/api\/org\/invitations$/],
+    ['DELETE', /^\/api\/org\/members\/[^/]+$/],
+    ['PATCH', /^\/api\/org\/members\/[^/]+$/],
+    ['POST', /^\/api\/service-requests$/],
+    ['POST', /^\/api\/billing\/(checkout|cancel|dev-mock-complete)$/],
+    ['POST', /^\/api\/auth\/mfa\/(setup|verify)$/],
+  ];
+  app.use('/api', (req: AuthenticatedRequest, res, next) => {
+    const uid = req.actor?.uid;
+    if (uid && uid.startsWith('demo:')) {
+      const path = req.baseUrl + req.path;
+      if (DEMO_BLOCKED.some(([m, re]) => m === req.method && re.test(path))) {
+        sendApiError(res, 403, 'DEMO_READ_ONLY', 'errors.forbidden');
+        return;
+      }
+    }
+    next();
+  });
+
   // -------------------------------------------------------------------------
   // 1. Auth, Session, Account & Multi-Tenant Org Endpoints
   // -------------------------------------------------------------------------
@@ -326,7 +351,6 @@ export async function buildExpressApp() {
   app.get('/api/config', async (_req, res) => {
     res.json({
       demoLoginEnabled: appEnv.demoLoginEnabled,
-      demoLoginRequiresCode: appEnv.demoLoginRequiresCode,
       emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
       demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
@@ -428,7 +452,6 @@ export async function buildExpressApp() {
           actor: null,
           aiMode: getAiProviderStatus().mode,
           demoLoginEnabled: appEnv.demoLoginEnabled,
-      demoLoginRequiresCode: appEnv.demoLoginRequiresCode,
       emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
       demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
@@ -466,7 +489,6 @@ export async function buildExpressApp() {
         recentProjects: recentProjs.map((p) => ({ id: p.id, title: p.title })),
         aiMode: getAiProviderStatus().mode,
         demoLoginEnabled: appEnv.demoLoginEnabled,
-      demoLoginRequiresCode: appEnv.demoLoginRequiresCode,
       emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
       demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
@@ -758,19 +780,6 @@ export async function buildExpressApp() {
         if (!allowedDemoEmails.includes(email)) {
           sendApiError(res, 403, 'NOT_DEMO_ACCOUNT', 'auth.dialogTitle');
           return;
-        }
-        if (appEnv.demoLoginRequiresCode) {
-          const ipOk = await checkSharedRateLimit(`demo_review_ip:${hashIp(req.ip)}`, 10, 15 * 60_000);
-          if (!ipOk) {
-            sendApiError(res, 429, 'RATE_LIMIT', 'errors.rateLimited');
-            return;
-          }
-          const given = crypto.createHash('sha256').update(String(req.body?.reviewCode || '').trim()).digest();
-          const expected = crypto.createHash('sha256').update(appEnv.DEMO_REVIEW_CODE || '').digest();
-          if (!crypto.timingSafeEqual(given, expected)) {
-            sendApiError(res, 403, 'REVIEW_CODE_REQUIRED', 'auth.dialogTitle');
-            return;
-          }
         }
         if (!demoPrivilegedEnabled && PRIVILEGED_DEMO_EMAILS.includes(email)) {
           sendApiError(res, 403, 'PRIVILEGED_DEMO_DISABLED', 'auth.dialogTitle');

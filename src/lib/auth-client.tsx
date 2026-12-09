@@ -48,7 +48,6 @@ export interface AuthMeState {
   recentProjects?: Array<{ id: string; title: string }>;
   aiMode?: string;
   demoLoginEnabled?: boolean;
-  demoLoginRequiresCode?: boolean;
   emailCodeSignInEnabled?: boolean;
   demoPrivilegedEnabled?: boolean;
   demoContentActive?: boolean;
@@ -64,7 +63,7 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<boolean>;
   sendMagicCode: (email: string) => Promise<{ ok: boolean; devPreviewCode?: string; error?: string }>;
   verifyMagicCode: (email: string, code: string) => Promise<boolean>;
-  signInDemoAccount: (email: string, reviewCode?: string) => Promise<boolean>;
+  signInDemoAccount: (email: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   getBearerHeaders: () => Record<string, string>;
 }
@@ -213,13 +212,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signInDemoAccount = useCallback(
-    async (email: string, reviewCode?: string): Promise<boolean> => {
+    async (email: string): Promise<boolean> => {
       try {
         const res = await fetch('/api/auth/demo-login', {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(reviewCode ? { email, reviewCode } : { email }),
+          body: JSON.stringify({ email }),
         });
         if (!res.ok) return false;
         await completeLoginSuccess();

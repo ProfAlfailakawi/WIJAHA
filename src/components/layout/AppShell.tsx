@@ -33,7 +33,6 @@ export function SignInModal() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [reviewCode, setReviewCode] = useState('');
   // Email codes need a real mailer; without one the server refuses them, so only Google is offered.
   const emailCodeOn = state.emailCodeSignInEnabled !== false;
 
@@ -112,11 +111,8 @@ export function SignInModal() {
   const handleDemo = async (demoEmail: string) => {
     setBusy(true);
     setErrorMsg(null);
-    const ok = await signInDemoAccount(demoEmail, state.demoLoginRequiresCode ? reviewCode.trim() : undefined);
+    await signInDemoAccount(demoEmail);
     setBusy(false);
-    if (!ok && state.demoLoginRequiresCode) {
-      setErrorMsg(locale === 'ar' ? 'رمز المراجعة غير صحيح.' : 'Invalid review code.');
-    }
   };
 
   return (
@@ -202,18 +198,6 @@ export function SignInModal() {
         {state.demoLoginEnabled === true && (
           <div className="border-t border-[var(--line)] pt-4">
             <p className="text-xs font-normal text-[var(--ink-3)] mb-2.5">{t.auth.demoTitle}</p>
-            {state.demoLoginRequiresCode === true && (
-              <input
-                type="text"
-                value={reviewCode}
-                onChange={(e) => setReviewCode(e.target.value)}
-                placeholder={locale === 'ar' ? 'رمز المراجعة' : 'Review code'}
-                aria-label={locale === 'ar' ? 'رمز المراجعة' : 'Review code'}
-                autoComplete="off"
-                dir="ltr"
-                className="mb-2 w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm text-[var(--ink)]"
-              />
-            )}
             <div className="grid grid-cols-1 gap-2">
               {demoAccounts
                 .filter(
