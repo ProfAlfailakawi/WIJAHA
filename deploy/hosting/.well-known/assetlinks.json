@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kw.edu.wijahaos.app",
+      "sha256_cert_fingerprints": [
+        "3F:FD:00:15:5B:DC:3C:95:B4:DA:D9:28:BC:98:B1:D8:F1:EB:65:86:6C:18:DA:0C:82:B2:30:59:95:33:62:CE"
+      ]
+    }
+  }
+]

@@ -92,6 +92,7 @@ import {
   injectPageTags,
   isMissingFileRequest,
 } from './src/server/web/delivery.ts';
+import { registerAssetLinks } from './src/server/web/assetlinks.ts';
 import {
   attachActorMiddleware,
   createSessionCookie,
@@ -317,6 +318,9 @@ export async function buildExpressApp() {
 
   // Security Headers & strict CSP with per-request nonce (Section 21.6 / C10)
   app.use(applySecurityHeadersMiddleware(appEnv));
+
+  // Android app links (TWA): the statement Hosting also serves, for direct Cloud Run hits.
+  registerAssetLinks(app);
 
   // ---------------------------------------------------------------------------
   // Deploy freeze (cloudbuild.yaml). Before a new revision starts, the build asks the serving
