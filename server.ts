@@ -346,21 +346,35 @@ export async function buildExpressApp() {
   const verifyDeployCaller = async (req: Request): Promise<boolean> => {
     const idToken = String(req.get('x-wijaha-deploy-token') || '').trim();
     const expectedEmail = await getOwnServiceAccountEmail();
-    if (!idToken || !expectedEmail) return false;
+    if (!idToken || !expectedEmail) {
+      console.warn(`deploy freeze refused: ${!idToken ? 'no token' : 'own service account unknown'}`);
+      return false;
+    }
     try {
       // Google checks the signature and expiry; we check audience, issuer and caller.
       const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, {
         signal: AbortSignal.timeout(5000),
       });
-      if (!r.ok) return false;
+      if (!r.ok) {
+        console.warn(`deploy freeze refused: token rejected by Google (HTTP ${r.status})`);
+        return false;
+      }
       const p = (await r.json()) as { aud?: string; iss?: string; email?: string; email_verified?: string | boolean };
-      return (
-        p.aud === `https://${req.get('host')}` &&
+      const audOk = p.aud === `https://${req.get('host')}`;
+      const ok =
+        audOk &&
         (p.iss === 'https://accounts.google.com' || p.iss === 'accounts.google.com') &&
         String(p.email_verified) === 'true' &&
-        p.email === expectedEmail
-      );
+        p.email === expectedEmail;
+      if (!ok) {
+        // Reasons only; the token is never logged.
+        console.warn(
+          `deploy freeze refused: aud ${audOk ? 'ok' : 'mismatch'}, email ${p.email ? (p.email === expectedEmail ? 'ok' : 'other caller') : 'missing'}`,
+        );
+      }
+      return ok;
     } catch {
+      console.warn('deploy freeze refused: token check failed');
       return false;
     }
   };
