@@ -11,6 +11,7 @@ import {
 } from '../components/ui/Primitives';
 import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
+import { hapticError, hapticSuccess } from '../lib/nativeHaptics';
 
 type AdminTab =
   | 'overview'
@@ -237,7 +238,11 @@ export function AdminPage() {
             ? `تم حفظ القاعدة (${out.id}) بنجاح.`
             : `Saved rule (${out.id}) successfully.`,
         );
-      }
+        hapticSuccess();
+      } else hapticError();
+    } catch (error) {
+      hapticError();
+      throw error;
     } finally {
       setSavingRule(false);
     }
@@ -253,7 +258,9 @@ export function AdminPage() {
     if (res.ok) {
       await loadOverview();
       setToast(locale === 'ar' ? 'تم تحديث حالة القاعدة.' : 'Updated rule status.');
+      hapticSuccess();
     } else if (res.status === 403) {
+      hapticError();
       setToast(
         locale === 'ar'
           ? 'القواعد عالية الحساسية تتطلب اعتماد «مراجع أول» (senior_reviewer).'
@@ -272,7 +279,8 @@ export function AdminPage() {
     if (res.ok) {
       await loadOverview();
       setToast(locale === 'ar' ? 'تم تحديث حالة الطلب.' : 'Service request updated.');
-    }
+      hapticSuccess();
+    } else hapticError();
   };
 
   const handleSaveExpertAvatar = async (expertId: string, avatarUrl: string) => {
@@ -289,7 +297,9 @@ export function AdminPage() {
           ? 'تم تحديث الصورة الرسمية المعتمدة للخبير.'
           : 'Updated verified specialist portrait URL.',
       );
+      hapticSuccess();
     } else {
+      hapticError();
       setToast(t.errors.badRequest);
     }
   };

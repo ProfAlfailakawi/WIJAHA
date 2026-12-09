@@ -25,6 +25,7 @@ import type { Action, ResultBlock, WijahaResult } from '../shared/types';
 import { KitReviewSeal, KitRibbon } from '../components/KitBits';
 import { KitPrintButton } from '../components/KitPrintButton';
 import { eventFromResult, hasKitContent } from '../shared/kit/kit-data';
+import { hapticSuccess } from '../lib/nativeHaptics';
 
 export function ResultPage() {
   const { resultId } = useParams<{ resultId: string }>();
@@ -375,6 +376,7 @@ export function ResultPage() {
     setReportModalOpen(false);
     setReportText('');
     setToast(t.result.trust.feedbackSaved);
+    hapticSuccess();
   };
 
   const inspectRule = (ruleId: string) => {
