@@ -1145,8 +1145,8 @@ test('C8: 20 parallel /api/query requests on a 15-limit free org produce at most
 });
 
 test('C9: rate limiter persists in Postgres across two separate Express instances', async () => {
-  const srv1 = await startTestServer({ EMAIL_PROVIDER: 'console' });
-  const srv2 = await startTestServer({ EMAIL_PROVIDER: 'console' });
+  const srv1 = await startTestServer({ EMAIL_PROVIDER: 'console', ALLOW_DEV_PREVIEW_CODE: 'true' });
+  const srv2 = await startTestServer({ EMAIL_PROVIDER: 'console', ALLOW_DEV_PREVIEW_CODE: 'true' });
   try {
     const sharedIp = `203.0.113.${Math.floor(10 + Math.random() * 200)}`;
     // Exhaust the 10-request/15m IP rate limit on instance #1
