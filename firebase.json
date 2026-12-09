@@ -1,7 +1,7 @@
 {
   "hosting": {
-    "public": "deploy/empty",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "public": "deploy/hosting",
+    "ignore": ["firebase.json", "**/.!(well-known)", "**/node_modules/**"],
     "rewrites": [
       { "source": "**", "run": { "serviceId": "wijaha", "region": "europe-west1" } }
     ],
@@ -9,6 +9,31 @@
       {
         "source": "/api/**",
         "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+      },
+      {
+        "source": "/.well-known/apple-app-site-association",
+        "headers": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Cache-Control", "value": "public, max-age=3600" }
+        ]
+      },
+      {
+        "source": "/apple-app-site-association",
+        "headers": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Cache-Control", "value": "public, max-age=3600" }
+        ]
+      },
+      {
+        "source": "/@(robots.txt|sitemap.xml|llms.txt)",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=3600" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" }
+        ]
+      },
+      {
+        "source": "/llms.txt",
+        "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
       }
     ]
   }

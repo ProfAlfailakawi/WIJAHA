@@ -1,5 +1,6 @@
 /* WIJAHA service worker: lets pages and tools open without a connection once visited. Never caches API calls. */
-const CACHE = 'wijaha-v1';
+// v2: drops v1, which could hold the app page saved under an old build's script name (a white page after a deploy).
+const CACHE = 'wijaha-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {
@@ -34,7 +35,8 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then((hit) => {
       const fresh = fetch(req)
         .then((res) => {
-          if (res.ok) {
+          // Only real files are kept: never an HTML page answered for a script, style or image.
+          if (res.ok && !(res.headers.get('content-type') || '').includes('text/html')) {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put(req, copy));
           }

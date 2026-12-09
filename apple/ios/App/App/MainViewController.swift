@@ -35,6 +35,7 @@ final class MainViewController: CAPBridgeViewController {
         refresh.addTarget(self, action: #selector(reloadPage), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
         webView.addObserver(self, forKeyPath: #keyPath(WKWebView.url), options: .new, context: nil)
+        webView.addObserver(self, forKeyPath: #keyPath(WKWebView.isLoading), options: .new, context: nil)
 
         offlineBanner.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(offlineBanner)
@@ -158,6 +159,11 @@ final class MainViewController: CAPBridgeViewController {
     }
 
     override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+        if keyPath == #keyPath(WKWebView.isLoading) {
+            // The first document (the site, or the offline page) has finished loading: the launch curtain may lift.
+            if webView?.isLoading == false, webView?.url != nil { ShellModel.shared.webLoaded = true }
+            return
+        }
         guard keyPath == #keyPath(WKWebView.url), let url = webView?.url, url.scheme == "https" else { return }
         // Navigation replaces the document and therefore its inline custom properties.
         // Republish after the new document has had a chance to create its root element.
@@ -178,7 +184,10 @@ final class MainViewController: CAPBridgeViewController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.refresh.endRefreshing() }
     }
 
-    deinit { webView?.removeObserver(self, forKeyPath: #keyPath(WKWebView.url)) }
+    deinit {
+        webView?.removeObserver(self, forKeyPath: #keyPath(WKWebView.url))
+        webView?.removeObserver(self, forKeyPath: #keyPath(WKWebView.isLoading))
+    }
 }
 
 /// window.print() is a silent no-op inside WKWebView. The page keeps calling it

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../lib/auth-client';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, Award, BadgeCheck, Building2, Check, Info, ListOrdered, MapPin, Search, ShieldCheck, TriangleAlert, User, Utensils, type LucideIcon,
+  ArrowLeft, ArrowRight, Award, BadgeCheck, Building2, Check, Info, ListOrdered, MapPin, Search, ShieldCheck, User, Utensils, type LucideIcon,
 } from 'lucide-react';
 import {
   MiniChecklist, MiniInvite, MiniRadar, MiniSeal, MiniSeating, MiniTimeline, ReadinessGauge,
@@ -229,7 +229,7 @@ export function MethodologyPage() {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Legal Draft Pages (/legal/terms, /legal/privacy, /legal/disclaimer)
+// 3. Legal Pages (/legal/terms, /legal/privacy, /legal/disclaimer)
 // ---------------------------------------------------------------------------
 
 export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }) {
@@ -246,17 +246,6 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
   return (
     <AppShell>
       <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
-{kind !== 'privacy' && (
-        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--ink-3)]">
-          <TriangleAlert className="w-5 h-5 shrink-0 text-[var(--gold-ink)]" aria-hidden="true" />
-          <span>
-            {locale === 'ar'
-              ? 'مسودة — تتطلب مراجعة قانونية معتمدة قبل الإطلاق التجاري'
-              : 'Draft — Requires Formal Legal Review Prior to Commercial Launch'}
-          </span>
-        </div>
-        )}
-
         <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">
           {locale === 'ar' ? titles[kind].ar : titles[kind].en}
         </h1>
@@ -273,7 +262,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'كيف نستخدمها' : 'How we use it'}</h2>
               <p>{locale === 'ar' ? 'لتقديم الخدمة فقط: فهم سؤالك وصياغة الإجابة، وحفظ مشاريعك ومشاركتها مع من تختار، وتطبيق حدود الباقة، وحماية الخدمة من الإساءة. لا تُستخدم بياناتك أو مشاريعك لتدريب نماذج خارجية، ولا تُباع.' : 'Only to provide the service: understanding your question and drafting the answer, saving and sharing your projects with people you choose, applying plan limits, and protecting the service from abuse. Your data and projects are never used to train external models and are never sold.'}</p>
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'من يعالجها نيابةً عنا' : 'Who processes it for us'}</h2>
-              <p>{locale === 'ar' ? 'Google Cloud لاستضافة الخدمة وقاعدة البيانات. وعلى الموقع فقط: Stripe لمعالجة الدفع، ولا نحتفظ ببيانات البطاقة. ومزوّد البريد لإرسال رابط الدخول.' : 'Google Cloud hosts the service and database. On the website only: Stripe processes payments; we never store card details. An email provider sends your sign-in link.'}</p>
+              <p>{locale === 'ar' ? 'Google Cloud لاستضافة الخدمة وقاعدة البيانات. وعلى الموقع فقط: Stripe لمعالجة الدفع، ولا نحتفظ ببيانات البطاقة. ومزوّد البريد لإرسال رمز الدخول.' : 'Google Cloud hosts the service and database. On the website only: Stripe processes payments; we never store card details. An email provider sends your sign-in code.'}</p>
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'خدمة الذكاء الاصطناعي الخارجية' : 'Third-party AI service'}</h2>
               <p>{locale === 'ar' ? 'لفهم سؤالك وصياغة الإجابة يرسل خادم وجاهة نصاً إلى مزوّد ذكاء اصطناعي خارجي، وذلك بعد موافقتك الصريحة داخل التطبيق فقط، ولا يُرسَل شيء قبلها. المزوّد الحالي هو Anthropic PBC عبر واجهة Claude البرمجية (Claude API)، وقد نستعمل بديلاً عنه Google LLC عبر واجهة Gemini البرمجية (Gemini API)؛ ويذكر مربع الموافقة المزوّد الفعلي بالاسم، ونسألك من جديد إن تغيّر.' : 'To understand your question and draft the answer, the WIJAHA server sends text to an external AI provider, and only after you agree in the app; nothing is sent before that. The current provider is Anthropic PBC through the Claude API; we may instead use Google LLC through the Gemini API. The consent dialog names the actual provider, and we ask again if it changes.'}</p>
               <p>{locale === 'ar' ? 'ما يُرسَل: نص السؤال الذي تكتبه، ونصوص المتابعة أو الإيضاح التي تضيفها على النتيجة، ولغة الواجهة، وقواعد المراسم ذات الصلة من مكتبة وجاهة. ما لا يُرسَل: اسمك، وبريدك الإلكتروني، واسم جهتك، ومعرّف حسابك، وعنوان IP الخاص بك، ومشاريعك المحفوظة، وإجاباتك في المحاكاة (تُقيَّم على خادمنا دون ذكاء اصطناعي). فتجنّب كتابة بيانات شخصية في نص السؤال.' : 'What is sent: the question text you type, any follow-up or clarification text you add to a result, the interface language, and relevant protocol rules from the WIJAHA library. What is not sent: your name, email, organisation, account identifier, IP address, saved projects, or practice answers (those are scored on our server without AI). Please avoid typing personal data into a question.'}</p>
@@ -291,16 +280,28 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
 
           {kind === 'terms' && (
             <>
+              <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'من يقدّم الخدمة' : 'Who provides the service'}</h2>
+              <p>{locale === 'ar' ? 'وجاهة خدمة تقدّمها شركة سكاي غيت للاستشارات التعليمية (SKY GATE EDUCATIONAL CONSULTING COMPANY) في دولة الكويت، على الموقع wijaha.web.app وتطبيق iOS. باستخدامك وجاهة توافق على هذه الشروط وعلى سياسة الخصوصية.' : 'WIJAHA is provided by SKY GATE EDUCATIONAL CONSULTING COMPANY, Kuwait, on wijaha.web.app and the iOS app. By using WIJAHA you accept these terms and the Privacy Policy.'}</p>
+              <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'ما تقدّمه وجاهة' : 'What WIJAHA offers'}</h2>
+              <p>{locale === 'ar' ? 'أدوات تخطيط استرشادية وقوالب عمل ومحاكاة تدريبية في المراسم والإتيكيت والضيافة، ضمن حدود استخدام شهرية تُعرض في صفحة الحساب.' : 'Advisory planning tools, templates and training simulations for protocol, etiquette and hospitality, within monthly usage limits shown on the Account page.'}</p>
+              <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'طبيعة المخرجات' : 'Nature of the output'}</h2>
+              <p>{locale === 'ar' ? 'الخطط والمخططات والمسودات التي تعرضها وجاهة استرشادية، ويُصاغ بعضها بمساعدة خدمة ذكاء اصطناعي خارجية بعد موافقتك، وقد تحتوي أخطاء. راجعها قبل استعمالها، ولا تُغني عن التعليمات الرسمية الصادرة عن إدارات المراسم أو السفارات أو الجهة المختصة. التفاصيل في صفحة إخلاء المسؤولية.' : 'Plans, diagrams and drafts shown by WIJAHA are advisory; some are written with the help of an external AI service after you agree, and they may contain mistakes. Review them before use; they do not replace official instructions from protocol offices, embassies or the competent authority. See the Disclaimer page.'}</p>
+              <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'حسابك' : 'Your account'}</h2>
+              <p>{locale === 'ar' ? 'تدخل برمز من 6 أرقام يصل إلى بريدك ويصلح 15 دقيقة، أو بحساب Google. أنت مسؤول عمّا يجري من حسابك، فلا تشارك رمز الدخول مع أحد. إن انضممت إلى جهة فإن مديريها يديرون عضويتها ومشاريعها المشتركة.' : 'You sign in with a 6-digit code sent to your email, valid for 15 minutes, or with Google. You are responsible for what happens in your account, so never share a sign-in code. If you join an organisation, its admins manage its membership and shared projects.'}</p>
+              <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'الاستخدام المقبول' : 'Acceptable use'}</h2>
+              <p>{locale === 'ar' ? 'لا تستعمل وجاهة لإيذاء أحد أو انتحال صفة جهة رسمية أو التحايل على حدود الاستخدام أو تعطيل الخدمة، ولا تكتب في الأسئلة بيانات شخصية لغيرك دون حاجة. تطبّق الخدمة حدوداً لمعدّل الطلبات لحمايتها من الإساءة.' : 'Do not use WIJAHA to harm anyone, impersonate an official body, get around usage limits or disrupt the service, and do not type other people\'s personal data into questions without need. The service applies request-rate limits to protect it from abuse.'}</p>
+              <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'محتواك والمشاركة' : 'Your content and sharing'}</h2>
+              <p>{locale === 'ar' ? 'أسئلتك ومشاريعك لك، ونستعملها لتقديم الخدمة فقط كما تصف سياسة الخصوصية. إذا أنشأت رابط مشاركة لمشروع فكل من يملك الرابط يستطيع عرضه حتى تلغيه.' : 'Your questions and projects are yours, and we use them only to provide the service as the Privacy Policy describes. If you create a share link for a project, anyone with the link can view it until you revoke it.'}</p>
+              <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? commerceText('الاشتراك والإلغاء', 'الشراء') : commerceText('Subscription and cancellation', 'Purchases')}</h2>
               <p>
                 {locale === 'ar'
-                  ? commerceText('1. نطاق الخدمة: تقدم وجاهة أدوات تخطيط استرشادية وقوالب عمل ومحاكاة تدريبية في مجالات المراسم والإتيكيت والضيافة، وتخضع الباقات للحدود الرقمية المعلنة في صفحة الأسعار.', '1. نطاق الخدمة: تقدم وجاهة أدوات تخطيط استرشادية وقوالب عمل ومحاكاة تدريبية في مجالات المراسم والإتيكيت والضيافة، ضمن حدود استخدام شهرية معلنة.')
-                  : commerceText('1. Service Scope: WIJAHA provides structured planning tools, templates, and training simulations for protocol and hospitality under transparent numerical plan entitlements.', '1. Service Scope: WIJAHA provides structured planning tools, templates, and training simulations for protocol and hospitality within stated monthly usage limits.')}
+                  ? commerceText('الباقات المدفوعة متاحة على الموقع فقط، وتعالج Stripe الدفع. يمكنك إلغاء تجديد الاشتراك في أي وقت من صفحة الحساب دون رسوم إلغاء، وتبقى باقتك فعّالة حتى نهاية المدة المدفوعة.', 'تطبيق وجاهة على أجهزة Apple لا يبيع أي اشتراك ولا يجمع بيانات دفع.')
+                  : commerceText('Paid plans are offered on the website only, and Stripe processes the payment. You can cancel renewal at any time from the Account page without a cancellation fee; your plan stays active until the end of the paid period.', 'The WIJAHA app on Apple devices sells nothing and collects no payment data.')}
               </p>
-              <p>
-                {locale === 'ar'
-                  ? commerceText('2. الإلغاء والاسترداد: يمكن إلغاء تجديد الاشتراك في أي وقت بنقرتين من إعدادات الحساب دون رسوم إلغاء.', '2. حذف الحساب: يمكنك طلب حذف حسابك وبياناتك في أي وقت من صفحة الحساب.')
-                  : commerceText('2. Cancellation: Subscription renewal may be cancelled in two clicks from Account Settings at any time without penalty.', '2. Account deletion: You can request deletion of your account and data at any time from the Account page.')}
-              </p>
+              <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'حذف الحساب' : 'Deleting your account'}</h2>
+              <p>{locale === 'ar' ? 'يمكنك طلب حذف حسابك من صفحة الحساب في أي وقت: تُسجَّل خارجاً فوراً، ويُحذف الحساب وبياناته نهائياً بعد مهلة استرجاع مدتها 14 يوماً.' : 'You can request deletion of your account from the Account page at any time: you are signed out at once, and the account and its data are permanently erased after a 14-day recovery window.'}</p>
+              <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'التغييرات والتواصل' : 'Changes and contact'}</h2>
+              <p>{locale === 'ar' ? 'إذا غيّرنا هذه الشروط نحدّث هذه الصفحة وتاريخها. لأي سؤال راسلنا على info@skygateeducation.com. آخر تحديث: 9 ديسمبر 2026.' : 'If we change these terms we update this page and its date. For any question, email info@skygateeducation.com. Last updated: 9 December 2026.'}</p>
             </>
           )}
 

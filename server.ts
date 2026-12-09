@@ -87,6 +87,12 @@ import {
   injectNonceIntoHtml,
 } from './src/server/security/headers.ts';
 import {
+  cacheControlFor,
+  compressionMiddleware,
+  injectPageTags,
+  isMissingFileRequest,
+} from './src/server/web/delivery.ts';
+import {
   attachActorMiddleware,
   createSessionCookie,
   getOrCreateUserWithWorkspace,
@@ -222,6 +228,8 @@ export async function buildExpressApp() {
   };
   const PRIVILEGED_DEMO_EMAILS = ['admin@wijaha.demo', 'yousef@wijaha.demo'];
   app.set('trust proxy', 1);
+  // Firebase Hosting does not compress what Cloud Run returns: the server does (never the live answer stream).
+  app.use(compressionMiddleware());
   if (process.env.COOKIE_BRIDGE === 'true') {
     app.use(previewCookieBridge());
   }
@@ -3502,14 +3510,29 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath, { index: false }));
+    app.use(
+      express.static(distPath, {
+        index: false,
+        // Hashed build files are cached for a year; index.html, sw.js, the manifest and icons are revalidated.
+        setHeaders: (res, filePath) => {
+          res.setHeader('Cache-Control', cacheControlFor('/' + path.relative(distPath, filePath).split(path.sep).join('/')));
+        },
+      }),
+    );
     // Express 5 (path-to-regexp 8) no longer accepts a bare '*'; '/{*splat}' matches every path including '/'.
-    app.get('/{*splat}', (_req, res) => {
+    app.get('/{*splat}', (req, res) => {
+      // A missing file (an old build's script, /robots.txt on the bare origin) is a 404, never the app page.
+      if (isMissingFileRequest(req.path)) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(404).type('text/plain').send('Not found');
+        return;
+      }
       const indexFile = path.join(distPath, 'index.html');
       if (fs.existsSync(indexFile)) {
-        const html = fs.readFileSync(indexFile, 'utf8');
+        const html = injectPageTags(fs.readFileSync(indexFile, 'utf8'), req.path);
         const nonce = String(res.locals.cspNonce || '');
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
         res.send(injectNonceIntoHtml(html, nonce));
       } else {
         res.status(404).send('Build not found');

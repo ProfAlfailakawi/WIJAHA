@@ -456,3 +456,30 @@ struct WPageData: Equatable {
         return WPageData(account: account, arabic: (d["locale"] as? String) != "en", recentProjects: recent)
     }
 }
+
+// MARK: - Universal Links (a wijaha.web.app link tapped in Mail, Messages, Notes…)
+
+/// Which address a tapped link may open inside the app. The same paths as
+/// deploy/hosting/.well-known/apple-app-site-association: the site's pages, never the API,
+/// the sign-in handoff or the pricing page. Only the app's own host over https; the query keeps
+/// only route parameters, never a sign-in code or token.
+enum WijahaLinks {
+    static let blockedPrefixes = ["/api/", "/auth/", "/__/", "/admin", "/dev/", "/pricing", "/assets/"]
+    static let droppedQuery: Set<String> = ["code", "token", "verifier", "state", "apikey", "oobcode"]
+
+    static func route(_ url: URL?, host: String) -> URL? {
+        guard let url, !host.isEmpty, var c = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              c.scheme?.lowercased() == "https", c.host?.lowercased() == host.lowercased() else { return nil }
+        let path = c.path.isEmpty ? "/" : c.path
+        let blocked = blockedPrefixes.contains { p in
+            p.hasSuffix("/") ? (path.hasPrefix(p) || path + "/" == p) : (path == p || path.hasPrefix(p + "/"))
+        }
+        if blocked { return nil }
+        if path.contains("..") { return nil }
+        c.user = nil; c.password = nil; c.port = nil
+        c.path = path
+        let kept = (c.queryItems ?? []).filter { !droppedQuery.contains($0.name.lowercased()) }
+        c.queryItems = kept.isEmpty ? nil : kept
+        return c.url
+    }
+}

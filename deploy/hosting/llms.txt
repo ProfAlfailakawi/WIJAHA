@@ -1,0 +1,28 @@
+# وجاهة | WIJAHA
+
+> منصة عربية أولاً للمراسم والإتيكيت والضيافة والتشريفات. يكتب المستخدم مناسبته أو سؤاله بالفصحى أو اللهجة الخليجية أو الإنجليزية، فتعيد وجاهة خطة عمل منظمة: الأسبقية والجلوس والمراسلات والجدول الزمني، مع أدوات تدريب ومحاكاة.
+> An Arabic-first platform for protocol, etiquette and hospitality. Describe an occasion in Arabic or English and get a structured plan (precedence, seating, correspondence, timeline), plus practice and simulation tools.
+
+مخرجات وجاهة استرشادية ولا تُغني عن تعليمات إدارات المراسم الرسمية أو السفارات. الموقع: https://wijaha.web.app — التطبيق على App Store: https://apps.apple.com/app/id6839574206
+
+## الأدوات / Tools
+- [الرئيسية](https://wijaha.web.app/): اكتب مناسبتك واحصل على الخطة.
+- [كل الأدوات](https://wijaha.web.app/tools): فهرس الأدوات.
+- [المحاكاة](https://wijaha.web.app/practice): سيناريوهات تدريبية مع تقرير أداء.
+- [التعلّم](https://wijaha.web.app/learn): مسار تعلّم وشهادة قابلة للتحقق ([التحقق من شهادة](https://wijaha.web.app/verify)).
+- [رادار المناسبات](https://wijaha.web.app/occasions): المناسبات الوطنية والدينية حسب الدولة.
+- [الجلوس](https://wijaha.web.app/seating) و[المرئيات](https://wijaha.web.app/visuals): مخططات الجلوس والبطاقات والأسبقية.
+- [فحص الخطة](https://wijaha.web.app/check): ملاحظات بروتوكولية على خطة مكتوبة.
+- [ملف الفعالية](https://wijaha.web.app/event) و[بروتوكول المؤسسة](https://wijaha.web.app/org-protocol).
+- [محاكاة صوتية](https://wijaha.web.app/voice) و[فحص الصورة](https://wijaha.web.app/photo-check) و[لغة الجسد](https://wijaha.web.app/posture).
+- [الخبراء](https://wijaha.web.app/experts): طلب خدمة من خبير مراسم.
+
+## عن الخدمة / About
+- [من نحن](https://wijaha.web.app/about)
+- [المنهجية](https://wijaha.web.app/methodology)
+- [حالة مراجعة المحتوى](https://wijaha.web.app/review)
+
+## السياسات / Policies
+- [شروط الاستخدام](https://wijaha.web.app/legal/terms)
+- [سياسة الخصوصية](https://wijaha.web.app/legal/privacy)
+- [إخلاء المسؤولية](https://wijaha.web.app/legal/disclaimer)
