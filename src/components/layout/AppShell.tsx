@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { publishNativeNav } from '../../native/nativeNav';
 import { isSafeNativePath } from '../../native/nativeData';
-import { isNativeApp } from '../../lib/native-auth';
+import { isMacAppShell, isNativeApp } from '../../lib/native-auth';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award, FolderOpen, LayoutGrid, Search, User,
@@ -62,7 +62,7 @@ export function SignInModal() {
     setErrorMsg(null);
     const ok = await signInWithGoogle();
     setBusy(false);
-    if (isNativeApp()) return; // continues in the system browser, returns via deep link
+    if (isNativeApp() || isMacAppShell()) return; // continues in the system browser / sheet, returns signed in
     if (!ok) {
       setErrorMsg(
         locale === 'ar'

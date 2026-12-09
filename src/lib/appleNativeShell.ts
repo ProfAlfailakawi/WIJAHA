@@ -7,14 +7,16 @@
  * (standalone) ليُعدّ تطبيقًا: تطبيق الويب المثبّت من Safari يبقى موقعًا.
  */
 type CapacitorLike = { isNativePlatform?: () => boolean; getPlatform?: () => string };
-type WindowLike = { Capacitor?: CapacitorLike } | undefined;
+/** تطبيق Mac (apple/macos) ليس Capacitor: يعلن نفسه قبل تحميل الصفحة بـ `window.__wijahaAppleShell = 'macos'`. */
+type WindowLike = { Capacitor?: CapacitorLike; __wijahaAppleShell?: unknown } | undefined;
 
 const currentWindow = (): WindowLike =>
   typeof window === 'undefined' ? undefined : (window as unknown as WindowLike);
 
-/** صحيح داخل تطبيق iOS وحده؛ خطأ دائمًا في المتصفح والخادم والاختبارات. */
+/** صحيح داخل تطبيق iOS أو تطبيق Mac؛ خطأ دائمًا في المتصفح والخادم والاختبارات. */
 export function isAppleNativeShell(win: WindowLike = currentWindow()): boolean {
   try {
+    if (win?.__wijahaAppleShell === 'macos') return true;
     const cap = win?.Capacitor;
     return !!(cap?.isNativePlatform?.() && cap?.getPlatform?.() === 'ios');
   } catch {

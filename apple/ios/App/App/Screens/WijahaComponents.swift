@@ -29,6 +29,25 @@ final class WijahaHostActions: ObservableObject {
     func open(_ path: String) { openPath(path) }
     /// The page is already doing something (search submitted, sign-in opened): bring it forward.
     func showPage() { openPage() }
+
+    init() {}
+    /// A host that is not the iOS shell (the Mac app) says itself what «open» and «show the page» do.
+    init(open: @escaping (String) -> Void, showPage: @escaping () -> Void) {
+        openPath = open
+        openPage = showPage
+    }
+}
+
+extension View {
+    /// The iOS bar's title size; the Mac has no such bar style (its toolbar shows the title as it is).
+    @ViewBuilder
+    func wijahaTitleDisplay(large: Bool) -> some View {
+        #if os(iOS)
+        navigationBarTitleDisplayMode(large ? .large : .inline)
+        #else
+        self
+        #endif
+    }
 }
 
 extension Notification.Name {
@@ -36,6 +55,7 @@ extension Notification.Name {
     static let wijahaReturnedFromPage = Notification.Name("WijahaReturnedFromPage")
 }
 
+#if os(iOS)
 /// The web view is never taken out of the window (sign-in, the AI result stream, editors, print and the shell's
 /// own navigation all live in it). The native screen is drawn above the very slot the page would have filled; a
 /// deeper page of the same family (a project, a result) or an explicit «افتح في الويب» lifts the native layer.
@@ -148,6 +168,7 @@ enum WijahaScreens {
         }
     }
 }
+#endif
 
 // MARK: - Small building blocks
 

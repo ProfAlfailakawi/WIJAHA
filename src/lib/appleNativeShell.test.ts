@@ -64,3 +64,9 @@ test('commerce surfaces stay guarded by commerceVisible in the source (App Store
   assert.match(read('../components/layout/AppShell.tsx'), /commerceVisible\(\) \? \(\[\['\/pricing'/); // page-title table
   assert.match(read('../pages/StaticTrustPages.tsx'), /commerceText\('2\. الإلغاء والاسترداد/); // terms cancellation text
 });
+
+test('the Mac app (window.__wijahaAppleShell = "macos") hides commerce like the iOS app', () => {
+  assert.equal(isAppleNativeShell({ __wijahaAppleShell: 'macos' }), true);
+  assert.equal(isAppleNativeShell({ __wijahaAppleShell: 'ios' }), false);
+  assert.equal(isAppleNativeShell({ __wijahaAppleShell: true }), false);
+});

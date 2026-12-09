@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // MARK: - الرئيسية (البحث)
 //
@@ -6,7 +7,9 @@ import SwiftUI
 // opened), because the AI result stream, the consent gate and the result sheets live in the page.
 
 struct WijahaHomeScreen: View {
+    #if os(iOS)
     @ObservedObject var model: ShellModel
+    #endif
     @ObservedObject private var native = WijahaNative.shared
     @EnvironmentObject private var actions: WijahaHostActions
     @State private var query = ""
@@ -58,7 +61,7 @@ struct WijahaHomeScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .kitBackdrop()
-            .navigationBarTitleDisplayMode(.inline)
+            .wijahaTitleDisplay(large: false)
             .toolbar { WijahaMenu(arabic: ar, refresh: nil, openWeb: { actions.open("/") }) }
         }
         .onReceive(ticker) { _ in
@@ -245,7 +248,7 @@ struct WijahaToolsScreen: View {
             }
             .kitBackdrop()
             .navigationTitle(ar ? "الأدوات" : "Tools")
-            .navigationBarTitleDisplayMode(.large)
+            .wijahaTitleDisplay(large: true)
             .toolbar { WijahaMenu(arabic: ar, refresh: nil, openWeb: { actions.open("/tools") }) }
         }
     }

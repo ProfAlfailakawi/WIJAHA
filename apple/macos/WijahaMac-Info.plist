@@ -30,6 +30,10 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>تستمع وجاهة إلى صوتك في «محاكاة صوتية» فقط، حين تضغط زر التحدث، لتتدرّب على الرد.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>تحوّل وجاهة كلامك إلى نص في «محاكاة صوتية» فقط، لتقييم ردّك أثناء التدريب.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSUserActivityTypes</key>
