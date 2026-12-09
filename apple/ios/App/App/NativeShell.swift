@@ -71,13 +71,25 @@ final class ShellModel: ObservableObject {
 
     let bridge = MainViewController()
     /// iPhone Duo closed, as UIKit reports it (MainViewController.publishDuoGeometry → DuoRail.isClosed).
-    @Published var duoSideRail = false
+    @Published var duoSideRail = false { didSet { syncDuoRailAttribute() } }
+    /// Duo closed with a rail button to draw: web tabs show the bar and their page starts below it.
+    var duoRailBar: Bool { duoSideRail && ShellRailButtons.drawsAny() }
+    private var duoRailAttribute: Bool?
+
+    /// Mirrors duoRailBar onto the page as data-duo-rail (DuoRail.attributeScript). `force` after a navigation,
+    /// which replaces the document and so drops the attribute.
+    func syncDuoRailAttribute(force: Bool = false) {
+        let bar = duoRailBar
+        guard force || bar != duoRailAttribute else { return }
+        duoRailAttribute = bar
+        bridge.webView?.evaluateJavaScript(DuoRail.attributeScript(bar: bar), completionHandler: nil)
+    }
 
     /// Every destination of the teacher's dock, in the web's order, «الرئيسية» first.
-    @Published private(set) var destinations: [ShellNavItem] = []
+    @Published private(set) var destinations: [ShellNavItem] = [] { didSet { syncDuoRailAttribute() } }
     @Published private(set) var active: String?
     /// The web dock offers quick search (admin teachers).
-    @Published private(set) var canSearch = false
+    @Published private(set) var canSearch = false { didSet { syncDuoRailAttribute() } }
     @Published var pageReady = false
     /// The web view has finished loading a document at least once (the site or the offline page).
     @Published var webLoaded = false
@@ -602,7 +614,8 @@ struct TabsShell: View {
         TabView(selection: Binding(get: { selection }, set: choose)) {
             ForEach(model.tabs) { item in
                 let web = !(WijahaScreen(rawValue: item.id)?.isNative ?? false)
-                WijahaContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true)
+                WijahaContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true,
+                          ignoredEdges: DuoRail.ignoresTopSafeArea(bar: web && model.duoRailBar) ? [.top, .bottom] : [.bottom])
                     .modifier(WebTabRail(on: web))
                     .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
                     .tag(item.id)
@@ -990,13 +1003,14 @@ struct WebTabRail: ViewModifier {
     @ObservedObject private var shell = ShellModel.shared
 
     /// Duo closed (positive evidence: UIKit's occlusion report) and at least one button to draw.
-    private var bar: Bool { shell.duoSideRail && ShellRailButtons.drawsAny() }
+    private var bar: Bool { shell.duoRailBar }
 
     func body(content: Content) -> some View {
         if on {
-            // The page still runs under the (transparent, empty) bar, as before: no band above it and no second
-            // top gap next to the web's --duo-native-safe-top. On Duo closed the system lifts the bar's items into
-            // the rail capsule.
+            // With the bar shown the page starts below it (TabsShell: DuoRail.ignoresTopSafeArea) and drops its own
+            // top inset (data-duo-rail), so nothing sits under the bar and there is no double gap. Without the bar
+            // the page runs under the top edge exactly as before. On Duo closed the system lifts the items into the
+            // rail capsule.
             NavigationStack {
                 content
                     .toolbar {

@@ -522,4 +522,16 @@ enum DuoRail {
     static func showsBar(closed: Bool, search: Bool, guide: Bool = false, alerts: Bool) -> Bool {
         closed && (search || guide || alerts)
     }
+
+    /// With the bar shown, the web tab's page starts below it (a visible bar takes the touches across its frame,
+    /// so nothing tappable may sit under it); without the bar the page runs under the top edge as always.
+    static func ignoresTopSafeArea(bar: Bool) -> Bool { !bar }
+
+    /// The page is told the bar is there so it drops its own top inset (no double gap). Allow-listed: one fixed
+    /// attribute, value "1" or removed; nothing from outside reaches the script.
+    static let railAttribute = "data-duo-rail"
+    static func attributeScript(bar: Bool) -> String {
+        bar ? "document.documentElement.setAttribute('data-duo-rail','1')"
+            : "document.documentElement.removeAttribute('data-duo-rail')"
+    }
 }

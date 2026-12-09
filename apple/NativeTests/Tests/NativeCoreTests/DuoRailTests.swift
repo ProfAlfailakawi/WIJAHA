@@ -39,4 +39,15 @@ final class DuoRailTests: XCTestCase {
         // Not Duo closed: never a bar, whatever the buttons.
         XCTAssertFalse(DuoRail.showsBar(closed: false, search: true, guide: true, alerts: true))
     }
+
+    func testWithTheBarThePageStartsBelowItAndWithoutItRunsUnderTheTopEdgeAsBefore() {
+        XCTAssertFalse(DuoRail.ignoresTopSafeArea(bar: true))
+        XCTAssertTrue(DuoRail.ignoresTopSafeArea(bar: false))
+    }
+
+    func testThePageIsToldOnlyThroughOneFixedAttribute() {
+        XCTAssertEqual(DuoRail.railAttribute, "data-duo-rail")
+        XCTAssertEqual(DuoRail.attributeScript(bar: true), "document.documentElement.setAttribute('data-duo-rail','1')")
+        XCTAssertEqual(DuoRail.attributeScript(bar: false), "document.documentElement.removeAttribute('data-duo-rail')")
+    }
 }

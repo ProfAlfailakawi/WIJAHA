@@ -175,6 +175,7 @@ final class MainViewController: CAPBridgeViewController {
         lastDuoGeometryPayload = ""
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             self?.publishDuoGeometry()
+            ShellModel.shared.syncDuoRailAttribute(force: true)
         }
         UserDefaults.standard.set(url.absoluteString, forKey: Self.lastURLKey)
     }
