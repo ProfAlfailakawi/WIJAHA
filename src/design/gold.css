@@ -1,0 +1,28 @@
+/*
+ * «الذهب الحي»: gold that catches light like leaf on an invitation card.
+ * --gold-x (0..1) is written by src/lib/goldSheen.ts from scroll, pointer and (where allowed) tilt.
+ * Reduced motion or no script: the sheen rests at the centre, so nothing flickers and nothing is lost.
+ */
+:root { --gold-x: .5; --gold-hi: #F6E3B2; }
+.dark { --gold-hi: #F0D9A0; }
+
+/* Text that shimmers: headings underline accents, numerals, seal letters. Falls back to solid gold-ink. */
+.wj-gold-text {
+  color: var(--gold-ink);
+  background-image: linear-gradient(100deg,
+    var(--gold-ink) calc(var(--gold-x) * 100% - 30%), var(--gold-hi) calc(var(--gold-x) * 100%), var(--gold-ink) calc(var(--gold-x) * 100% + 30%));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+/* A rule or border of gold leaf. */
+.wj-gold-leaf {
+  background-image: linear-gradient(100deg,
+    var(--gold) calc(var(--gold-x) * 100% - 35%), var(--gold-hi) calc(var(--gold-x) * 100%), var(--gold) calc(var(--gold-x) * 100% + 35%));
+}
+/* A surface that gets a travelling glint (add to any rounded card/seal). */
+.wj-gold-glint { position: relative; isolation: isolate; overflow: hidden; }
+.wj-gold-glint::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: soft-light; opacity: .9;
+  background: linear-gradient(105deg, transparent calc(var(--gold-x) * 100% - 18%), color-mix(in srgb, var(--gold-hi) 85%, transparent) calc(var(--gold-x) * 100%), transparent calc(var(--gold-x) * 100% + 18%));
+}
+@media (prefers-reduced-motion: reduce) { :root { --gold-x: .5 !important; } }
+@media print { .wj-gold-glint::after { display: none; } .wj-gold-text { -webkit-text-fill-color: currentColor; background: none; } }
