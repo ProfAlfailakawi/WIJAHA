@@ -417,11 +417,27 @@ struct WPageRequest: Equatable {
         guard q.count <= 2000 else { return nil }
         return WPageRequest(root: "/", path: nil, draft: q)
     }
+
+    /// Who carries the request out. A native screen's host lifts its layer and opens it itself. A web-first root
+    /// (no native screen there any more) has no host listening, so the page does it directly. Otherwise Siri «افتح أداة»,
+    /// «اكتب طلباً» and the Control Center ask box would wait for a host that is never there.
+    enum Delivery: Equatable {
+        case host
+        case page(path: String?, draft: String?)
+    }
+
+    func delivery(nativeRoots: Set<String> = WRoute.phoneNativeRoots) -> Delivery {
+        nativeRoots.contains(root) ? .host : .page(path: path, draft: draft)
+    }
 }
 
 // MARK: Where the page is (so the shell knows when a native screen may show)
 
 enum WRoute {
+    /// The iPhone/iPad roots that still show a native screen (design/wow: web-first, only Practice keeps its runner
+    /// and Live Activity). The Mac keeps its own native studio: `nativeRoots` below is unchanged.
+    static let phoneNativeRoots: Set<String> = ["/practice"]
+
     /// A native screen shows only at its own root. A deeper route of the same family (a project, a result) is the page's.
     static func isDeep(path: String?, root: String) -> Bool {
         guard let path, !path.isEmpty else { return false }
@@ -482,4 +498,50 @@ enum WijahaLinks {
         c.queryItems = kept.isEmpty ? nil : kept
         return c.url
     }
+}
+
+
+// MARK: - iPhone Duo closed (the side tab rail)
+
+/// The only gate for the rail's top capsule on web tabs: UIKit's own report (iOS 27.1+, `reservedRegions`), never a
+/// guess from the window's shape (which misfires on iPad Split View, Stage Manager, the app on a Mac, the keyboard).
+/// Duo closed = an active occlusion region (the system's clock/battery column) at the top trailing corner, and no hinge.
+enum DuoRail {
+    static func isClosed(occlusions: [CGRect], divisions: [CGRect], bounds: CGSize) -> Bool {
+        guard bounds.width > 0, bounds.height > 0, divisions.isEmpty else { return false }
+        let trailing: CGFloat = bounds.width - 1
+        let topBand: CGFloat = bounds.height * 0.25
+        return occlusions.contains { (r: CGRect) -> Bool in
+            guard r.size.width > 0, r.size.height > 0 else { return false }
+            return r.origin.x + r.size.width >= trailing && r.origin.y < topBand
+        }
+    }
+
+    /// The bar above a web tab is shown only on Duo closed AND when at least one rail button is drawn:
+    /// an empty bar would be a blank band above the page.
+    static func showsBar(closed: Bool, search: Bool, guide: Bool = false, alerts: Bool) -> Bool {
+        closed && (search || guide || alerts)
+    }
+
+    /// With the bar shown, the web tab's page starts below it (a visible bar takes the touches across its frame,
+    /// so nothing tappable may sit under it); without the bar the page runs under the top edge as always.
+    static func ignoresTopSafeArea(bar: Bool) -> Bool { !bar }
+
+    /// Where the single web view is shown. Only a top-level web tab starts its page below the rail bar; «المزيد»
+    /// pages and a native screen's web layer still run under a titled bar, so their page keeps its own inset.
+    enum Place: Equatable { case webTab, more, nativeScreen, elsewhere }
+
+    /// The page drops its own top inset (data-duo-rail) only in a web tab whose rail bar is shown.
+    static func marksPage(bar: Bool, place: Place) -> Bool { bar && place == .webTab }
+
+    /// The page is told so it drops its own top inset (no double gap). Allow-listed: one fixed attribute, value
+    /// "1" or removed, mirrored in sessionStorage so a reload re-applies it at document start (documentStartScript)
+    /// before the first paint; nothing from outside reaches either script.
+    static let railAttribute = "data-duo-rail"
+    static func attributeScript(mark: Bool) -> String {
+        mark ? "document.documentElement.setAttribute('data-duo-rail','1');try{sessionStorage.setItem('duo-rail','1')}catch(e){}"
+             : "document.documentElement.removeAttribute('data-duo-rail');try{sessionStorage.removeItem('duo-rail')}catch(e){}"
+    }
+    static let documentStartScript =
+        "try{if(sessionStorage.getItem('duo-rail')==='1')document.documentElement.setAttribute('data-duo-rail','1')}catch(e){}"
 }

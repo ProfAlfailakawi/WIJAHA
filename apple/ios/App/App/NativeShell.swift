@@ -70,12 +70,39 @@ final class ShellModel: ObservableObject {
     static let shared = ShellModel()
 
     let bridge = MainViewController()
+    /// iPhone Duo closed, as UIKit reports it (MainViewController.publishDuoGeometry → DuoRail.isClosed).
+    @Published var duoSideRail = false { didSet { syncDuoRailAttribute() } }
+    /// Duo closed with a rail button to draw: web tabs show the bar and their page starts below it.
+    var duoRailBar: Bool { duoSideRail && ShellRailButtons.drawsAny() }
+    private var duoRailAttribute: Bool?
+
+    /// Marks the page (data-duo-rail, DuoRail.attributeScript) only while it is shown in a top-level web tab whose
+    /// rail bar is visible; «المزيد» and native screens' web layers never. `force` after a load or a reload.
+    func syncDuoRailAttribute(force: Bool = false) {
+        let mark = DuoRail.marksPage(bar: duoRailBar, place: railPlace)
+        guard force || mark != duoRailAttribute else { return }
+        duoRailAttribute = mark
+        bridge.webView?.evaluateJavaScript(DuoRail.attributeScript(mark: mark), completionHandler: nil)
+    }
+
+    /// The places on screen, last appeared last (a tab can appear before the previous one disappears).
+    private var railPlaces: [(id: String, place: DuoRail.Place)] = []
+    var railPlace: DuoRail.Place { railPlaces.last?.place ?? .elsewhere }
+    func enterRailPlace(_ id: String, _ place: DuoRail.Place) {
+        railPlaces.removeAll { $0.id == id }
+        railPlaces.append((id, place))
+        syncDuoRailAttribute()
+    }
+    func leaveRailPlace(_ id: String) {
+        railPlaces.removeAll { $0.id == id }
+        syncDuoRailAttribute()
+    }
 
     /// Every destination of the teacher's dock, in the web's order, «الرئيسية» first.
-    @Published private(set) var destinations: [ShellNavItem] = []
+    @Published private(set) var destinations: [ShellNavItem] = [] { didSet { syncDuoRailAttribute() } }
     @Published private(set) var active: String?
     /// The web dock offers quick search (admin teachers).
-    @Published private(set) var canSearch = false
+    @Published private(set) var canSearch = false { didSet { syncDuoRailAttribute() } }
     @Published var pageReady = false
     /// The web view has finished loading a document at least once (the site or the offline page).
     @Published var webLoaded = false
@@ -599,12 +626,17 @@ struct TabsShell: View {
     var body: some View {
         TabView(selection: Binding(get: { selection }, set: choose)) {
             ForEach(model.tabs) { item in
-                WijahaContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true)
+                let web = !(WijahaScreen(rawValue: item.id)?.isNative ?? false)
+                WijahaContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true,
+                          ignoredEdges: DuoRail.ignoresTopSafeArea(bar: web && model.duoRailBar) ? [.top, .bottom] : [.bottom])
+                    .modifier(WebTabRail(on: web))
+                    .modifier(DuoRailPlace(id: item.id, place: web ? .webTab : .nativeScreen))
                     .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
                     .tag(item.id)
                     .badge(item.badge)
             }
             MoreView(model: model, path: $morePath)
+                .modifier(DuoRailPlace(id: ShellScript.moreID, place: .more))
                 .tabItem { Label(ShellText.more, systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
                 .tag(ShellScript.moreID)
                 .badge(model.moreItems.reduce(0) { $0 + $1.badge })
@@ -677,6 +709,7 @@ struct MoreView: View {
             .onDisappear { AppQuickAccessTipRow.markDone() }
             .navigationDestination(for: String.self) { id in
                 WebSlot(placement: .stack, stopsAtBottomBar: true)
+                    .modifier(DuoRailPlace(id: "more/" + id, place: .more))
                     .ignoresSafeArea(edges: [.top, .bottom])
                     .navigationTitle(model.label(for: id))
                     .navigationBarTitleDisplayMode(.inline)
@@ -974,6 +1007,51 @@ private struct AppQuickAccessTipRow: View {
     }
 }
 
+// MARK: - The rail's top capsule on web tabs (iPhone Duo closed)
+
+/// A native screen brings its own toolbar, and on iPhone Duo closed the system lifts that toolbar into the
+/// glass capsule at the top of the side tab bar. A tab that shows the web page has no toolbar, so its rail
+/// lost the capsule. This gives a web tab a bare navigation stack whose only items are the rail buttons,
+/// and only on Duo closed (UIKit's occlusion report): everywhere else the page keeps its own header, no second bar.
+/// Tells the shell where the single web view is shown, so the page is marked (data-duo-rail) only in a web tab.
+struct DuoRailPlace: ViewModifier {
+    let id: String
+    let place: DuoRail.Place
+    func body(content: Content) -> some View {
+        content
+            .onAppear { ShellModel.shared.enterRailPlace(id, place) }
+            .onDisappear { ShellModel.shared.leaveRailPlace(id) }
+    }
+}
+
+struct WebTabRail: ViewModifier {
+    let on: Bool
+    /// UIKit's Duo signal, never the window's shape (see DuoRail).
+    @ObservedObject private var shell = ShellModel.shared
+
+    /// Duo closed (positive evidence: UIKit's occlusion report) and at least one button to draw.
+    private var bar: Bool { shell.duoRailBar }
+
+    func body(content: Content) -> some View {
+        if on {
+            // With the bar shown the page starts below it (TabsShell: DuoRail.ignoresTopSafeArea) and drops its own
+            // top inset (data-duo-rail), so nothing sits under the bar and there is no double gap. Without the bar
+            // the page runs under the top edge exactly as before. On Duo closed the system lifts the items into the
+            // rail capsule.
+            NavigationStack {
+                content
+                    .toolbar {
+                        if bar { ToolbarItemGroup(placement: .primaryAction) { ShellRailButtons() } }
+                    }
+                    .toolbar(bar ? .visible : .hidden, for: .navigationBar)
+                    .toolbarBackground(.hidden, for: .navigationBar)
+            }
+        } else {
+            content
+        }
+    }
+}
+
 // MARK: - The side bar's top capsule (iPhone Duo closed), as in الجدول
 
 /// Search and notifications next to a screen's «المزيد» menu, the way الجدول lays out its
@@ -991,6 +1069,13 @@ struct ShellRailButtons: View {
             !shell.tabs.contains(where: { $0.id == item.id })
                 && keys.contains { item.id.lowercased().contains($0) || item.label.contains($0) }
         }
+    }
+
+    /// Whether this rail draws any button at all (DuoRail.showsBar keeps an empty bar off the page).
+    static func drawsAny(bell: Bool = true) -> Bool {
+        let shell = ShellModel.shared
+        return DuoRail.showsBar(closed: true, search: shell.canSearch, guide: false,
+                                alerts: bell && ShellRailButtons(bell: bell).alerts != nil)
     }
 
     var body: some View {

@@ -31,6 +31,10 @@
   --duo-glass: color-mix(in srgb, var(--surface) 88%, transparent);
   --duo-tint: var(--surface-2);
 }
+/* iPhone Duo closed, web tab with the rail bar: the native shell starts the page below that bar and says so
+   with data-duo-rail="1" (ShellModel.syncDuoRailAttribute), so the page keeps no top inset of its own (no
+   double gap). Without the attribute nothing changes. */
+:root[data-duo-rail="1"] { --duo-sa-t: 0px; }
 
 /* ---- Shared: shell, top bar, heading, drawer, overlays ---- */
 html[data-device="duo"] .wj-shell {

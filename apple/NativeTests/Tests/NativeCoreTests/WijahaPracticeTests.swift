@@ -158,6 +158,16 @@ final class WijahaPracticeTests: XCTestCase {
         XCTAssertNil(WPageRequest.prefill("x")?.path, "a prefill never navigates to a result")
     }
 
+    /// Web-first: home and tools have no native host, so Siri's tool and the ask box go straight to the page.
+    func testWebFirstRootsDeliverToThePageAndPracticeToItsHost() {
+        XCTAssertEqual(WRoute.phoneNativeRoots, ["/practice"])
+        XCTAssertEqual(WPageRequest.tool("/voice")?.delivery(), .page(path: "/voice", draft: nil))
+        XCTAssertEqual(WPageRequest.prefill("عشاء")?.delivery(), .page(path: nil, draft: "عشاء"))
+        XCTAssertEqual(WPageRequest.prefill(nil)?.delivery(), .page(path: nil, draft: ""), "the Control Center box opens empty")
+        XCTAssertEqual(WPageRequest(root: "/practice", path: nil, draft: nil).delivery(), .host)
+        XCTAssertEqual(WPageRequest(root: "/", path: nil, draft: "x").delivery(nativeRoots: ["/"]), .host, "a native home would take it itself")
+    }
+
     // MARK: The widget's own pick
 
     func testWidgetPickIsSeparateAndBelongsToTheSamePerson() throws {

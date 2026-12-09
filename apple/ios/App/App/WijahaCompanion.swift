@@ -20,12 +20,17 @@ final class WijahaCompanion {
     private var indexedProjects: [KitSpotlight.Entry] = []
     private var indexedAccount: String?
     private var catalogueFetchedAt: Date?
+    /// The full project list, fetched here rather than by the Projects screen: that tab is the web page now
+    /// (design/wow), so without this Spotlight and Siri would only ever know the page's 3 recent projects.
+    private let projects = WijahaProjectsModel()
+    private var projectsFetchedAt: Date?
 
     // MARK: A new reading
 
     func update(account: String?, arabic: Bool, recent: [WProject]) {
         guard let b = WijahaBriefing.make(account: account, arabic: arabic, count: recent.count) else { return }
         indexProjects(recent: recent)
+        refreshProjectsIfNeeded()
         refreshCatalogueIfNeeded()
         // A different person than the one the widget shows must never see it: replace it whole.
         var previous = last
@@ -45,6 +50,7 @@ final class WijahaCompanion {
         indexedProjects = []
         indexedAccount = nil
         catalogueFetchedAt = nil
+        projectsFetchedAt = nil
         WijahaLive.end()
         WijahaShared.clear()
         WidgetCenter.shared.reloadAllTimelines()
@@ -88,6 +94,18 @@ final class WijahaCompanion {
 
     /// The widget and Siri need the catalogue even before the Practice tab is opened: once per six hours, the same
     /// request the Practice screen makes (through the page).
+    /// GET /api/projects at most every 15 minutes while signed in: the list's own load indexes every project
+    /// (protected index) and keeps the cache Siri's project query reads.
+    private func refreshProjectsIfNeeded() {
+        guard WijahaNative.shared.isSignedIn else { return }
+        if let at = projectsFetchedAt, Date().timeIntervalSince(at) < 15 * 60 { return }
+        projectsFetchedAt = Date()
+        Task { @MainActor [projects] in
+            await projects.load(force: true)
+            if projects.resource.value == nil { self.projectsFetchedAt = nil }
+        }
+    }
+
     private func refreshCatalogueIfNeeded() {
         if let at = catalogueFetchedAt, Date().timeIntervalSince(at) < 6 * 3600 { return }
         catalogueFetchedAt = Date()

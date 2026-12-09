@@ -82,6 +82,19 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
   const reduced = useReducedMotion();
   const plan = useMemo(() => planLayout(layout, seats.length), [layout, seats.length]);
   const ordered = useMemo(() => [...seats].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)), [seats]);
+  // On a phone the names are drawn larger (CSS, .wj-floorplan): every other seat in a row drops its name a line
+  // lower so neighbours never overlap. Exports keep the attribute sizes, so printed plans are unchanged.
+  const lowNames = useMemo(() => {
+    const rows = new Map<number, { id: string; x: number }[]>();
+    for (const s of seats) {
+      const { x, y } = fromPercent(s.x, s.y);
+      const key = Math.round(y / 8);
+      rows.set(key, [...(rows.get(key) ?? []), { id: s.id, x }]);
+    }
+    const low = new Set<string>();
+    for (const row of rows.values()) row.sort((a, b) => a.x - b.x).forEach((r, i) => i % 2 === 1 && low.add(r.id));
+    return low;
+  }, [seats]);
   const door = plan.door;
   const host = ordered.find((s) => s.rank === 1);
   const chief = ordered.find((s) => s.rank === 2);
@@ -145,22 +158,22 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
       ))}
 
       {layout === 'majlis' && (
-        <text x={ROOM.w / 2} y="52" textAnchor="middle" fontSize="17" fontWeight="700" fill="var(--gold-ink, var(--gold))" letterSpacing="1">
+        <text className="wj-fp-room" x={ROOM.w / 2} y="52" textAnchor="middle" fontSize="17" fontWeight="700" fill="var(--gold-ink, var(--gold))" letterSpacing="1">
           {tr(locale, 'صدر المجلس', 'HEAD OF THE MAJLIS')}
         </text>
       )}
       {layout === 'theatre' && (
-        <text x={ROOM.w / 2} y="138" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-2)">
+        <text className="wj-fp-room" x={ROOM.w / 2} y="138" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-2)">
           {tr(locale, 'المنصة', 'Stage')}
         </text>
       )}
       {layout === 'round' && (
-        <text x="400" y="262" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--fx-cream)">
+        <text className="wj-fp-room" x="400" y="262" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--fx-cream)">
           {tr(locale, 'مائدة رسمية', 'Formal table')}
         </text>
       )}
       {layout === 'rect' && (
-        <text x="400" y="262" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--fx-cream)">
+        <text className="wj-fp-room" x="400" y="262" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--fx-cream)">
           {tr(locale, 'طاولة المباحثات', 'Negotiation table')}
         </text>
       )}
@@ -229,7 +242,7 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
               const ly = side ? y + 4 : y + 38;
               const anchor = side ? anchorFor(locale, side) : 'middle';
               return (
-              <text x={lx} y={ly} textAnchor={anchor} fontSize="11.5" fontWeight="700" fill="var(--ink)" stroke="var(--bg)" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">
+              <text className={side || !lowNames.has(seat.id) ? 'wj-fp-name' : 'wj-fp-name wj-fp-name--low'} x={lx} y={ly} textAnchor={anchor} fontSize="11.5" fontWeight="700" fill="var(--ink)" stroke="var(--bg)" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">
                 {shortName(seat.label, 12)}
               </text>
               );

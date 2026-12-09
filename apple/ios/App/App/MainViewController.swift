@@ -35,6 +35,10 @@ final class MainViewController: CAPBridgeViewController {
         refresh.addTarget(self, action: #selector(reloadPage), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
         webView.addObserver(self, forKeyPath: #keyPath(WKWebView.url), options: .new, context: nil)
+        // A reload keeps the URL, so the URL observer stays silent: the rail mark comes back at document start
+        // (sessionStorage) and is re-synced, with the Duo geometry, once the load finishes (isLoading below).
+        webView.configuration.userContentController.addUserScript(
+            WKUserScript(source: DuoRail.documentStartScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         webView.addObserver(self, forKeyPath: #keyPath(WKWebView.isLoading), options: .new, context: nil)
 
         offlineBanner.translatesAutoresizingMaskIntoConstraints = false
@@ -67,11 +71,16 @@ final class MainViewController: CAPBridgeViewController {
     /// The web layer keeps its existing conservative fallback on older iOS;
     /// on iOS 27.1+ these measured regions replace fixed device guesses.
     private func publishDuoGeometry() {
-        guard #available(iOS 27.1, *), let webView else { return }
+        guard #available(iOS 27.1, *) else { return }
 
         let occlusions = view.reservedRegions(kind: .occlusion).filter(\.isActive)
         let divisions = view.reservedRegions(kind: .division).filter(\.isActive)
         let bounds = view.bounds
+        // The native shell's one Duo-closed signal (the rail's top capsule on web tabs).
+        let sideRail = DuoRail.isClosed(occlusions: occlusions.map(\.frame), divisions: divisions.map(\.frame), bounds: bounds.size)
+        // Next turn of the main loop: this runs inside a layout pass the SwiftUI shell may be driving.
+        DispatchQueue.main.async { if ShellModel.shared.duoSideRail != sideRail { ShellModel.shared.duoSideRail = sideRail } }
+        guard let webView else { return }
 
         func dictionary(_ region: UIView.ReservedRegion) -> [String: Any] {
             let frame = region.frame.intersection(bounds)
@@ -162,6 +171,7 @@ final class MainViewController: CAPBridgeViewController {
         if keyPath == #keyPath(WKWebView.isLoading) {
             // The first document (the site, or the offline page) has finished loading: the launch curtain may lift.
             if webView?.isLoading == false, webView?.url != nil { ShellModel.shared.webLoaded = true }
+            if webView?.isLoading == false { resyncAfterLoad() }
             return
         }
         guard keyPath == #keyPath(WKWebView.url), let url = webView?.url, url.scheme == "https" else { return }
@@ -170,8 +180,16 @@ final class MainViewController: CAPBridgeViewController {
         lastDuoGeometryPayload = ""
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             self?.publishDuoGeometry()
+            ShellModel.shared.syncDuoRailAttribute(force: true)
         }
         UserDefaults.standard.set(url.absoluteString, forKey: Self.lastURLKey)
+    }
+
+    /// Any finished load, a same-URL reload included: the new document lost the geometry and the rail mark.
+    private func resyncAfterLoad() {
+        lastDuoGeometryPayload = ""
+        publishDuoGeometry()
+        ShellModel.shared.syncDuoRailAttribute(force: true)
     }
 
     @objc private func reloadPage() {

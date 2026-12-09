@@ -82,7 +82,7 @@ export function Door({ x, y, w = 110, label, locale = 'ar' }: { x: number; y: nu
       <path d={`M${x - half} ${y - 8}A${w * 0.6} ${w * 0.6} 0 0 1 ${x - half + w * 0.38} ${y - 8 - w * 0.46}`} fill="none" stroke="var(--gold)" strokeWidth="1.6" strokeDasharray="4 4" />
       <line x1={x - half} y1={y - 8} x2={x - half + w * 0.38} y2={y - 8 - w * 0.46} stroke="var(--ink-2)" strokeWidth="3" strokeLinecap="round" />
       <line x1={x - half} y1={y - 8} x2={x + half} y2={y - 8} stroke="var(--gold)" strokeWidth="4" strokeLinecap="round" />
-      <text x={x + half + 12} y={y - 12} fontSize="15" fontWeight="700" fill="var(--ink-2)" textAnchor={anchorFor(locale, 'left')}>
+      <text className="wj-fp-door" x={x + half + 12} y={y - 12} fontSize="15" fontWeight="700" fill="var(--ink-2)" textAnchor={anchorFor(locale, 'left')}>
         {label}
       </text>
     </g>
