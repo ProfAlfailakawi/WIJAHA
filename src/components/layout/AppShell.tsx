@@ -13,6 +13,7 @@ import { commerceVisible, commerceText } from '../../lib/appleNativeShell';
 import { Button, Dialog, OfflineBanner, WijahaEmblem } from '../ui/Primitives';
 import { StarThread } from './StarThread';
 import { ThemeMenu } from './ThemeMenu';
+import { GlassTabBar } from './GlassTabBar';
 
 export function SignInModal() {
   const { t, locale } = useI18n();
@@ -437,17 +438,12 @@ export function AppShell({
       </div>
 
       {/* Phones (not the iPhone Duo, which has its own dock): the five destinations. */}
-      <nav className="wj-tabbar no-print" aria-label={locale === 'ar' ? 'التبويبات الرئيسية' : 'Main tabs'}>
-        {destinations.map((d) => {
-          const Icon = d.icon;
-          return (
-            <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} className="wj-tab">
-              <Icon className="w-6 h-6" aria-hidden="true" />
-              <span>{d.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      <GlassTabBar
+        destinations={destinations}
+        active={destinations.find((d) => isActive(d))?.to ?? null}
+        label={locale === 'ar' ? 'التبويبات الرئيسية' : 'Main tabs'}
+        rtl={locale === 'ar'}
+      />
 
       <SignInModal />
     </div>
