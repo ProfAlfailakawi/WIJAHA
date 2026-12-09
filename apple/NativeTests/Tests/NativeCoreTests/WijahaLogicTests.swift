@@ -231,3 +231,33 @@ final class WijahaLogicTests: XCTestCase {
         XCTAssertEqual(KitAPI.classify(status: 500, body: body, session: nil), .server(500, nil))
     }
 }
+
+final class WijahaParityLogicTests: XCTestCase {
+    private func suggestion(service: String, trigger: String) -> WExpertSuggestion {
+        let json = """
+        {"trigger":\(String(reflecting: trigger)),"serviceId":\(String(reflecting: service)),"expertSlug":"e","expertName":"خبير",
+         "serviceTitle":"مراجعة","reason":"سبب","priceLabel":"10 KWD"}
+        """
+        return try! KitAPI.decode(WExpertSuggestion.self, from: Data(json.utf8))
+    }
+
+    func testExpertLinkEncodesLikeEncodeURIComponent() {
+        let s = suggestion(service: "svc 1", trigger: "repeated_gap:C2&x=1/ج")
+        XCTAssertEqual(WExpertLink.path(s), "/request/svc%201?trigger=repeated_gap%3AC2%26x%3D1%2F%D8%AC")
+        XCTAssertEqual(WExpertLink.path(s, projectId: "p/1"), "/request/svc%201?trigger=repeated_gap%3AC2%26x%3D1%2F%D8%AC&projectId=p%2F1")
+        XCTAssertEqual(WExpertLink.encode("a-b_c.d!e~f*g'h(i)"), "a-b_c.d!e~f*g'h(i)")
+    }
+
+    func testScenarioIconsRotateInThePageOrder() {
+        XCTAssertEqual(WScenarioIcon.symbols.count, 6)
+        XCTAssertEqual(WScenarioIcon.symbol(at: 0), WScenarioIcon.symbol(at: 6))
+        XCTAssertEqual(WScenarioIcon.symbol(at: 1), "fork.knife")
+        XCTAssertEqual(WScenarioIcon.symbol(at: -1), WScenarioIcon.symbols[5])
+    }
+
+    func testPassportStampRhythmMatchesThePage() {
+        XCTAssertEqual(WPassport.delay(at: 0), 0.12, accuracy: 0.0001)
+        XCTAssertEqual(WPassport.delay(at: 3), 0.12 + 3 * 0.36, accuracy: 0.0001)
+        XCTAssertEqual(WPassport.delay(at: -2), 0.12, accuracy: 0.0001)
+    }
+}

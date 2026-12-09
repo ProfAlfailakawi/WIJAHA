@@ -230,6 +230,35 @@ enum WCompetency {
     static func label(_ code: String, arabic: Bool) -> String { "\(code) · \(name(code, arabic: arabic))" }
 }
 
+/// The expert bridge's link, built as the page builds it (`encodeURIComponent` on every value).
+enum WExpertLink {
+    /// encodeURIComponent's unreserved set: A–Z a–z 0–9 - _ . ! ~ * ' ( )
+    private static let component: CharacterSet = {
+        var set = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+        set.insert(charactersIn: "-_.!~*'()")
+        return set
+    }()
+    static func encode(_ value: String) -> String { value.addingPercentEncoding(withAllowedCharacters: component) ?? value }
+    static func path(_ s: WExpertSuggestion, projectId: String? = nil) -> String {
+        var path = "/request/" + encode(s.serviceId) + "?trigger=" + encode(s.trigger)
+        if let projectId, !projectId.isEmpty { path += "&projectId=" + encode(projectId) }
+        return path
+    }
+}
+
+/// The practice list's themed icons, in the page's order (Handshake, Utensils, Mic, Plane, Gift, Users), by position.
+enum WScenarioIcon {
+    static let symbols = ["person.2.wave.2", "fork.knife", "mic", "airplane", "gift", "person.3"]
+    static func symbol(at index: Int) -> String { symbols[((index % symbols.count) + symbols.count) % symbols.count] }
+}
+
+/// The passport's stamping rhythm (the page: 120 ms lead, one seal every 360 ms).
+enum WPassport {
+    static let lead: Double = 0.12
+    static let step: Double = 0.36
+    static func delay(at index: Int) -> Double { lead + Double(max(0, index)) * step }
+}
+
 /// The radar of the report, with the page's honesty rule: a competency that was not assessed has no value
 /// and no point, and fewer than three assessed axes draw no polygon (it would imply data that does not exist).
 enum WRadar {
