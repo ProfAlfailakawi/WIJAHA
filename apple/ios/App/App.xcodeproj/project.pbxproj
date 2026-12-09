@@ -53,6 +53,7 @@
 		BED86A6F05E4EA98FF599AC8 /* OfflineBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CEE3A01CC0DC2267B3D9593 /* OfflineBanner.swift */; };
 		CB77D8795BF1B5A1AD2EEA37 /* WijahaComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 314C89E6D997F70B835E935F /* WijahaComponents.swift */; };
 		F7153C96BD3CC77F1A868227 /* WijahaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 04BBE5F5192C04D46F0F6CA1 /* WijahaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5A1A0E0A5C0000000000A001 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5A1A0E0A5C0000000000A003 /* AppShortcuts.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -127,6 +128,7 @@
 		DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitAPI.swift; sourceTree = "<group>"; };
 		E7BBD69EA07A73B47CDF3033 /* WijahaHomeToolsScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaHomeToolsScreens.swift; sourceTree = "<group>"; };
 		F64D7F2E861EA1615F34101E /* KitSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitSession.swift; sourceTree = "<group>"; };
+		5A1A0E0A5C0000000000A002 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -222,6 +224,7 @@
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
+				5A1A0E0A5C0000000000A003 /* AppShortcuts.strings */,
 				A1D0C0DE0000000000000007 /* App.entitlements */,
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
@@ -341,6 +344,7 @@
 			knownRegions = (
 				en,
 				Base,
+				ar,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -363,6 +367,7 @@
 			files = (
 				52291BD97167DCE56A902628 /* PrivacyInfo.xcprivacy in Resources */,
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
+				5A1A0E0A5C0000000000A001 /* AppShortcuts.strings in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
@@ -457,6 +462,14 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		5A1A0E0A5C0000000000A003 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				5A1A0E0A5C0000000000A002 /* ar */,
+			);
+			name = AppShortcuts.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
