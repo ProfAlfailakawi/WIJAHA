@@ -8,7 +8,7 @@ import { db } from '../src/db/index.ts';
 import * as schema from '../src/db/schema.ts';
 import { buildExpressApp } from '../server.ts';
 import { hashIp, hashToken } from '../src/server/auth/rbac.ts';
-import { SESSION_COOKIE_NAME, resolveLinkedUid } from '../src/server/auth/session.ts';
+import { SESSION_COOKIE_NAME, isAllowlistedAdmin, resolveLinkedUid } from '../src/server/auth/session.ts';
 import { generateProjectPdfOrHtml } from '../src/server/export/exporter.ts';
 
 async function startTestServer(envOverrides: Record<string, string | undefined> = {}): Promise<{
@@ -1277,5 +1277,52 @@ test('A2b: Google sign-in with a verified email reaches the existing email-code 
     }
   } finally {
     await db.delete(schema.users).where(eq(schema.users.email, email));
+  }
+});
+
+test('A2c: owner/admin allowlist comes only from the server env and needs a verified email', () => {
+  const prev = process.env.PLATFORM_ADMIN_EMAILS;
+  process.env.PLATFORM_ADMIN_EMAILS = ' Owner@Example.test , second@example.test';
+  try {
+    assert.equal(isAllowlistedAdmin('owner@example.test', true), true);
+    assert.equal(isAllowlistedAdmin('OWNER@example.test', true), true, 'case-insensitive');
+    assert.equal(isAllowlistedAdmin('owner@example.test', false), false, 'unverified email never becomes admin');
+    assert.equal(isAllowlistedAdmin('someone@example.test', true), false);
+    assert.equal(isAllowlistedAdmin(undefined, true), false);
+    delete process.env.PLATFORM_ADMIN_EMAILS;
+    assert.equal(isAllowlistedAdmin('owner@example.test', true), false, 'empty allowlist grants nothing');
+  } finally {
+    if (prev === undefined) delete process.env.PLATFORM_ADMIN_EMAILS;
+    else process.env.PLATFORM_ADMIN_EMAILS = prev;
+  }
+});
+
+test('D1: deploy freeze endpoints are not public, and email sign-in uses Firebase links (never a code)', async () => {
+  const srv = await startTestServer({ EMAIL_PROVIDER: 'console', ALLOW_DEV_PREVIEW_CODE: undefined, FIREBASE_PROJECT_ID: 'wijaha-test' });
+  try {
+    for (const p of ['/internal/freeze', '/internal/unfreeze']) {
+      const noToken = await fetch(`${srv.baseUrl}${p}`, { method: 'POST' });
+      assert.equal(noToken.status, 404, `${p} without a token`);
+      const badToken = await fetch(`${srv.baseUrl}${p}`, { method: 'POST', headers: { 'X-Wijaha-Deploy-Token': 'not-a-token' } });
+      assert.equal(badToken.status, 404, `${p} with a forged token`);
+    }
+    // Writes are not paused after refused freeze attempts
+    const w = await fetch(`${srv.baseUrl}/api/auth/logout`, { method: 'POST' });
+    assert.notEqual(w.status, 503);
+    const cfg = (await (await fetch(`${srv.baseUrl}/api/config`)).json()) as {
+      emailCodeSignInEnabled?: boolean;
+      emailLinkSignInEnabled?: boolean;
+    };
+    assert.equal(cfg.emailCodeSignInEnabled, false);
+    assert.equal(cfg.emailLinkSignInEnabled, true);
+    const r = await fetch(`${srv.baseUrl}/api/auth/magic-link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.55' },
+      body: JSON.stringify({ email: `d1_${Date.now()}@test.local` }),
+    });
+    const j = (await r.json()) as { devPreviewCode?: string };
+    assert.equal(j.devPreviewCode, undefined);
+  } finally {
+    await srv.close();
   }
 });

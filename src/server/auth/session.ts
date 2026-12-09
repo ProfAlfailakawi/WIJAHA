@@ -114,6 +114,21 @@ export async function createSessionCookie(
  * make Google sign-in fail for them, and they would be locked out once email codes are turned off.
  * Only "magic:" accounts are linked; demo and other accounts are never taken over by email.
  */
+/**
+ * Owner/admin accounts by email, from the server environment only (PLATFORM_ADMIN_EMAILS, comma
+ * separated; never in git, never from the client). Applied only to a Firebase token whose email
+ * Google/Firebase verified (Google sign-in or email link), so the first verified sign-in of a listed
+ * email becomes platform_admin even if the account does not exist yet.
+ */
+export function isAllowlistedAdmin(email: string | undefined, emailVerified: boolean): boolean {
+  if (!email || !emailVerified) return false;
+  const list = (process.env.PLATFORM_ADMIN_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(email.trim().toLowerCase());
+}
+
 export async function resolveLinkedUid(
   firebaseUid: string,
   email: string | undefined,
@@ -148,6 +163,14 @@ export async function resolveActorFromRequest(req: Request): Promise<AuthActor |
           decoded.name,
         );
         if (synced.user.deletedAt) return null;
+        if (isAllowlistedAdmin(decoded.email, decoded.email_verified === true) && synced.user.platformRole !== 'platform_admin') {
+          const [promoted] = await db
+            .update(users)
+            .set({ platformRole: 'platform_admin', updatedAt: new Date() })
+            .where(eq(users.uid, synced.user.uid))
+            .returning();
+          if (promoted) synced.user = promoted;
+        }
         return {
           uid: synced.user.uid,
           email: synced.user.email,

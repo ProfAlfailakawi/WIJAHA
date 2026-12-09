@@ -22,57 +22,7 @@ PGDATA=/tmp/pgdata
 BUCKET="${STATE_BUCKET:-}"
 SNAP=/tmp/wijaha.dump
 
-token() { curl -sf --max-time 15 --retry 2 -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'; }
-GENFILE=/tmp/wijaha.gen   # generation of the snapshot this instance restored or last wrote (shared by the dumper and SIGTERM handler)
-gen_of() { sed -n 's/.*"generation": *"\([0-9]*\)".*/\1/p' | head -n 1; }
-snap_get() {
-  curl -sf -H "Authorization: Bearer $(token)" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?fields=generation" | gen_of > "$GENFILE" || true
-  curl -sf -H "Authorization: Bearer $(token)" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?alt=media" -o "$SNAP"
-}
-# Writes with ifGenerationMatch, so a snapshot written by another instance after ours (for example the
-# previous revision's final SIGTERM snapshot during a deploy) is never overwritten silently: it is kept
-# as wijaha.dump.superseded-<time> for a manual merge, then this instance's snapshot becomes current.
-snap_put() {
-  url="https://storage.googleapis.com/upload/storage/v1/b/$BUCKET/o?uploadType=media&name=wijaha.dump"
-  g="$(cat "$GENFILE" 2>/dev/null || true)"
-  out=/tmp/wijaha.put
-  tok="$(token)"
-  [ -n "$tok" ] || { PUT_REASON="no access token from the metadata server"; return 1; }
-  code="$(curl -s --max-time 90 -o "$out" -w '%{http_code}' -X POST -H "Authorization: Bearer $tok" -H "Content-Type: application/octet-stream" --data-binary @"$SNAP" "$url${g:+&ifGenerationMatch=$g}")"
-  if [ "$code" = 412 ]; then
-    keep="wijaha.dump.superseded-$(date -u +%Y%m%dT%H%M%SZ)"
-    curl -sf -X POST -H "Authorization: Bearer $(token)" -H "Content-Length: 0" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump/copyTo/b/$BUCKET/o/$keep" >/dev/null \
-      && echo "SNAPSHOT CONFLICT: a newer snapshot from another instance was kept as gs://$BUCKET/$keep" >&2 \
-      || { echo "SNAPSHOT CONFLICT: could not keep the other snapshot; not overwriting" >&2; return 1; }
-    code="$(curl -s --max-time 90 -o "$out" -w '%{http_code}' -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/octet-stream" --data-binary @"$SNAP" "$url")"
-  fi
-  # 000 = no HTTP answer (timeout or connection reset, typically while Cloud Run throttles CPU between requests)
-  [ "$code" = 200 ] || { PUT_REASON="upload HTTP $code $(head -c 200 "$out" 2>/dev/null | tr '\n' ' ')"; return 1; }
-  gen_of < "$out" > "$GENFILE"
-}
-# Returns non-zero on failure (the dumper then keeps the change pending and tries again on its next
-# check) and logs the reason of every failed attempt. $1 = attempts (the SIGTERM path uses 1: 10 s budget).
-dump_db() {
-  tries="${1:-3}"; n=1; reason=""
-  while [ "$n" -le "$tries" ]; do
-    PUT_REASON=""
-    if ! $PGBIN/pg_dump -h 127.0.0.1 -U postgres -Fc wijaha -f "$SNAP.tmp" 2>/tmp/wijaha.pgdump.err; then
-      reason="pg_dump: $(tail -c 300 /tmp/wijaha.pgdump.err | tr '\n' ' ')"
-    elif ! mv "$SNAP.tmp" "$SNAP"; then
-      reason="could not move the dump into place"
-    elif ! snap_put; then
-      reason="${PUT_REASON:-upload failed}"
-    else
-      echo "snapshot saved ($(wc -c < "$SNAP") bytes)"
-      return 0
-    fi
-    echo "snapshot attempt $n/$tries failed: $reason" >&2
-    n=$((n + 1))
-    [ "$n" -le "$tries" ] && sleep $((n * 5))
-  done
-  echo "snapshot FAILED after $tries attempt(s): $reason (will retry on the next check)" >&2
-  return 1
-}
+. "$(dirname "$0")/snapshot.sh"
 
 mkdir -p "$PGDATA" && chown postgres:postgres "$PGDATA" && chmod 700 "$PGDATA"
 su postgres -c "$PGBIN/initdb -D $PGDATA -A trust -E UTF8 >/dev/null"
@@ -107,11 +57,13 @@ SERVER_PID=$!
 if [ -n "$BUCKET" ]; then
   # A restored database equals the bucket copy; dump only a freshly built one.
   [ "$RESTORED" = 1 ] || dump_db || true
+  (prune_superseded || true) &
   (
     last="$($PSQL -At -d wijaha -c "select coalesce(sum(tup_inserted+tup_updated+tup_deleted),0) from pg_stat_database where datname='wijaha'")"
     while true; do
       sleep 45
       now="$($PSQL -At -d wijaha -c "select coalesce(sum(tup_inserted+tup_updated+tup_deleted),0) from pg_stat_database where datname='wijaha'" 2>/dev/null || echo "$last")"
+      if frozen; then continue; fi
       if [ "$now" != "$last" ]; then dump_db && last="$now"; fi
     done
   ) &
@@ -119,8 +71,13 @@ if [ -n "$BUCKET" ]; then
 fi
 
 shutdown() {
-  echo "SIGTERM: final snapshot"
-  [ -n "$BUCKET" ] && { kill "$DUMPER_PID" 2>/dev/null || true; dump_db 1 || true; }
+  if [ -n "$BUCKET" ] && frozen; then
+    echo "SIGTERM: deploy freeze active, the freeze snapshot is final (the next revision restored it)"
+    kill "$DUMPER_PID" 2>/dev/null || true
+  else
+    echo "SIGTERM: final snapshot"
+    [ -n "$BUCKET" ] && { kill "$DUMPER_PID" 2>/dev/null || true; dump_db 1 || true; }
+  fi
   kill "$SERVER_PID" 2>/dev/null || true
   su postgres -c "$PGBIN/pg_ctl -D $PGDATA -m fast -w stop" >/dev/null 2>&1 || true
   exit 0

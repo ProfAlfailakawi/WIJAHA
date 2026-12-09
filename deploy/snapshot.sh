@@ -1,0 +1,98 @@
+#!/bin/sh
+# Snapshot helpers for the embedded PostgreSQL (sourced by entrypoint.sh).
+# Also runnable on its own: `sh deploy/snapshot.sh dump` (used by the deploy freeze in server.ts).
+PGBIN="${PGBIN:-/usr/lib/postgresql/16/bin}"
+BUCKET="${BUCKET:-${STATE_BUCKET:-}}"
+SNAP="${SNAP:-/tmp/wijaha.dump}"
+LOCKDIR=/tmp/wijaha.dumplock
+FROZEN=/tmp/wijaha.frozen   # written by server.ts during a deploy: holds the epoch second the freeze ends
+
+# True while a deploy freeze is active: the snapshot taken at the freeze is final for this revision,
+# and the next revision restores it, so this instance must not write another one.
+frozen() { [ -f "$FROZEN" ] && [ "$(date +%s)" -lt "$(cat "$FROZEN" 2>/dev/null || echo 0)" ]; }
+
+# Deletes superseded snapshot copies older than 7 days (names carry their UTC time).
+prune_superseded() {
+  cutoff="wijaha.dump.superseded-$(date -u -d '7 days ago' +%Y%m%dT%H%M%SZ)"
+  tok="$(token)"; [ -n "$tok" ] || return 0
+  curl -sf --max-time 30 -H "Authorization: Bearer $tok" \
+    "https://storage.googleapis.com/storage/v1/b/$BUCKET/o?prefix=wijaha.dump.superseded-&fields=items(name)" \
+    | grep -o '"wijaha\.dump\.superseded-[0-9TZ]*"' | tr -d '"' | while read -r name; do
+      if [ "$name" != "$cutoff" ] && [ "$(printf '%s\n%s\n' "$name" "$cutoff" | LC_ALL=C sort | head -n 1)" = "$name" ]; then
+        curl -sf --max-time 30 -X DELETE -H "Authorization: Bearer $tok" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/$name" >/dev/null \
+          && echo "pruned old gs://$BUCKET/$name"
+      fi
+    done
+  return 0
+}
+
+token() { curl -sf --max-time 15 --retry 2 -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'; }
+GENFILE=/tmp/wijaha.gen   # generation of the snapshot this instance restored or last wrote (shared by the dumper and SIGTERM handler)
+gen_of() { sed -n 's/.*"generation": *"\([0-9]*\)".*/\1/p' | head -n 1; }
+snap_get() {
+  curl -sf -H "Authorization: Bearer $(token)" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?fields=generation" | gen_of > "$GENFILE" || true
+  curl -sf -H "Authorization: Bearer $(token)" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?alt=media" -o "$SNAP"
+}
+# Writes with ifGenerationMatch, so a snapshot written by another instance after ours (for example the
+# previous revision's final SIGTERM snapshot during a deploy) is never overwritten silently: it is kept
+# as wijaha.dump.superseded-<time> for a manual merge, then this instance's snapshot becomes current.
+snap_put() {
+  url="https://storage.googleapis.com/upload/storage/v1/b/$BUCKET/o?uploadType=media&name=wijaha.dump"
+  g="$(cat "$GENFILE" 2>/dev/null || true)"
+  out=/tmp/wijaha.put
+  tok="$(token)"
+  [ -n "$tok" ] || { PUT_REASON="no access token from the metadata server"; return 1; }
+  code="$(curl -s --max-time 90 -o "$out" -w '%{http_code}' -X POST -H "Authorization: Bearer $tok" -H "Content-Type: application/octet-stream" --data-binary @"$SNAP" "$url${g:+&ifGenerationMatch=$g}")"
+  if [ "$code" = 412 ]; then
+    keep="wijaha.dump.superseded-$(date -u +%Y%m%dT%H%M%SZ)"
+    curl -sf -X POST -H "Authorization: Bearer $(token)" -H "Content-Length: 0" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump/copyTo/b/$BUCKET/o/$keep" >/dev/null \
+      && echo "SNAPSHOT CONFLICT: a newer snapshot from another instance was kept as gs://$BUCKET/$keep" >&2 \
+      || { echo "SNAPSHOT CONFLICT: could not keep the other snapshot; not overwriting" >&2; return 1; }
+    code="$(curl -s --max-time 90 -o "$out" -w '%{http_code}' -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/octet-stream" --data-binary @"$SNAP" "$url")"
+  fi
+  # 000 = no HTTP answer (timeout or connection reset, typically while Cloud Run throttles CPU between requests)
+  [ "$code" = 200 ] || { PUT_REASON="upload HTTP $code $(head -c 200 "$out" 2>/dev/null | tr '\n' ' ')"; return 1; }
+  gen_of < "$out" > "$GENFILE"
+}
+# Returns non-zero on failure (the dumper then keeps the change pending and tries again on its next
+# check) and logs the reason of every failed attempt. $1 = attempts (the SIGTERM path uses 1: 10 s budget).
+dump_db() {
+  tries="${1:-3}"; n=1; reason=""
+  # One dump at a time (the dumper loop, the SIGTERM handler and the deploy freeze can overlap).
+  w=0
+  until mkdir "$LOCKDIR" 2>/dev/null; do
+    w=$((w + 1)); [ "$w" -le 90 ] || { echo "snapshot FAILED: another dump held the lock for 90 s" >&2; return 1; }
+    sleep 1
+  done
+  rc=1
+  dump_db_inner "$tries" && rc=0
+  rmdir "$LOCKDIR" 2>/dev/null || true
+  return $rc
+}
+dump_db_inner() {
+  tries="$1"; n=1; reason=""
+  while [ "$n" -le "$tries" ]; do
+    PUT_REASON=""
+    if ! $PGBIN/pg_dump -h 127.0.0.1 -U postgres -Fc wijaha -f "$SNAP.tmp" 2>/tmp/wijaha.pgdump.err; then
+      reason="pg_dump: $(tail -c 300 /tmp/wijaha.pgdump.err | tr '\n' ' ')"
+    elif ! mv "$SNAP.tmp" "$SNAP"; then
+      reason="could not move the dump into place"
+    elif ! snap_put; then
+      reason="${PUT_REASON:-upload failed}"
+    else
+      echo "snapshot saved ($(wc -c < "$SNAP") bytes)"
+      return 0
+    fi
+    echo "snapshot attempt $n/$tries failed: $reason" >&2
+    n=$((n + 1))
+    [ "$n" -le "$tries" ] && sleep $((n * 5))
+  done
+  echo "snapshot FAILED after $tries attempt(s): $reason (will retry on the next check)" >&2
+  return 1
+}
+
+
+if [ "${1:-}" = dump ]; then
+  [ -n "$BUCKET" ] || { echo "no STATE_BUCKET" >&2; exit 1; }
+  dump_db 2
+fi

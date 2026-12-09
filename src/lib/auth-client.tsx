@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { signInWithPopup } from 'firebase/auth';
+import { isSignInWithEmailLink, sendSignInLinkToEmail, signInWithEmailLink, signInWithPopup } from 'firebase/auth';
 import { isMacAppShell, isNativeApp, listenForNativeSignIn, startMacAppSignIn, startNativeGoogleSignIn } from './native-auth';
 import { auth, googleAuthProvider } from './firebase';
 import { useI18n, type ThemeMode } from './i18n';
@@ -49,6 +49,7 @@ export interface AuthMeState {
   aiMode?: string;
   demoLoginEnabled?: boolean;
   emailCodeSignInEnabled?: boolean;
+  emailLinkSignInEnabled?: boolean;
   demoPrivilegedEnabled?: boolean;
   demoContentActive?: boolean;
 }
@@ -63,10 +64,13 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<boolean>;
   sendMagicCode: (email: string) => Promise<{ ok: boolean; devPreviewCode?: string; error?: string }>;
   verifyMagicCode: (email: string, code: string) => Promise<boolean>;
+  sendEmailLink: (email: string) => Promise<boolean>;
   signInDemoAccount: (email: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   getBearerHeaders: () => Record<string, string>;
 }
+
+const EMAIL_LINK_KEY = 'wijaha_email_link_for';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -170,6 +174,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [completeLoginSuccess]);
 
+  // Email sign-in without a mail server: Firebase Auth sends a one-time sign-in link (free). The
+  // link comes back to this site; the ID token is then exchanged like Google sign-in, and the server
+  // maps it to the account by the email Firebase verified. No code ever comes back from our API.
+  const sendEmailLink = useCallback(async (email: string): Promise<boolean> => {
+    if (!auth) return false;
+    try {
+      await sendSignInLinkToEmail(auth, email, { url: `${window.location.origin}/`, handleCodeInApp: true });
+      window.localStorage.setItem(EMAIL_LINK_KEY, email);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!auth || !isSignInWithEmailLink(auth, window.location.href)) return;
+    const href = window.location.href;
+    window.history.replaceState(null, '', window.location.pathname);
+    let email = window.localStorage.getItem(EMAIL_LINK_KEY) || '';
+    if (!email) {
+      // Link opened on another device or browser: Firebase needs the same email to finish.
+      email = (window.prompt('أكّد بريدك الإلكتروني لإكمال الدخول / Confirm your email to finish signing in') || '').trim();
+    }
+    if (!email) return;
+    void (async () => {
+      try {
+        const cred = await signInWithEmailLink(auth, email, href);
+        window.localStorage.removeItem(EMAIL_LINK_KEY);
+        const idToken = await cred.user.getIdToken();
+        memoryIdTokenRef.current = idToken;
+        const syncRes = await fetch('/api/auth/firebase-sync', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+        });
+        if (syncRes.ok) await completeLoginSuccess();
+      } catch {
+        /* expired or already used link: the person can request a new one */
+      }
+    })();
+  }, [completeLoginSuccess]);
+
   const sendMagicCode = useCallback(async (email: string) => {
     try {
       const res = await fetch('/api/auth/magic-link', {
@@ -257,6 +303,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInWithGoogle,
       sendMagicCode,
       verifyMagicCode,
+      sendEmailLink,
       signInDemoAccount,
       signOut,
       getBearerHeaders,
@@ -271,6 +318,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInWithGoogle,
       sendMagicCode,
       verifyMagicCode,
+      sendEmailLink,
       signInDemoAccount,
       signOut,
       getBearerHeaders,
