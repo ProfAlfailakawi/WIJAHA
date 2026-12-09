@@ -527,11 +527,21 @@ enum DuoRail {
     /// so nothing tappable may sit under it); without the bar the page runs under the top edge as always.
     static func ignoresTopSafeArea(bar: Bool) -> Bool { !bar }
 
-    /// The page is told the bar is there so it drops its own top inset (no double gap). Allow-listed: one fixed
-    /// attribute, value "1" or removed; nothing from outside reaches the script.
+    /// Where the single web view is shown. Only a top-level web tab starts its page below the rail bar; «المزيد»
+    /// pages and a native screen's web layer still run under a titled bar, so their page keeps its own inset.
+    enum Place: Equatable { case webTab, more, nativeScreen, elsewhere }
+
+    /// The page drops its own top inset (data-duo-rail) only in a web tab whose rail bar is shown.
+    static func marksPage(bar: Bool, place: Place) -> Bool { bar && place == .webTab }
+
+    /// The page is told so it drops its own top inset (no double gap). Allow-listed: one fixed attribute, value
+    /// "1" or removed, mirrored in sessionStorage so a reload re-applies it at document start (documentStartScript)
+    /// before the first paint; nothing from outside reaches either script.
     static let railAttribute = "data-duo-rail"
-    static func attributeScript(bar: Bool) -> String {
-        bar ? "document.documentElement.setAttribute('data-duo-rail','1')"
-            : "document.documentElement.removeAttribute('data-duo-rail')"
+    static func attributeScript(mark: Bool) -> String {
+        mark ? "document.documentElement.setAttribute('data-duo-rail','1');try{sessionStorage.setItem('duo-rail','1')}catch(e){}"
+             : "document.documentElement.removeAttribute('data-duo-rail');try{sessionStorage.removeItem('duo-rail')}catch(e){}"
     }
+    static let documentStartScript =
+        "try{if(sessionStorage.getItem('duo-rail')==='1')document.documentElement.setAttribute('data-duo-rail','1')}catch(e){}"
 }

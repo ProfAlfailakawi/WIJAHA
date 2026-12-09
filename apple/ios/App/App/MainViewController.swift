@@ -35,6 +35,10 @@ final class MainViewController: CAPBridgeViewController {
         refresh.addTarget(self, action: #selector(reloadPage), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
         webView.addObserver(self, forKeyPath: #keyPath(WKWebView.url), options: .new, context: nil)
+        // A reload keeps the URL, so the URL observer stays silent: the rail mark comes back at document start
+        // (sessionStorage) and is re-synced, with the Duo geometry, once the load finishes (isLoading below).
+        webView.configuration.userContentController.addUserScript(
+            WKUserScript(source: DuoRail.documentStartScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         webView.addObserver(self, forKeyPath: #keyPath(WKWebView.isLoading), options: .new, context: nil)
 
         offlineBanner.translatesAutoresizingMaskIntoConstraints = false
@@ -167,6 +171,7 @@ final class MainViewController: CAPBridgeViewController {
         if keyPath == #keyPath(WKWebView.isLoading) {
             // The first document (the site, or the offline page) has finished loading: the launch curtain may lift.
             if webView?.isLoading == false, webView?.url != nil { ShellModel.shared.webLoaded = true }
+            if webView?.isLoading == false { resyncAfterLoad() }
             return
         }
         guard keyPath == #keyPath(WKWebView.url), let url = webView?.url, url.scheme == "https" else { return }
@@ -178,6 +183,13 @@ final class MainViewController: CAPBridgeViewController {
             ShellModel.shared.syncDuoRailAttribute(force: true)
         }
         UserDefaults.standard.set(url.absoluteString, forKey: Self.lastURLKey)
+    }
+
+    /// Any finished load, a same-URL reload included: the new document lost the geometry and the rail mark.
+    private func resyncAfterLoad() {
+        lastDuoGeometryPayload = ""
+        publishDuoGeometry()
+        ShellModel.shared.syncDuoRailAttribute(force: true)
     }
 
     @objc private func reloadPage() {

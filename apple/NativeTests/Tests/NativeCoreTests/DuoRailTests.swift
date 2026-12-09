@@ -45,9 +45,23 @@ final class DuoRailTests: XCTestCase {
         XCTAssertTrue(DuoRail.ignoresTopSafeArea(bar: false))
     }
 
+    func testOnlyAWebTabWithTheBarMarksThePage() {
+        XCTAssertTrue(DuoRail.marksPage(bar: true, place: .webTab))
+        // «المزيد» pages and a native screen's web layer run under a titled bar: never marked.
+        XCTAssertFalse(DuoRail.marksPage(bar: true, place: .more))
+        XCTAssertFalse(DuoRail.marksPage(bar: true, place: .nativeScreen))
+        XCTAssertFalse(DuoRail.marksPage(bar: true, place: .elsewhere))
+        XCTAssertFalse(DuoRail.marksPage(bar: false, place: .webTab))
+    }
+
     func testThePageIsToldOnlyThroughOneFixedAttribute() {
         XCTAssertEqual(DuoRail.railAttribute, "data-duo-rail")
-        XCTAssertEqual(DuoRail.attributeScript(bar: true), "document.documentElement.setAttribute('data-duo-rail','1')")
-        XCTAssertEqual(DuoRail.attributeScript(bar: false), "document.documentElement.removeAttribute('data-duo-rail')")
+        XCTAssertEqual(DuoRail.attributeScript(mark: true),
+                       "document.documentElement.setAttribute('data-duo-rail','1');try{sessionStorage.setItem('duo-rail','1')}catch(e){}")
+        XCTAssertEqual(DuoRail.attributeScript(mark: false),
+                       "document.documentElement.removeAttribute('data-duo-rail');try{sessionStorage.removeItem('duo-rail')}catch(e){}")
+        // A reload re-applies the mark before the first paint, and only the same fixed attribute.
+        XCTAssertEqual(DuoRail.documentStartScript,
+                       "try{if(sessionStorage.getItem('duo-rail')==='1')document.documentElement.setAttribute('data-duo-rail','1')}catch(e){}")
     }
 }

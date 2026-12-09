@@ -76,13 +76,26 @@ final class ShellModel: ObservableObject {
     var duoRailBar: Bool { duoSideRail && ShellRailButtons.drawsAny() }
     private var duoRailAttribute: Bool?
 
-    /// Mirrors duoRailBar onto the page as data-duo-rail (DuoRail.attributeScript). `force` after a navigation,
-    /// which replaces the document and so drops the attribute.
+    /// Marks the page (data-duo-rail, DuoRail.attributeScript) only while it is shown in a top-level web tab whose
+    /// rail bar is visible; «المزيد» and native screens' web layers never. `force` after a load or a reload.
     func syncDuoRailAttribute(force: Bool = false) {
-        let bar = duoRailBar
-        guard force || bar != duoRailAttribute else { return }
-        duoRailAttribute = bar
-        bridge.webView?.evaluateJavaScript(DuoRail.attributeScript(bar: bar), completionHandler: nil)
+        let mark = DuoRail.marksPage(bar: duoRailBar, place: railPlace)
+        guard force || mark != duoRailAttribute else { return }
+        duoRailAttribute = mark
+        bridge.webView?.evaluateJavaScript(DuoRail.attributeScript(mark: mark), completionHandler: nil)
+    }
+
+    /// The places on screen, last appeared last (a tab can appear before the previous one disappears).
+    private var railPlaces: [(id: String, place: DuoRail.Place)] = []
+    var railPlace: DuoRail.Place { railPlaces.last?.place ?? .elsewhere }
+    func enterRailPlace(_ id: String, _ place: DuoRail.Place) {
+        railPlaces.removeAll { $0.id == id }
+        railPlaces.append((id, place))
+        syncDuoRailAttribute()
+    }
+    func leaveRailPlace(_ id: String) {
+        railPlaces.removeAll { $0.id == id }
+        syncDuoRailAttribute()
     }
 
     /// Every destination of the teacher's dock, in the web's order, «الرئيسية» first.
@@ -617,11 +630,13 @@ struct TabsShell: View {
                 WijahaContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true,
                           ignoredEdges: DuoRail.ignoresTopSafeArea(bar: web && model.duoRailBar) ? [.top, .bottom] : [.bottom])
                     .modifier(WebTabRail(on: web))
+                    .modifier(DuoRailPlace(id: item.id, place: web ? .webTab : .nativeScreen))
                     .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
                     .tag(item.id)
                     .badge(item.badge)
             }
             MoreView(model: model, path: $morePath)
+                .modifier(DuoRailPlace(id: ShellScript.moreID, place: .more))
                 .tabItem { Label(ShellText.more, systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
                 .tag(ShellScript.moreID)
                 .badge(model.moreItems.reduce(0) { $0 + $1.badge })
@@ -694,6 +709,7 @@ struct MoreView: View {
             .onDisappear { AppQuickAccessTipRow.markDone() }
             .navigationDestination(for: String.self) { id in
                 WebSlot(placement: .stack, stopsAtBottomBar: true)
+                    .modifier(DuoRailPlace(id: "more/" + id, place: .more))
                     .ignoresSafeArea(edges: [.top, .bottom])
                     .navigationTitle(model.label(for: id))
                     .navigationBarTitleDisplayMode(.inline)
@@ -997,6 +1013,17 @@ private struct AppQuickAccessTipRow: View {
 /// glass capsule at the top of the side tab bar. A tab that shows the web page has no toolbar, so its rail
 /// lost the capsule. This gives a web tab a bare navigation stack whose only items are the rail buttons,
 /// and only on Duo closed (UIKit's occlusion report): everywhere else the page keeps its own header, no second bar.
+/// Tells the shell where the single web view is shown, so the page is marked (data-duo-rail) only in a web tab.
+struct DuoRailPlace: ViewModifier {
+    let id: String
+    let place: DuoRail.Place
+    func body(content: Content) -> some View {
+        content
+            .onAppear { ShellModel.shared.enterRailPlace(id, place) }
+            .onDisappear { ShellModel.shared.leaveRailPlace(id) }
+    }
+}
+
 struct WebTabRail: ViewModifier {
     let on: Bool
     /// UIKit's Duo signal, never the window's shape (see DuoRail).
