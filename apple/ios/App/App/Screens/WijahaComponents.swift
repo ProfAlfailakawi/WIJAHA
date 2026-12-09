@@ -210,6 +210,12 @@ struct WijahaMenu: ToolbarContent {
                     .accessibilityLabel(arabic ? "المزيد من الخيارات" : "More options")
             }
         }
+#if canImport(UIKit) // Duo rail: the shell that defines these buttons is iPhone/iPad only
+        ShellRailSpacer()
+        ToolbarItemGroup(placement: .primaryAction) {
+            ShellRailButtons()
+        }
+#endif
     }
 }
 
