@@ -91,6 +91,8 @@ final class WMacWindowModel: NSObject, ObservableObject {
     @Published var authMessage: String?
     @Published var popup: WMacPopup?
     @Published var lastDownload: URL?
+    /// Where the person chose to save each running download (the save panel's answer), for «Show in Finder».
+    private var downloadTargets: [ObjectIdentifier: URL] = [:]
     @Published var findVisible = false
     @Published var searchFocusRequest = 0
 
@@ -107,7 +109,8 @@ final class WMacWindowModel: NSObject, ObservableObject {
     override init() {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
-        config.preferences.javaScriptCanOpenWindowsAutomatically = true
+        // No window opens without a click (a third-party frame cannot pop a window or a sign-in by itself).
+        config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.preferences.isElementFullscreenEnabled = true
         config.applicationNameForUserAgent = "WijahaMac"
         let controller = WKUserContentController()
@@ -336,8 +339,12 @@ final class WMacScriptHandler: NSObject, WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame,
               WMacNavPolicy.appHosts(base: WijahaConfig.baseURL).contains(message.frameInfo.securityOrigin.host.lowercased()) else { return }
+        // Popups share this content controller: only the window's own web view speaks for the sidebar and the data.
         let body = message.body
-        Task { @MainActor [weak model] in model?.receive(message: body) }
+        Task { @MainActor [weak model, weak sender = message.webView] in
+            guard let model, let sender, sender === model.webView else { return }
+            model.receive(message: body)
+        }
     }
 }
 
@@ -402,30 +409,24 @@ extension WMacWindowModel: WKNavigationDelegate, WKUIDelegate, WKDownloadDelegat
     }
 
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor (String?) -> Void) {
-        let alert = WMacPanels.alert(prompt, host: frame.securityOrigin.host)
-        let field = NSTextField(string: defaultText ?? "")
-        field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
-        alert.accessoryView = field
-        alert.addButton(withTitle: KitConfig.say("موافق", "OK"))
-        alert.addButton(withTitle: KitConfig.say("إلغاء", "Cancel"))
-        alert.window.initialFirstResponder = field
-        WMacPanels.run(alert, on: window) { completionHandler($0 == .alertFirstButtonReturn ? field.stringValue : nil) }
+        WMacPanels.prompt(prompt, defaultText: defaultText, host: frame.securityOrigin.host, on: window, done: completionHandler)
     }
 
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor ([URL]?) -> Void) {
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
-        panel.canChooseDirectories = parameters.allowsDirectories
-        panel.canChooseFiles = true
-        panel.prompt = KitConfig.say("اختر", "Choose")
-        if let window { panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.urls : nil) } }
-        else { completionHandler(panel.runModal() == .OK ? panel.urls : nil) }
+        WMacPanels.open(parameters, on: window, done: completionHandler)
     }
 
     /// `window.open` / `target=_blank`: Google's sign-in goes to the system sheet; our own pages open in a real child web
     /// view in a sheet (it must use the configuration WebKit hands over); anything else opens in the default browser.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         let url = action.request.url
+        let fromOurPage = action.sourceFrame.isMainFrame
+            && WMacNavPolicy.appHosts(base: Self.base).contains(action.sourceFrame.securityOrigin.host.lowercased())
+        guard fromOurPage else {
+            // An embedded frame (a map, a video) may only hand a link to the browser, and only on a real click.
+            if action.navigationType == .linkActivated, let url, url.scheme == "https" { NSWorkspace.shared.open(url) }
+            return nil
+        }
         if WMacAuthLogic.isGoogleSignInPopup(url) { startSignIn(); return nil }
         if let url, url.scheme != "about", WMacNavPolicy.decide(url: url, isMainFrame: true, base: Self.base) == .openExternally {
             NSWorkspace.shared.open(url); return nil
@@ -452,8 +453,13 @@ extension WMacWindowModel: WKNavigationDelegate, WKUIDelegate, WKDownloadDelegat
         panel.nameFieldStringValue = suggestedFilename
         panel.directoryURL = WMacPanels.downloadsFolder
         panel.canCreateDirectories = true
-        if let window { panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.url : nil) } }
-        else { completionHandler(panel.runModal() == .OK ? panel.url : nil) }
+        let key = ObjectIdentifier(download)
+        let finish: (NSApplication.ModalResponse) -> Void = { [weak self] r in
+            let url = r == .OK ? panel.url : nil
+            if let url { self?.downloadTargets[key] = url }
+            completionHandler(url)
+        }
+        if let window { panel.beginSheetModal(for: window, completionHandler: finish) } else { finish(panel.runModal()) }
     }
 
     func download(_ download: WKDownload, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, decisionHandler: @escaping @MainActor (WKDownload.RedirectPolicy) -> Void) {
@@ -461,10 +467,11 @@ extension WMacWindowModel: WKNavigationDelegate, WKUIDelegate, WKDownloadDelegat
     }
 
     func downloadDidFinish(_ download: WKDownload) {
-        lastDownload = download.progress.fileURL
+        lastDownload = downloadTargets.removeValue(forKey: ObjectIdentifier(download))
     }
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        downloadTargets.removeValue(forKey: ObjectIdentifier(download))
         authMessage = KitConfig.say("تعذّر تنزيل الملف.", "The file could not be downloaded.")
     }
 }
@@ -481,6 +488,27 @@ enum WMacPanels {
     static func run(_ alert: NSAlert, on window: NSWindow?, done: @escaping @MainActor (NSApplication.ModalResponse) -> Void) {
         if let window { alert.beginSheetModal(for: window) { r in MainActor.assumeIsolated { done(r) } } }
         else { done(alert.runModal()) }
+    }
+
+    static func prompt(_ text: String, defaultText: String?, host: String, on window: NSWindow?, done: @escaping @MainActor (String?) -> Void) {
+        let alert = alert(text, host: host)
+        let field = NSTextField(string: defaultText ?? "")
+        field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
+        alert.accessoryView = field
+        alert.addButton(withTitle: KitConfig.say("موافق", "OK"))
+        alert.addButton(withTitle: KitConfig.say("إلغاء", "Cancel"))
+        alert.window.initialFirstResponder = field
+        run(alert, on: window) { done($0 == .alertFirstButtonReturn ? field.stringValue : nil) }
+    }
+
+    static func open(_ parameters: WKOpenPanelParameters, on window: NSWindow?, done: @escaping @MainActor ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.canChooseDirectories = parameters.allowsDirectories
+        panel.canChooseFiles = true
+        panel.prompt = KitConfig.say("اختر", "Choose")
+        if let window { panel.beginSheetModal(for: window) { r in MainActor.assumeIsolated { done(r == .OK ? panel.urls : nil) } } }
+        else { done(panel.runModal() == .OK ? panel.urls : nil) }
     }
 
     /// The person's own Downloads folder (the sandbox's home is the container; the save panel can reach the real one).
@@ -540,5 +568,11 @@ final class WMacPopup: NSObject, ObservableObject, Identifiable, WKNavigationDel
         alert.addButton(withTitle: KitConfig.say("موافق", "OK"))
         alert.addButton(withTitle: KitConfig.say("إلغاء", "Cancel"))
         WMacPanels.run(alert, on: webView.window) { completionHandler($0 == .alertFirstButtonReturn) }
+    }
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor (String?) -> Void) {
+        WMacPanels.prompt(prompt, defaultText: defaultText, host: frame.securityOrigin.host, on: webView.window, done: completionHandler)
+    }
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor ([URL]?) -> Void) {
+        WMacPanels.open(parameters, on: webView.window, done: completionHandler)
     }
 }

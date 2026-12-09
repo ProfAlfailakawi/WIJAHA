@@ -595,7 +595,6 @@ struct TabsShell: View {
                 morePath = [r.id]
             }
         }
-        .modifier(AppQuickAccessTipModifier(moreOpened: selection == ShellScript.moreID, hasMore: !model.moreItems.isEmpty))
     }
 
     private func choose(_ new: String) {
@@ -624,6 +623,8 @@ struct MoreView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                // The one hint of the app lives here, as the list's first row: never over a bar or a page.
+                AppQuickAccessTipRow()
                 ForEach(model.grouped(model.moreItems), id: \.title) { g in
                     Section(g.title) {
                         ForEach(g.items) { item in
@@ -647,6 +648,8 @@ struct MoreView: View {
                 }
             }
             .navigationTitle(ShellText.more)
+            // Seen once is enough: leaving «المزيد» retires the hint for good (MaxDisplayCount(1) also counts the showing).
+            .onDisappear { AppQuickAccessTipRow.markDone() }
             .navigationDestination(for: String.self) { id in
                 WebSlot(placement: .stack, stopsAtBottomBar: true)
                     .ignoresSafeArea(edges: [.top, .bottom])
@@ -924,35 +927,24 @@ private struct AppQuickAccessTip: Tip {
     var title: Text { Text("أقسام إضافية") }
     var message: Text? { Text("انتقل بين التحضير والمحاكاة ونتيجتك من أقسام التطبيق.") }
     var image: Image? { Image(systemName: "ellipsis.circle") }
-    /// Once, ever: after one showing (or a dismissal, or the first visit to «المزيد») it never comes back.
+    /// Once, ever: after one showing, a dismissal or leaving «المزيد» it never comes back.
     var options: [TipOption] { [Tips.MaxDisplayCount(1)] }
 }
 
-/// The hint is an inline card under the status bar, never a popover: a popover anchored to the whole TabView
-/// covered the tab bar and, while it was up, blocked the page's own `.sheet` presentations. The bar itself is untouched.
-private struct AppQuickAccessTipModifier: ViewModifier {
-    /// «المزيد» is the selected tab: the hinted destination has been found, so the tip is done for good.
-    let moreOpened: Bool
-    /// Nothing lives under «المزيد» yet: nothing to hint at.
-    let hasMore: Bool
+/// The hint is the first row of the «المزيد» list only: never an overlay or a popover, so it never covers the tab bar,
+/// a navigation bar or the page, and it cannot block a `.sheet`. Shown once; closing it, tapping a row or leaving the
+/// list retires it.
+private struct AppQuickAccessTipRow: View {
+    static func markDone() {
+        if #available(iOS 17.0, *) { AppQuickAccessTip().invalidate(reason: .actionPerformed) }
+    }
 
-    @ViewBuilder
-    func body(content: Content) -> some View {
+    var body: some View {
         if #available(iOS 17.0, *) {
-            content
-                .overlay(alignment: .top) {
-                    if hasMore && !moreOpened {
-                        TipView(AppQuickAccessTip())
-                            .padding(.horizontal, 12)
-                            .padding(.top, 6)
-                            .frame(maxWidth: 520)
-                    }
-                }
-                .onChange(of: moreOpened) { opened in
-                    if opened { AppQuickAccessTip().invalidate(reason: .actionPerformed) }
-                }
-        } else {
-            content
+            TipView(AppQuickAccessTip())
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                .simultaneousGesture(TapGesture().onEnded { Self.markDone() })
         }
     }
 }
