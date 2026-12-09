@@ -12,3 +12,15 @@
 5. إن اختلف `DESIGN.md` عن الشيفرة فالشيفرة هي الحق: صحّح الملف في التغيير نفسه.
 6. الشعار والأيقونة وعلامة شاشة الإطلاق مجمّدة.
 <!-- design-md-rule:end -->
+
+## النشر (Deploy)
+
+نشر يدوي بلا تكلفة ثابتة، بالنمط نفسه في كل المواقع. من فرع `main` نظيف:
+
+```bash
+gcloud builds submit --config cloudbuild.yaml --substitutions=COMMIT_SHA=$(git rev-parse HEAD) --project wijaha
+# فقط إذا تغيّرت ملفات الاستضافة (deploy/hosting أو firebase.json):
+firebase deploy --only hosting --project wijaha
+```
+
+يستبدل `cloudbuild.yaml` صورة خدمة Cloud Run «wijaha» (europe-west1) فقط، ويبقي المتغيرات والأسرار والتوسّع (بلا حد أدنى للنسخ) كما هي. بعد النشر يجب أن يظهر في سجل الإقلاع `Restored snapshot from gs://…`، وإلا فأعد الحركة إلى المراجعة السابقة بـ`gcloud run services update-traffic`.
