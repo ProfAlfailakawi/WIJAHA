@@ -34,4 +34,14 @@ final class WijahaLiveTests: XCTestCase {
         XCTAssertEqual(keys, ["phase", "position", "total", "startedAt", "arabic"])
         XCTAssertGreaterThan(WijahaLiveRules.staleAfter, 0)
     }
+
+    func testMenuBarShowsARunUntilItGoesStale() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        let playing = WijahaLiveRules.playing(position: 2, total: 5, startedAt: t0, arabic: true)
+        XCTAssertTrue(WijahaLiveRules.stillShows(playing, touchedAt: t0, now: t0.addingTimeInterval(29 * 60)))
+        XCTAssertFalse(WijahaLiveRules.stillShows(playing, touchedAt: t0, now: t0.addingTimeInterval(31 * 60)))
+        let done = WijahaLiveRules.finished(from: playing)
+        XCTAssertTrue(WijahaLiveRules.stillShows(done, touchedAt: t0, now: t0.addingTimeInterval(9 * 60)))
+        XCTAssertFalse(WijahaLiveRules.stillShows(done, touchedAt: t0, now: t0.addingTimeInterval(11 * 60)))
+    }
 }

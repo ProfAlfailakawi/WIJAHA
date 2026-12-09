@@ -30,13 +30,14 @@ enum WMacPages {
     static var current: WMacWindowModel? { focused ?? all.lazy.compactMap(\.model).first }
 }
 
-/// Live Activities are an iPhone feature: on the Mac a simulation simply runs in its window.
+/// Live Activities are an iPhone feature: on the Mac the same calls feed the menu bar's «وجاهة الآن»
+/// (WMacLiveStatus), in memory only. Step, count, start time and the catalogue title; never an answer or score.
 @MainActor
 enum WijahaLive {
-    static func begin(title: String, state: WijahaLiveState) {}
-    static func update(_ state: WijahaLiveState) {}
-    static func finish(_ state: WijahaLiveState) {}
-    static func leave() {}
+    static func begin(title: String, state: WijahaLiveState) { WMacLiveStatus.shared.begin(title: title, state: state) }
+    static func update(_ state: WijahaLiveState) { WMacLiveStatus.shared.update(state) }
+    static func finish(_ state: WijahaLiveState) { WMacLiveStatus.shared.update(WijahaLiveRules.finished(from: state)) }
+    static func leave() { WMacLiveStatus.shared.clear() }
 }
 
 // MARK: - وجاهة on the Mac: the web's own tokens (DESIGN.md), nothing new

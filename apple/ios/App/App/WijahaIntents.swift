@@ -147,6 +147,9 @@ struct StartPracticeIntent: AppIntent {
     static var title: LocalizedStringResource = "ابدأ تدريباً"
     static var description = IntentDescription("تفتح المحاكاة على السيناريو التالي المقترح لك، أو على السيناريو الذي تختاره.")
     static var openAppWhenRun = true
+    /// iOS 26+: the declaration the system reads (`openAppWhenRun` above serves iOS 16–25).
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
     @Parameter(title: "السيناريو")
     var scenario: ScenarioEntity?
@@ -168,6 +171,9 @@ struct OpenProjectIntent: AppIntent {
     static var title: LocalizedStringResource = "افتح مشروعاً"
     static var description = IntentDescription("تفتح أحد مشاريعك في وجاهة.")
     static var openAppWhenRun = true
+    /// iOS 26+: the declaration the system reads (`openAppWhenRun` above serves iOS 16–25).
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
     @Parameter(title: "المشروع")
     var project: ProjectEntity
@@ -186,6 +192,9 @@ struct OpenSectionIntent: AppIntent {
     static var title: LocalizedStringResource = "افتح قسماً في وجاهة"
     static var description = IntentDescription("تفتح الرئيسية أو مشاريعك أو الأدوات أو المحاكاة.")
     static var openAppWhenRun = true
+    /// iOS 26+: the declaration the system reads (`openAppWhenRun` above serves iOS 16–25).
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
     @Parameter(title: "القسم", default: .practice)
     var section: WijahaSectionOption
@@ -205,6 +214,9 @@ struct OpenToolIntent: AppIntent {
     static var title: LocalizedStringResource = "افتح أداة"
     static var description = IntentDescription("تفتح أداة من أدوات وجاهة، مثل المحاكاة الصوتية أو لغة الجسد أو الجلوس.")
     static var openAppWhenRun = true
+    /// iOS 26+: the declaration the system reads (`openAppWhenRun` above serves iOS 16–25).
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
     @Parameter(title: "الأداة", default: .voice)
     var tool: WijahaToolOption
@@ -229,6 +241,9 @@ struct AskWijahaIntent: AppIntent {
     static var title: LocalizedStringResource = "اكتب طلباً في وجاهة"
     static var description = IntentDescription("تفتح صندوق الطلب في الرئيسية وتكتب فيه مناسبتك أو سؤالك؛ تراجعه ثم تضغط إرسال بنفسك.")
     static var openAppWhenRun = true
+    /// iOS 26+: the declaration the system reads (`openAppWhenRun` above serves iOS 16–25).
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
     /// Optional: Siri never asks for it aloud; without it the box opens empty.
     @Parameter(title: "الطلب", inputOptions: String.IntentInputOptions(multiline: true))
