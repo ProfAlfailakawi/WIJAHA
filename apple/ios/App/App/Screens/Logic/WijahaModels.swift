@@ -417,11 +417,27 @@ struct WPageRequest: Equatable {
         guard q.count <= 2000 else { return nil }
         return WPageRequest(root: "/", path: nil, draft: q)
     }
+
+    /// Who carries the request out. A native screen's host lifts its layer and opens it itself. A web-first root
+    /// (no native screen there any more) has no host listening, so the page does it directly. Otherwise Siri «افتح أداة»,
+    /// «اكتب طلباً» and the Control Center ask box would wait for a host that is never there.
+    enum Delivery: Equatable {
+        case host
+        case page(path: String?, draft: String?)
+    }
+
+    func delivery(nativeRoots: Set<String> = WRoute.phoneNativeRoots) -> Delivery {
+        nativeRoots.contains(root) ? .host : .page(path: path, draft: draft)
+    }
 }
 
 // MARK: Where the page is (so the shell knows when a native screen may show)
 
 enum WRoute {
+    /// The iPhone/iPad roots that still show a native screen (design/wow: web-first, only Practice keeps its runner
+    /// and Live Activity). The Mac keeps its own native studio: `nativeRoots` below is unchanged.
+    static let phoneNativeRoots: Set<String> = ["/practice"]
+
     /// A native screen shows only at its own root. A deeper route of the same family (a project, a result) is the page's.
     static func isDeep(path: String?, root: String) -> Bool {
         guard let path, !path.isEmpty else { return false }

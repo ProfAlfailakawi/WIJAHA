@@ -176,7 +176,7 @@ export function LiveMajlis({
           <VisualDefs p={p} />
           <rect x="10" y="10" width={ROOM.w - 20} height={ROOM.h - 20} rx="22" fill={`url(#${p}-floor)`} stroke="var(--ink-3)" strokeWidth="2" />
           {plan.furniture.map((f, i) => <FurnitureView key={i} f={f} p={p} />)}
-          <text x={ROOM.w / 2} y="62" textAnchor="middle" fontSize="19" fontWeight="700" fill="var(--gold-ink, var(--gold))">{ar ? 'صدر المجلس' : 'Head of the majlis'}</text>
+          <text className="wj-fp-room" x={ROOM.w / 2} y="62" textAnchor="middle" fontSize="19" fontWeight="700" fill="var(--gold-ink, var(--gold))">{ar ? 'صدر المجلس' : 'Head of the majlis'}</text>
           <Door x={plan.door.x} y={ROOM.h - 10} w={plan.door.w} label={ar ? 'المدخل' : 'Entrance'} locale={ar ? 'ar' : 'en'} />
 
           {seats.map((s) => {
@@ -191,7 +191,7 @@ export function LiveMajlis({
                 key={s.rank}
                 role={free ? 'button' : undefined}
                 tabIndex={free && activeGuest ? 0 : undefined}
-                aria-label={free ? (ar ? `مقعد ${s.rank}` : `Seat ${s.rank}`) : `${s.rank} ${label}`}
+                aria-label={free ? (isTarget && activeGuest ? (ar ? `مقعد ${s.rank}، المقعد المناسب لـ${activeGuest.name}` : `Seat ${s.rank}, the matching seat for ${activeGuest.name}`) : ar ? `مقعد ${s.rank}` : `Seat ${s.rank}`) : `${s.rank} ${label}`}
                 onClick={free && activeGuest ? () => seat(activeGuest, s.rank) : undefined}
                 onKeyDown={free && activeGuest ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), seat(activeGuest, s.rank)) : undefined}
                 style={{ cursor: free && activeGuest ? 'pointer' : undefined }}
@@ -215,6 +215,7 @@ export function LiveMajlis({
                 )}
                 {label && (
                   <text
+                    className="wj-fp-name"
                     x={onSide ? (s.x < 400 ? s.x + 32 : s.x - 32) : s.x}
                     y={onSide ? s.y + 6 : s.y + 46}
                     textAnchor={onSide ? ((s.x < 400) === ar ? 'end' : 'start') : 'middle'}
@@ -229,6 +230,10 @@ export function LiveMajlis({
         </svg>
       </div>
 
+      {/* Screen readers hear where the picked guest belongs, with the seat number, before they choose a seat. */}
+      <p className="sr-only" aria-live="polite" data-testid="majlis-hint">
+        {activeGuest && target ? (ar ? `${activeGuest.name}: المقعد المناسب رقم ${target.rank}. اختر مقعداً في المجلس.` : `${activeGuest.name}: the matching seat is number ${target.rank}. Choose a seat in the majlis.`) : ''}
+      </p>
       <div className="min-h-[3.5rem]" aria-live="polite" data-testid="majlis-note">
         {note ? (
           <motion.p

@@ -278,6 +278,9 @@ html[lang="en"] .wj-display { font-family: "Cormorant Garamond", Georgia, serif;
 .wj-today-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 420px) { .wj-today > span:last-child { white-space: normal; text-align: start; } }
 .wj-home-majlis { position: relative; }
+.wj-home-majlis-slot { min-height: 34rem; border-radius: 1.5rem; border: 1px solid var(--line); background: var(--surface); }
+/* The first screen keeps the search centred, and leaves a strip under it where the live majlis peeks in. */
+.wj-home { min-height: calc(100svh - 16rem); }
 .wj-home-search { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 .wj-home-search:focus-within { border-color: var(--gold); }
 .wj-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px;
@@ -748,3 +751,22 @@ html[lang="en"] .wj-page-head h1, html[lang="en"] .wj-title { font-family: "Corm
 
 /* Cards in light mode get the soft brand shadow so they lift off the ivory without hover motion. */
 html:not(.dark) :is(.wj-item, .wj-plancard, .wj-toolcard, .wj-next, .wj-thumb) { box-shadow: var(--shadow-card); }
+
+/* Plan labels stay readable on a phone (>= 11px on screen). The SVG keeps its attribute sizes for exports and
+   wide screens; CSS font-size wins over the attribute only here. Units are the SVG's own (studio 800 wide, home 712). */
+@media (max-width: 640px) {
+  .wj-floorplan .wj-fp-name { font-size: 26px; stroke-width: 6px; }
+  .wj-floorplan .wj-fp-name--low { transform: translateY(28px); }
+  .wj-floorplan .wj-fp-room, .wj-floorplan .wj-fp-door { font-size: 28px; }
+  .wj-majlis-stage .wj-fp-name { font-size: 24px; stroke-width: 6px; }
+  .wj-majlis-stage .wj-fp-room, .wj-majlis-stage .wj-fp-door { font-size: 25px; }
+}
+/* Home on a phone: tighter rhythm so the live majlis (the signature) peeks above the tab bar. */
+@media (max-width: 640px) {
+  .wj-home { padding-top: 8px; }
+  .wj-home h1 { margin-top: 8px; }
+  .wj-home form { margin-top: 16px; }
+  .wj-home form [aria-live] { margin-top: 12px; }
+  .wj-today { margin-top: 8px; }
+  .wj-home-how { margin-top: 0; }
+}

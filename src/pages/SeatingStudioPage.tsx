@@ -182,19 +182,19 @@ export function SeatingStudioPage() {
           <span className="inline-flex items-center gap-2 text-sm text-[var(--ink-3)]"><ShieldCheck className="w-5 h-5" aria-hidden="true" />{ar ? 'محلي في متصفحك' : 'Local to your browser'}</span>
         </header>
 
-        <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={ar ? 'أدوات المخطط' : 'Plan tools'}>
-          <button type="button" className={btnPrimary} onClick={() => setTools('guests')} data-testid="studio-tools" aria-haspopup="dialog">
+        <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2" role="toolbar" aria-label={ar ? 'أدوات المخطط' : 'Plan tools'}>
+          <button type="button" className={`${btnPrimary} px-3! sm:px-4! whitespace-nowrap`} onClick={() => setTools('guests')} data-testid="studio-tools" aria-haspopup="dialog">
             <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
             {ar ? `الضيوف (${guests.length})` : `Guests (${guests.length})`}
           </button>
-          <button type="button" className={btn} onClick={() => setPlayKey((n) => n + 1)} data-testid="studio-play" aria-label={ar ? 'شغّل' : 'Play'}>
+          <button type="button" className={`${btn} w-11 justify-center px-0! shrink-0`} onClick={() => setPlayKey((n) => n + 1)} data-testid="studio-play" aria-label={ar ? 'شغّل' : 'Play'}>
             <Play className="w-5 h-5" aria-hidden="true" />
           </button>
-          <button type="button" className={btn} onClick={() => { setAuto(true); setOrder([]); setStatus(tr(locale, 'أُعيد الترتيب المقترح بحسب المنصب.', 'Suggested order by title restored.')); }} disabled={auto} data-testid="studio-auto">
+          <button type="button" className={`${btn} px-3! whitespace-nowrap`} onClick={() => { setAuto(true); setOrder([]); setStatus(tr(locale, 'أُعيد الترتيب المقترح بحسب المنصب.', 'Suggested order by title restored.')); }} disabled={auto} data-testid="studio-auto">
             <Sparkles className="w-5 h-5" aria-hidden="true" />
             {ar ? 'المقترح' : 'Suggested'}
           </button>
-          <button type="button" className={btn} onClick={() => setTools('order')} data-testid="studio-more" aria-haspopup="dialog" aria-label={ar ? 'الترتيب والتصدير والبطاقات' : 'Order, export and cards'}>
+          <button type="button" className={`${btn} w-11 justify-center px-0! shrink-0`} onClick={() => setTools('order')} data-testid="studio-more" aria-haspopup="dialog" aria-label={ar ? 'الترتيب والتصدير والبطاقات' : 'Order, export and cards'}>
             <Ellipsis className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
@@ -215,7 +215,7 @@ export function SeatingStudioPage() {
                   {ar ? `لم يتّسع المخطط لـ ${hidden} من الضيوف الأخيرين في الترتيب.` : `${hidden} guest(s) at the end of the order do not fit in this room.`}
                 </p>
               )}
-              <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-2 sm:p-3 overflow-hidden">
+              <div className="wj-floorplan rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-1 sm:p-3 overflow-hidden">
                 <SeatingFloorplan ref={planRef} layout={layout} seats={floorSeats} locale={locale} selectedId={selected} onSelect={setSelected} animateKey={playKey} onSwap={doSwap} showNames warnIds={warnIds} ariaLabel={ar ? 'مخطط الجلوس القابل للسحب' : 'Draggable seating plan'} />
               </div>
               {violations.length > 0 && (

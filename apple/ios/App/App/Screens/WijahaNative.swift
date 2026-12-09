@@ -233,7 +233,16 @@ final class WijahaNative: ObservableObject {
     var isSignedIn: Bool { account != nil }
 
     func requestScenario(_ scenario: WScenario) { requestedScenario = scenario }
-    func requestPage(_ request: WPageRequest) { requestedPage = request }
+    func requestPage(_ request: WPageRequest) {
+        switch request.delivery() {
+        case .host:
+            requestedPage = request
+        case let .page(path, draft):
+            // Web-first root: the page is the screen. Open the tool, or fill the home box (never sent).
+            if let path { goWeb(path) }
+            if let draft { prefillQuery(draft) }
+        }
+    }
 
     // MARK: Native -> page (closed list of safe actions the page offers)
 

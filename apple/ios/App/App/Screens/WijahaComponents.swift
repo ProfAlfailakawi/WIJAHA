@@ -15,7 +15,7 @@ enum WijahaScreen: String, CaseIterable {
     /// Web-first (design/wow, Dec 2026): the owner finds the web pages more beautiful, so home, projects and tools
     /// show the page itself inside the shell (tab bar, Duo rail, widgets and Siri unchanged). Practice stays native:
     /// its runner owns the practice Live Activity on the Lock Screen.
-    var isNative: Bool { self == .practice }
+    var isNative: Bool { WRoute.phoneNativeRoots.contains(root) }
 }
 
 extension WijahaTheme {

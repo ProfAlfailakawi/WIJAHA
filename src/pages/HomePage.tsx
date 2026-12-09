@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -12,9 +12,11 @@ import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import { previewUnderstanding, type PreviewIcon } from '../lib/understanding-preview';
 import { NATIVE_DRAFT_EVENT } from '../native/nativeData';
-import { LiveMajlis } from '../components/visuals/LiveMajlis';
 import { tipOfDay } from '../shared/today.ts';
 import type { Guest } from '../shared/visuals/precedence.ts';
+
+// The live majlis sits below the first screen: its code loads after the search, not with it.
+const LiveMajlis = lazy(() => import('../components/visuals/LiveMajlis').then((m) => ({ default: m.LiveMajlis })));
 
 const DRAFT_QUERY_KEY = 'wijaha_draft_query';
 
@@ -193,14 +195,16 @@ export function HomePage() {
 
         <Link to="/about" className="wj-home-how">{L('كيف تعمل وجاهة؟', 'How does Wijaha work?')}</Link>
       </section>
-      <section className="wj-home-majlis px-4 sm:px-6 pb-8" aria-label={L('جرّب المجلس الحي', 'Try the live majlis')}>
+      <div className="wj-home-majlis px-4 sm:px-6 pb-8">
         <div className="max-w-3xl mx-auto">
-          <LiveMajlis guests={sampleGuests} hostName={L('المضيف', 'Host')} ar={ar} maxGuests={4} />
+          <Suspense fallback={<div className="wj-home-majlis-slot" aria-hidden="true" />}>
+            <LiveMajlis guests={sampleGuests} hostName={L('المضيف', 'Host')} ar={ar} maxGuests={4} />
+          </Suspense>
           <p className="mt-3 text-center">
             <Link to="/seating" className="wj-home-how">{L('رتّب ضيوفك أنت في مولّد الجلوس', 'Seat your own guests in the seating studio')}</Link>
           </p>
         </div>
-      </section>
+      </div>
     </AppShell>
   );
 }
