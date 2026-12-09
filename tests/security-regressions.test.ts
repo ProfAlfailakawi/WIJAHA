@@ -184,6 +184,12 @@ test('A1: demo-login returns 404 when ENABLE_DEMO_LOGIN is not true, works in de
     assert.equal(me.authenticated, true);
     assert.equal(me.actor?.email, 'owner@org-alpha.demo');
     assert.equal(me.actor?.platformRole, 'user');
+    // The team screen App Review is pointed to stays viewable (read-only)
+    const orgRes = await fetch(`${srvEnabled.baseUrl}/api/org`, { headers: { Cookie: cookie } });
+    assert.equal(orgRes.status, 200, 'team owner demo can open the team screen');
+    const orgJson = (await orgRes.json()) as { org?: { id?: string; planId?: string }; members?: unknown[] };
+    assert.equal(orgJson.org?.id, 'org_alpha');
+    assert.ok(Array.isArray(orgJson.members) && orgJson.members.length > 0, 'members list is visible');
   } finally {
     await srvEnabled.close();
   }

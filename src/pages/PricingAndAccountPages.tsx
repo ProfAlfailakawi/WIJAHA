@@ -44,6 +44,22 @@ interface ServiceItem {
 // 1. Pricing & Subscriptions Page (/pricing)
 // ---------------------------------------------------------------------------
 
+/** Shared demo accounts (App Review) see the team page; invitations and member changes are off for them. */
+async function isDemoReadOnly(res: Response): Promise<boolean> {
+  if (res.status !== 403) return false;
+  try {
+    const j = (await res.clone().json()) as { error?: { code?: string } };
+    return j.error?.code === 'DEMO_READ_ONLY';
+  } catch {
+    return false;
+  }
+}
+function demoReadOnlyText(locale: string): string {
+  return locale === 'ar'
+    ? 'حساب تجريبي للعرض: الدعوات وتعديل الأعضاء غير متاحة فيه.'
+    : 'Demo account (view only): invitations and member changes are turned off.';
+}
+
 export function PricingPage() {
   const { locale, t } = useI18n();
   const { state, openSignInModal, getBearerHeaders, refreshAuth } = useAuth();
@@ -642,6 +658,8 @@ export function OrgPage() {
             ? 'تم إنشاء الدعوة ونسخ رابط القبول لمرة واحدة.'
             : 'Invitation created and one-time accept link copied.',
         );
+      } else if (await isDemoReadOnly(res)) {
+        setToast(demoReadOnlyText(locale));
       } else {
         setToast(
           commerceText(
@@ -669,7 +687,7 @@ export function OrgPage() {
       await loadOrg();
       setToast(locale === 'ar' ? 'تمت إزالة العضو وإبطال جلسته.' : 'Member removed and session revoked.');
     } else {
-      setToast(t.errors.forbidden);
+      setToast((await isDemoReadOnly(res)) ? demoReadOnlyText(locale) : t.errors.forbidden);
     }
   };
 
