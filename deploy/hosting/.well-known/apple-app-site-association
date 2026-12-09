@@ -1,0 +1,20 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["55V8UB9X3H.com.dralfailakawi.wijaha"],
+        "components": [
+          { "/": "/api/*", "exclude": true, "comment": "server API" },
+          { "/": "/auth/*", "exclude": true, "comment": "sign-in handoff" },
+          { "/": "/__/*", "exclude": true, "comment": "Firebase sign-in handler" },
+          { "/": "/admin", "exclude": true },
+          { "/": "/admin/*", "exclude": true },
+          { "/": "/dev/*", "exclude": true },
+          { "/": "/pricing*", "exclude": true, "comment": "not offered in the iOS app" },
+          { "/": "/assets/*", "exclude": true },
+          { "/": "/*", "comment": "every page of the site opens in the app" }
+        ]
+      }
+    ]
+  }
+}

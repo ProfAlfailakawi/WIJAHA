@@ -51,7 +51,8 @@ export function applySecurityHeadersMiddleware(appEnv: ValidatedServerEnv) {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader(
       'Permissions-Policy',
-      'geolocation=(), microphone=(), camera=(), payment=()',
+      // microphone=(self): «محاكاة صوتية» (/voice) uses the browser's speech recognition, which needs the microphone.
+      'geolocation=(), microphone=(self), camera=(), payment=()',
     );
     if (appEnv.isProduction) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

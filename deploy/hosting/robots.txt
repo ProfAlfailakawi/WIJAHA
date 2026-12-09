@@ -1,0 +1,19 @@
+# وجاهة | WIJAHA
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /account
+Disallow: /projects
+Disallow: /org
+Disallow: /invite/
+Disallow: /share/
+Disallow: /auth/
+Disallow: /admin
+Disallow: /dev/
+Disallow: /r/
+Disallow: /request/
+Disallow: /practice/report/
+Disallow: /pricing
+Disallow: /legal/delete-account
+
+Sitemap: https://wijaha.web.app/sitemap.xml

@@ -62,7 +62,7 @@ test('commerce surfaces stay guarded by commerceVisible in the source (App Store
   assert.match(account, /commerceVisible\(\) \? \[\{ to: '\/pricing'/); // account links list
   assert.match(account, /if \(!commerceVisible\(\)\) \{\s*return \(\s*<AppShell>[\s\S]*?native-plan-notice/); // /pricing page
   assert.match(read('../components/layout/AppShell.tsx'), /commerceVisible\(\) \? \(\[\['\/pricing'/); // page-title table
-  assert.match(read('../pages/StaticTrustPages.tsx'), /commerceText\('2\. الإلغاء والاسترداد/); // terms cancellation text
+  assert.match(read('../pages/StaticTrustPages.tsx'), /commerceText\('الباقات المدفوعة متاحة على الموقع فقط/); // terms subscription text
 });
 
 test('the Mac app (window.__wijahaAppleShell = "macos") hides commerce like the iOS app', () => {
