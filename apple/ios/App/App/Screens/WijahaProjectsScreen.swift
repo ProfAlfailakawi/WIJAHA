@@ -38,6 +38,7 @@ final class WijahaProjectsModel: ObservableObject {
     }
 }
 
+#if os(iOS)
 struct WijahaProjectsScreen: View {
     @ObservedObject var model: ShellModel
     @ObservedObject private var native = WijahaNative.shared
@@ -153,3 +154,4 @@ private struct ProjectRow: View {
         .accessibilityHint(arabic ? "يفتح المشروع في الويب" : "Opens the project on the web")
     }
 }
+#endif

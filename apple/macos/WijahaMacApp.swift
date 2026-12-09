@@ -1,228 +1,121 @@
 import AppKit
 import SwiftUI
-import WebKit
-
-enum WMacSection: String, CaseIterable, Identifiable {
-    case home = "الرئيسية", studio = "الاستوديو", practice = "التدريب", projects = "مشاريعي", website = "الموقع"
-    var id: String { rawValue }
-    var symbol: String {
-        switch self {
-        case .home: "house"
-        case .studio: "square.grid.2x2"
-        case .practice: "rosette"
-        case .projects: "folder"
-        case .website: "globe"
-        }
-    }
-}
-
-struct WMacProject: Decodable, Identifiable, Hashable {
-    let id: String
-    let title: String
-}
-
-private struct WMacSnapshot: Decodable {
-    let v: Int
-    let account: String?
-    let authenticated: Bool
-    let locale: String
-    let recentProjects: [WMacProject]
-}
-
-@MainActor
-final class WMacModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
-    static let home = URL(string: "https://wijaha.web.app")!
-    @Published var section: WMacSection = .home
-    @Published private(set) var isLoading = true
-    @Published private(set) var connectionFailed = false
-    @Published private(set) var signedIn = false
-    @Published private(set) var projects: [WMacProject] = []
-    @Published private(set) var canGoBack = false
-    @Published private(set) var canGoForward = false
-    let webView: WKWebView
-
-    override init() {
-        let config = WKWebViewConfiguration()
-        #if DEBUG
-        config.websiteDataStore = .nonPersistent()
-        #else
-        config.websiteDataStore = .default()
-        #endif
-        webView = WKWebView(frame: .zero, configuration: config)
-        super.init()
-        webView.navigationDelegate = self
-        webView.uiDelegate = self
-        webView.allowsBackForwardNavigationGestures = true
-        webView.load(URLRequest(url: Self.home))
-    }
-
-    func select(_ next: WMacSection) {
-        section = next
-        Task { await readPageData() }
-    }
-
-    func open(_ path: String) {
-        let fixed: Set<String> = ["/", "/tools", "/practice", "/projects", "/seating", "/visuals", "/showcase", "/posture", "/live", "/voice", "/photo-check", "/event", "/org-protocol", "/occasions", "/learn", "/check", "/review"]
-        let projectPath = path.range(of: #"^/projects/[A-Za-z0-9_-]{1,120}$"#, options: .regularExpression) != nil
-        guard fixed.contains(path) || projectPath,
-              let url = URL(string: path, relativeTo: Self.home)?.absoluteURL else { return }
-        section = .website
-        webView.load(URLRequest(url: url))
-    }
-
-    func refresh() {
-        if section == .website { webView.reload() }
-        else { Task { await readPageData() } }
-    }
-
-    func continueActivity(_ activity: NSUserActivity) {
-        guard activity.activityType == "com.dralfailakawi.wijaha.browsing",
-              let url = activity.webpageURL,
-              url.scheme == "https", url.host == Self.home.host,
-              url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
-              ["/", "/tools", "/practice", "/projects"].contains(url.path) else { return }
-        section = .website
-        webView.load(URLRequest(url: url))
-    }
-
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        isLoading = true; connectionFailed = false
-        signedIn = false; projects = []
-        updateHistory()
-    }
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        isLoading = false; connectionFailed = false; updateHistory()
-        Task { await readPageData() }
-    }
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        isLoading = false; connectionFailed = true; updateHistory()
-    }
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        isLoading = false; connectionFailed = true; updateHistory()
-    }
-    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        guard let url = action.request.url else { decisionHandler(.cancel); return }
-        let host = url.host?.lowercased() ?? ""
-        let inApp = host == "wijaha.web.app" || host == "wijaha.firebaseapp.com"
-        if url.scheme == "https" && inApp {
-            if action.targetFrame == nil { webView.load(action.request); decisionHandler(.cancel) }
-            else { decisionHandler(.allow) }
-        } else {
-            if url.scheme == "https" || url.scheme == "mailto" { NSWorkspace.shared.open(url) }
-            decisionHandler(.cancel)
-        }
-    }
-    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? { nil }
-
-    private func updateHistory() {
-        canGoBack = webView.canGoBack
-        canGoForward = webView.canGoForward
-    }
-
-    private func readPageData() async {
-        let script = "return window.__nativeData || null;"
-        for attempt in 0..<8 {
-            if Task.isCancelled { return }
-            if let value = try? await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .page),
-               let object = value as? [String: Any],
-               let data = try? JSONSerialization.data(withJSONObject: object),
-               let result = try? JSONDecoder().decode(WMacSnapshot.self, from: data), result.v == 1 {
-                signedIn = result.authenticated && result.account != nil
-                projects = signedIn ? result.recentProjects : []
-                return
-            }
-            if attempt < 7 { try? await Task.sleep(nanoseconds: 500_000_000) }
-        }
-        signedIn = false
-        projects = []
-    }
-}
 
 @main
 struct WijahaMacApp: App {
-    @StateObject private var model = WMacModel()
+    init() {
+        // The shared screens' identity (colours, address, cache) and the results list, before any window.
+        _ = WijahaNative.shared
+        _ = WMacResultsStore.shared
+        WMacAppearance.apply(UserDefaults.standard.string(forKey: WMacAppearance.key))
+    }
+
     var body: some Scene {
-        WindowGroup {
-            WMacWindow(model: model)
-                .frame(minWidth: 960, minHeight: 640)
-                .onContinueUserActivity("com.dralfailakawi.wijaha.browsing") { model.continueActivity($0) }
+        WindowGroup(id: "main") {
+            WMacWindow()
+                .frame(minWidth: 980, minHeight: 640)
         }
         .defaultSize(width: 1320, height: 860)
-        .commands {
-            CommandMenu("التنقّل") {
-                Button("الرئيسية") { model.select(.home) }.keyboardShortcut("1", modifiers: .command)
-                Button("الاستوديو") { model.select(.studio) }.keyboardShortcut("2", modifiers: .command)
-                Button("التدريب") { model.select(.practice) }.keyboardShortcut("3", modifiers: .command)
-                Button("مشاريعي") { model.select(.projects) }.keyboardShortcut("4", modifiers: .command)
-                Button("الموقع") { model.select(.website) }.keyboardShortcut("5", modifiers: .command)
-                Divider()
-                Button("تحديث") { model.refresh() }.keyboardShortcut("r", modifiers: .command)
-            }
+        .windowToolbarStyle(.unified)
+        .commands { WMacCommands() }
+
+        Settings { WMacSettings() }
+    }
+}
+
+// MARK: - Appearance: auto / light / dark (the native screens and the page follow it together)
+
+enum WMacAppearance {
+    static let key = "wijaha.mac.theme"
+    @MainActor
+    static func apply(_ raw: String?) {
+        switch KitThemeMode.from(raw) {
+        case .light: NSApp?.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp?.appearance = NSAppearance(named: .darkAqua)
+        case .auto: NSApp?.appearance = nil
         }
     }
 }
 
-private struct WMacWindow: View {
-    @ObservedObject var model: WMacModel
-    private let navy = Color(red: 0.06, green: 0.11, blue: 0.20)
-    private let gold = Color(red: 0.79, green: 0.65, blue: 0.42)
+// MARK: - Menu bar
+
+struct WMacCommands: Commands {
+    @FocusedObject private var model: WMacWindowModel?
+
+    private func say(_ ar: String, _ en: String) -> String { KitConfig.say(ar, en) }
+
+    /// ⌘1…⌘9, in the sidebar's order.
+    private var shortcuts: [(WMacSection, String, String, KeyEquivalent)] {
+        [(.home, "الرئيسية", "Home", "1"), (.practice, "المحاكاة", "Practice", "2"), (.results, "نتائجي", "My results", "3"),
+         (.projects, "مشاريعي", "My projects", "4"), (.tools, "كل الأدوات", "All tools", "5"),
+         (.tool("/voice"), "محاكاة صوتية", "Voice practice", "6"), (.tool("/posture"), "لغة الجسد", "Body language", "7"),
+         (.tool("/photo-check"), "فحص الصورة", "Photo check", "8"), (.account, "الحساب والإعدادات", "Account & settings", "9")]
+    }
+
+    var body: some Commands {
+        CommandGroup(replacing: .printItem) {
+            Button(say("طباعة الصفحة…", "Print page…")) { model?.printPage() }
+                .keyboardShortcut("p").disabled(model?.showsPage != true)
+        }
+        CommandGroup(after: .pasteboard) {
+            Divider()
+            Button(say("بحث…", "Find…")) { model?.find() }.keyboardShortcut("f").disabled(model == nil)
+        }
+        CommandMenu(say("انتقال", "Go")) {
+            ForEach(shortcuts, id: \.1) { s in
+                Button(say(s.1, s.2)) { model?.select(s.0) }.keyboardShortcut(s.3).disabled(model == nil)
+            }
+            Divider()
+            Button(say("السابق", "Back")) { model?.goBack() }.keyboardShortcut("[").disabled(model?.canGoBack != true || model?.showsPage != true)
+            Button(say("التالي", "Forward")) { model?.goForward() }.keyboardShortcut("]").disabled(model?.canGoForward != true || model?.showsPage != true)
+            Button(say("تحديث", "Refresh")) { model?.reload() }.keyboardShortcut("r").disabled(model == nil)
+            Button(say("العودة إلى شاشة التطبيق", "Back to the app screen")) { model?.backToNative() }
+                .keyboardShortcut(.escape, modifiers: .command).disabled(model?.pageOverNative != true)
+        }
+        CommandMenu(say("الحساب", "Account")) {
+            Button(say("الدخول بحساب Google…", "Sign in with Google…")) { model?.startSignIn() }
+                .disabled(model == nil || WijahaNative.shared.isSignedIn)
+            Button(say("الحساب والإعدادات", "Account & settings")) { model?.select(.account) }
+                .disabled(model == nil || !WijahaNative.shared.isSignedIn)
+        }
+    }
+}
+
+// MARK: - Settings (⌘,)
+
+struct WMacSettings: View {
+    @AppStorage(WMacAppearance.key) private var theme = KitThemeMode.auto.rawValue
+    @ObservedObject private var native = WijahaNative.shared
+    private var ar: Bool { native.arabic }
+
     var body: some View {
-        NavigationSplitView {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
-                    Image(systemName: "star.square.on.square")
-                        .font(.title2).foregroundStyle(gold)
-                        .frame(width: 42, height: 42)
-                        .background(gold.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("وجاهة").font(.title3.bold())
-                        Text("المراسم والإتيكيت").font(.caption).foregroundStyle(.secondary)
+        Form {
+            Section {
+                Picker(ar ? "المظهر" : "Appearance", selection: $theme) {
+                    ForEach(KitThemeMode.allCases) { m in
+                        Text(ar ? m.title : (m == .auto ? "Automatic" : m == .light ? "Light" : "Dark")).tag(m.rawValue)
                     }
                 }
-                .padding(.horizontal, 14).padding(.top, 23)
-                List(selection: Binding(get: { model.section }, set: { model.select($0) })) {
-                    Section("مساحتك") {
-                        ForEach(WMacSection.allCases) { section in
-                            Label(section.rawValue, systemImage: section.symbol).tag(section)
-                        }
-                    }
-                }
-                .listStyle(.sidebar)
+                .pickerStyle(.radioGroup)
+                Text(ar ? "«تلقائي» يتبع مظهر الـMac، والصفحات تتبع اختيارك." : "Automatic follows your Mac; the pages follow your choice.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
-            .navigationSplitViewColumnWidth(min: 220, ideal: 260)
-        } detail: {
-            Group {
-                if model.section == .website {
-                    ZStack {
-                        WMacWebView(webView: model.webView)
-                        if model.connectionFailed {
-                            ContentUnavailableView("تعذّر الاتصال", systemImage: "wifi.exclamationmark", description: Text("تحقق من اتصال الإنترنت ثم أعد المحاولة."))
-                        }
-                    }
-                } else {
-                    WMacStudio(model: model)
+            Section(ar ? "الحساب" : "Account") {
+                LabeledContent(ar ? "الحالة" : "Status") {
+                    Text(native.isSignedIn ? (ar ? "داخل الحساب" : "Signed in") : (ar ? "زائر" : "Visitor"))
                 }
+                Text(ar ? "الدخول بحساب Google يتم في نافذة النظام الآمنة، ولا يحفظ التطبيق كلمة مرورك." :
+                        "Google sign-in runs in the system's secure sheet; the app never stores your password.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
-            .toolbar {
-                ToolbarItemGroup {
-                    if model.isLoading { ProgressView().controlSize(.small) }
-                    if model.section == .website {
-                        Button { if model.canGoBack { model.webView.goBack() } } label: { Image(systemName: "chevron.right") }
-                            .disabled(!model.canGoBack).help("السابق")
-                        Button { if model.canGoForward { model.webView.goForward() } } label: { Image(systemName: "chevron.left") }
-                            .disabled(!model.canGoForward).help("التالي")
-                    }
-                    Button(action: model.refresh) { Image(systemName: "arrow.clockwise") }.help("تحديث")
-                }
+            Section(ar ? "اللغة" : "Language") {
+                Text(ar ? "لغة التطبيق تتبع اختيارك في الموقع (عربي أو إنجليزي)." : "The app's language follows your choice on the site (Arabic or English).")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .tint(gold)
-        .environment(\.layoutDirection, .rightToLeft)
+        .formStyle(.grouped)
+        .frame(width: 460)
+        .environment(\.layoutDirection, ar ? .rightToLeft : .leftToRight)
+        .onChange(of: theme) { _, v in WMacAppearance.apply(v) }
     }
-}
-
-private struct WMacWebView: NSViewRepresentable {
-    let webView: WKWebView
-    func makeNSView(context: Context) -> WKWebView { webView }
-    func updateNSView(_ nsView: WKWebView, context: Context) {}
 }

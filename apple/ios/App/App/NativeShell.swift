@@ -595,7 +595,7 @@ struct TabsShell: View {
                 morePath = [r.id]
             }
         }
-        .modifier(AppQuickAccessTipModifier())
+        .modifier(AppQuickAccessTipModifier(moreOpened: selection == ShellScript.moreID, hasMore: !model.moreItems.isEmpty))
     }
 
     private func choose(_ new: String) {
@@ -924,13 +924,33 @@ private struct AppQuickAccessTip: Tip {
     var title: Text { Text("أقسام إضافية") }
     var message: Text? { Text("انتقل بين التحضير والمحاكاة ونتيجتك من أقسام التطبيق.") }
     var image: Image? { Image(systemName: "ellipsis.circle") }
+    /// Once, ever: after one showing (or a dismissal, or the first visit to «المزيد») it never comes back.
+    var options: [TipOption] { [Tips.MaxDisplayCount(1)] }
 }
 
+/// The hint is an inline card under the status bar, never a popover: a popover anchored to the whole TabView
+/// covered the tab bar and, while it was up, blocked the page's own `.sheet` presentations. The bar itself is untouched.
 private struct AppQuickAccessTipModifier: ViewModifier {
+    /// «المزيد» is the selected tab: the hinted destination has been found, so the tip is done for good.
+    let moreOpened: Bool
+    /// Nothing lives under «المزيد» yet: nothing to hint at.
+    let hasMore: Bool
+
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
-            content.popoverTip(AppQuickAccessTip(), arrowEdge: .bottom)
+            content
+                .overlay(alignment: .top) {
+                    if hasMore && !moreOpened {
+                        TipView(AppQuickAccessTip())
+                            .padding(.horizontal, 12)
+                            .padding(.top, 6)
+                            .frame(maxWidth: 520)
+                    }
+                }
+                .onChange(of: moreOpened) { opened in
+                    if opened { AppQuickAccessTip().invalidate(reason: .actionPerformed) }
+                }
         } else {
             content
         }

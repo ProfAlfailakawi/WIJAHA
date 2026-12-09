@@ -74,3 +74,37 @@ export function listenForNativeSignIn(): void {
   listening = true;
   app.addListener('appUrlOpen', (data) => completeFromUrl(data?.url));
 }
+
+// ---------------------------------------------------------------------------
+// The Mac app (apple/macos) is not Capacitor. It announces itself before the page loads
+// (`window.__wijahaAppleShell = 'macos'`) and offers one message handler, `wijahaMac`.
+// Google sign-in there runs in ASWebAuthenticationSession (the system's own browser sheet)
+// against the same /auth/native handoff, and the app loads /api/auth/native-exchange itself:
+// the verifier is created and kept in Swift, the page never sees it.
+type MacWindow = {
+  __wijahaAppleShell?: unknown;
+  webkit?: { messageHandlers?: { wijahaMac?: { postMessage: (msg: unknown) => void } } };
+};
+
+function macWindow(): MacWindow | undefined {
+  return typeof window === 'undefined' ? undefined : (window as unknown as MacWindow);
+}
+
+export function isMacAppShell(win: MacWindow | undefined = macWindow()): boolean {
+  try {
+    return win?.__wijahaAppleShell === 'macos' && typeof win.webkit?.messageHandlers?.wijahaMac?.postMessage === 'function';
+  } catch {
+    return false;
+  }
+}
+
+/** Asks the Mac app to run Google sign-in natively. False when not inside the Mac app. */
+export function startMacAppSignIn(win: MacWindow | undefined = macWindow()): boolean {
+  if (!isMacAppShell(win)) return false;
+  try {
+    win!.webkit!.messageHandlers!.wijahaMac!.postMessage({ kind: 'signIn', provider: 'google' });
+    return true;
+  } catch {
+    return false;
+  }
+}

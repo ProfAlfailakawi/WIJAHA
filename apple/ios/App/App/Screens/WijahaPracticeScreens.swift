@@ -32,7 +32,7 @@ struct WijahaPracticeScreen: View {
             }
             .kitBackdrop()
             .navigationTitle(ar ? "المحاكاة" : "Practice")
-            .navigationBarTitleDisplayMode(.large)
+            .wijahaTitleDisplay(large: true)
             .toolbar { WijahaMenu(arabic: ar, refresh: { Task { await load(force: true) } }, openWeb: { actions.open("/practice") }) }
             .navigationDestination(for: WPracticeRoute.self) { route in
                 switch route {
@@ -194,7 +194,7 @@ struct WijahaRunnerScreen: View {
         }
         .kitBackdrop()
         .navigationTitle(scenario.title(arabic: ar))
-        .navigationBarTitleDisplayMode(.inline)
+        .wijahaTitleDisplay(large: false)
         .task { if run.runId == nil { await run.start(scenarioId: scenario.id) } }
         .onDisappear { WijahaLive.leave() }
     }
@@ -330,6 +330,11 @@ struct WijahaRunnerScreen: View {
 
 // MARK: - التقرير (GET /api/simulations/:id/report)
 
+extension Notification.Name {
+    /// A performance report was read from the server (userInfo["report"]: WReport).
+    static let wijahaReportShown = Notification.Name("WijahaReportShown")
+}
+
 struct WijahaReportScreen: View {
     let runId: String
     let openScenario: (String) -> Void
@@ -361,14 +366,21 @@ struct WijahaReportScreen: View {
         }
         .kitBackdrop()
         .navigationTitle(ar ? "تقرير الأداء حسب الكفايات" : "Competency report")
-        .navigationBarTitleDisplayMode(.inline)
+        .wijahaTitleDisplay(large: false)
         .navigationBarBackButtonHidden(false)
+        #if os(macOS)
+        .toolbar { if let r = resource.value?.report { WMacReportToolbar(report: r, arabic: ar) } }
+        #endif
         .task { await load() }
     }
 
     private func load(force: Bool = false) async {
         await resource.load(key: "report|" + runId, store: native.store, force: force) { [native] in
             try await native.api.get("/api/simulations/\(runId)/report")
+        }
+        // A real report is on screen: a host that keeps a list of results (the Mac app) notes it. Nothing listens on iOS.
+        if let report = resource.value?.report {
+            NotificationCenter.default.post(name: .wijahaReportShown, object: nil, userInfo: ["report": report])
         }
     }
 

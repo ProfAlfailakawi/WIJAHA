@@ -93,7 +93,7 @@ final class WijahaWebTransport: URLProtocol {
 
     @MainActor
     static func run(_ request: URLRequest) async -> Outcome {
-        guard let url = request.url, let webView = ShellModel.shared.bridge.webView else { return .failure(.notConnectedToInternet) }
+        guard let url = request.url, let webView = WijahaPageLink.webView else { return .failure(.notConnectedToInternet) }
         var headers: [String: String] = [:]
         for (k, v) in request.allHTTPHeaderFields ?? [:] where forwardedHeaders.contains(k.lowercased()) { headers[k] = v }
         let path = (url.path.isEmpty ? "/" : url.path) + (url.query.map { "?" + $0 } ?? "")
@@ -139,6 +139,18 @@ final class WijahaWebTransport: URLProtocol {
     """#
 }
 
+// MARK: - The one page the native screens talk to
+
+#if os(iOS)
+/// The page underneath the native screens: the shell's single web view. (The Mac app has its own, apple/macos.)
+@MainActor
+enum WijahaPageLink {
+    static var webView: WKWebView? { ShellModel.shared.bridge.webView }
+    static func run(_ js: String) { ShellModel.shared.runPage(js) }
+    static func quote(_ s: String) -> String { ShellModel.quote(s) }
+}
+#endif
+
 // MARK: - The page, as the native screens see it
 
 @MainActor
@@ -180,7 +192,9 @@ final class WijahaNative: ObservableObject {
         KitConfig.english = !data.arabic
         if recentProjects != data.recentProjects { recentProjects = data.recentProjects }
         adopt(account: data.account)
+        #if os(iOS)
         if data.account != nil { WijahaCompanion.shared.update(account: data.account, arabic: data.arabic, recent: data.recentProjects) }
+        #endif
         if !settled { settled = true }
     }
 
@@ -198,7 +212,9 @@ final class WijahaNative: ObservableObject {
             if sawSignedIn {
                 store.eraseAll()
                 UserDefaults.standard.removeObject(forKey: Self.lastAccountKey)
+                #if os(iOS)
                 WijahaCompanion.shared.forget()
+                #endif
                 sawSignedIn = false
             }
             store.identity = nil
@@ -212,15 +228,15 @@ final class WijahaNative: ObservableObject {
 
     /// Open an internal route in the page (a project, a tool, a result). The page refuses anything but `/...`.
     func goWeb(_ path: String) {
-        ShellModel.shared.runPage("window.__nativeShell && window.__nativeShell.go(\(ShellModel.quote(path)))")
+        WijahaPageLink.run("window.__nativeShell && window.__nativeShell.go(\(WijahaPageLink.quote(path)))")
     }
 
     /// What the page's own search box does: keeps the draft, opens the live result.
     func submitQuery(_ query: String) {
-        ShellModel.shared.runPage("window.__nativeShell && window.__nativeShell.submitQuery(\(ShellModel.quote(query)))")
+        WijahaPageLink.run("window.__nativeShell && window.__nativeShell.submitQuery(\(WijahaPageLink.quote(query)))")
     }
 
     func signIn() {
-        ShellModel.shared.runPage("window.__nativeShell && window.__nativeShell.signIn()")
+        WijahaPageLink.run("window.__nativeShell && window.__nativeShell.signIn()")
     }
 }

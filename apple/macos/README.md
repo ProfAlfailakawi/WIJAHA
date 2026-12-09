@@ -1,5 +1,14 @@
 # وجاهة على macOS
 
-تطبيق macOS مستقل بواجهة SwiftUI للرئيسية ودليل الأدوات والتدريب والمشاريع الحديثة. تعرض التفاصيل في WebKit داخل التطبيق. لا ينقل الغلاف رموز المصادقة إلى Swift؛ يقرأ فقط بيانات `window.__nativeData` المنشورة سلفاً من الصفحة. أيقونة Mac مشتقة من أيقونة iOS الموجودة دون تغيير الرسم.
+تطبيق Mac أصلي بـ SwiftUI، بهوية وجاهة نفسها (العاجي والكحلي والذهب للخطوط فقط، كما في `DESIGN.md`):
 
-للبناء: `xcodebuild -project apple/macos/WijahaMac.xcodeproj -scheme WijahaMac -destination "generic/platform=macOS" CODE_SIGNING_ALLOWED=NO build`.
+- **شريط جانبي** بأقسام التطبيق: الرئيسية، المحاكاة، نتائجي، مشاريعي، الأدوات (كل أدوات الموقع من قائمة `WTools.all` نفسها التي تقرؤها شاشات iOS)، ثم الوجهات التي ينشرها الموقع للحساب (`window.__nativeNav`: الخدمات، المؤسسة، الإدارة).
+- **شاشات أصلية مشتركة مع iOS**: تُبنى ملفات `apple/ios/App/App/NativeKit` و`Screens` نفسها في هذا الهدف (الأجزاء الخاصة بـ UIKit محروسة بـ `#if os(iOS)`). الطلبات تمر عبر الصفحة نفسها (`WijahaWebTransport`) فلا يقرأ التطبيق رمزاً ولا كوكي.
+- **نتائجي**: تقارير المحاكاة التي فُتحت على هذا الجهاز (المعرّف والعنوان فقط، والتقرير يُقرأ من الخادم كل مرة)، مع تصدير PDF ومعاينة سريعة وطباعة.
+- **الويب داخل النافذة نفسها** لما ليس أصلياً: نوافذ التنبيه والتأكيد والإدخال، اختيار الملفات، النوافذ المنبثقة في ورقة، التنزيلات بلوحة حفظ، الطباعة، والميكروفون لـ «محاكاة صوتية» فقط. التنقل الرئيسي محصور في `wijaha.web.app` و`wijaha.firebaseapp.com`، وما سواه يفتح في المتصفح.
+- **الدخول بحساب Google** عبر `ASWebAuthenticationSession` وتسليم الخادم (`/auth/native` ثم `/api/auth/native-exchange`) نفسه الذي يستعمله تطبيق iPhone؛ الصفحة تطلبه بـ `webkit.messageHandlers.wijahaMac`.
+- الأوامر: ⌘1…⌘9 للأقسام، ⌘R تحديث، ⌘F بحث، ⌘P طباعة، ⌘[ و⌘] للتنقل، ⌘, الإعدادات (المظهر: تلقائي/نهاري/ليلي).
+
+المنطق الصافي في `Logic/WMacLogic.swift` ومختبر في `apple/NativeTests` (`swift test`).
+
+للبناء: `xcodebuild -project apple/macos/WijahaMac.xcodeproj -scheme WijahaMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build`.
