@@ -20,6 +20,7 @@ ENV NODE_ENV=development \
     SERVE_STATIC=true \
     COOKIE_BRIDGE=true \
     ENABLE_DEMO_LOGIN=true \
+    ALLOW_DEV_PREVIEW_CODE=false \
     DEMO_ALLOW_PRIVILEGED=false \
     AI_PROVIDER=mock \
     BILLING_PROVIDER=mock \

@@ -81,6 +81,13 @@ export const ServerEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   APP_URL: z.string().default('http://localhost:3000'),
   ENABLE_DEMO_LOGIN: z.string().optional().default('false'),
+  // Explicit opt-in for local development only: returns the email code in the API response
+  // (EMAIL_PROVIDER=console) and opens demo login without a review code. Off by default,
+  // even when NODE_ENV=development, so a deployed preview never leaks sign-in codes.
+  ALLOW_DEV_PREVIEW_CODE: z.string().optional().default('false'),
+  // Secret (Secret Manager, never in git): when set, demo login stays available for App Review
+  // but every demo sign-in must present this code.
+  DEMO_REVIEW_CODE: z.string().optional(),
   EMAIL_PROVIDER: z.enum(['console', 'smtp']).default('console'),
   SMTP_WEBHOOK_URL: z.string().optional(),
   SMTP_API_KEY: z.string().optional(),
@@ -121,6 +128,9 @@ export const ServerEnvSchema = z.object({
 export type ValidatedServerEnv = z.infer<typeof ServerEnvSchema> & {
   isProduction: boolean;
   demoLoginEnabled: boolean;
+  demoLoginRequiresCode: boolean;
+  devPreviewCodeEnabled: boolean;
+  emailCodeSignInEnabled: boolean;
   enforceAdminMfa: boolean;
   enforceFrameDeny: boolean;
   fieldEncryptionKeyBytes: Buffer;
@@ -151,6 +161,9 @@ export function loadAndValidateEnv(rawEnv: NodeJS.ProcessEnv = process.env): Val
     const errors: string[] = [];
     if (env.ENABLE_DEMO_LOGIN === 'true') {
       errors.push('ENABLE_DEMO_LOGIN=true is strictly forbidden when NODE_ENV=production (A1/G1).');
+    }
+    if (env.ALLOW_DEV_PREVIEW_CODE === 'true') {
+      errors.push('ALLOW_DEV_PREVIEW_CODE=true is strictly forbidden when NODE_ENV=production (A2/G1).');
     }
     if (env.EMAIL_PROVIDER === 'console') {
       errors.push('EMAIL_PROVIDER=console is strictly forbidden when NODE_ENV=production (A2/G1).');
@@ -209,7 +222,14 @@ export function loadAndValidateEnv(rawEnv: NodeJS.ProcessEnv = process.env): Val
     }
   }
 
-  const demoLoginEnabled = !isProduction && env.ENABLE_DEMO_LOGIN === 'true';
+  const allowDevPreview = !isProduction && env.ALLOW_DEV_PREVIEW_CODE === 'true';
+  const reviewCode = (env.DEMO_REVIEW_CODE || '').trim();
+  const hasReviewCode = reviewCode.length >= 8;
+  const demoLoginEnabled =
+    !isProduction && env.ENABLE_DEMO_LOGIN === 'true' && (allowDevPreview || hasReviewCode);
+  const demoLoginRequiresCode = demoLoginEnabled && !allowDevPreview;
+  const devPreviewCodeEnabled = allowDevPreview && env.EMAIL_PROVIDER === 'console';
+  const emailCodeSignInEnabled = env.EMAIL_PROVIDER === 'smtp' || devPreviewCodeEnabled;
   const enforceAdminMfa = isProduction ? true : env.ENFORCE_ADMIN_MFA !== 'false';
   const enforceFrameDeny =
     isProduction ||
@@ -220,7 +240,11 @@ export function loadAndValidateEnv(rawEnv: NodeJS.ProcessEnv = process.env): Val
     ...env,
     AI_PROVIDER: effectiveAiProvider,
     isProduction,
+    DEMO_REVIEW_CODE: hasReviewCode ? reviewCode : undefined,
     demoLoginEnabled,
+    demoLoginRequiresCode,
+    devPreviewCodeEnabled,
+    emailCodeSignInEnabled,
     enforceAdminMfa,
     enforceFrameDeny,
     fieldEncryptionKeyBytes: keyBytes,

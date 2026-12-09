@@ -8,7 +8,7 @@ import { db } from '../src/db/index.ts';
 import * as schema from '../src/db/schema.ts';
 import { buildExpressApp } from '../server.ts';
 import { hashIp, hashToken } from '../src/server/auth/rbac.ts';
-import { SESSION_COOKIE_NAME } from '../src/server/auth/session.ts';
+import { SESSION_COOKIE_NAME, resolveLinkedUid } from '../src/server/auth/session.ts';
 import { generateProjectPdfOrHtml } from '../src/server/export/exporter.ts';
 
 async function startTestServer(envOverrides: Record<string, string | undefined> = {}): Promise<{
@@ -136,8 +136,59 @@ test('A1: demo-login returns 404 when ENABLE_DEMO_LOGIN is not true, works in de
     await srvDisabled.close();
   }
 
-  // 2. Dev with flag -> 200
-  const srvEnabled = await startTestServer({ ENABLE_DEMO_LOGIN: 'true' });
+  // 2a. Dev with flag but no explicit opt-in and no review code -> still closed (deployed preview)
+  const srvNoOptIn = await startTestServer({
+    ENABLE_DEMO_LOGIN: 'true',
+    ALLOW_DEV_PREVIEW_CODE: undefined,
+    DEMO_REVIEW_CODE: undefined,
+  });
+  try {
+    const res = await fetch(`${srvNoOptIn.baseUrl}/api/auth/demo-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'owner@org-alpha.demo' }),
+    });
+    assert.equal(res.status, 404, 'demo-login must stay closed without ALLOW_DEV_PREVIEW_CODE or DEMO_REVIEW_CODE');
+  } finally {
+    await srvNoOptIn.close();
+  }
+
+  // 2b. Reviewer-only path: DEMO_REVIEW_CODE set -> demo login needs that exact code
+  const srvReview = await startTestServer({
+    ENABLE_DEMO_LOGIN: 'true',
+    ALLOW_DEV_PREVIEW_CODE: undefined,
+    DEMO_REVIEW_CODE: 'review-code-for-tests-123',
+  });
+  try {
+    const post = (body: Record<string, string>) =>
+      fetch(`${srvReview.baseUrl}/api/auth/demo-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.77' },
+        body: JSON.stringify(body),
+      });
+    const cfg = (await (await fetch(`${srvReview.baseUrl}/api/config`)).json()) as {
+      demoLoginEnabled?: boolean;
+      demoLoginRequiresCode?: boolean;
+    };
+    assert.equal(cfg.demoLoginEnabled, true);
+    assert.equal(cfg.demoLoginRequiresCode, true);
+    assert.equal((await post({ email: 'owner@org-alpha.demo' })).status, 403, 'no code -> 403');
+    assert.equal(
+      (await post({ email: 'owner@org-alpha.demo', reviewCode: 'wrong-code-000' })).status,
+      403,
+      'wrong code -> 403',
+    );
+    assert.equal(
+      (await post({ email: 'owner@org-alpha.demo', reviewCode: 'review-code-for-tests-123' })).status,
+      200,
+      'correct review code -> 200',
+    );
+  } finally {
+    await srvReview.close();
+  }
+
+  // 2c. Local dev with explicit opt-in -> 200 without a code
+  const srvEnabled = await startTestServer({ ENABLE_DEMO_LOGIN: 'true', ALLOW_DEV_PREVIEW_CODE: 'true' });
   try {
     const res = await fetch(`${srvEnabled.baseUrl}/api/auth/demo-login`, {
       method: 'POST',
@@ -168,6 +219,10 @@ test('A1: demo-login returns 404 when ENABLE_DEMO_LOGIN is not true, works in de
   await assert.rejects(async () => {
     await startTestServer({ ...validProdEnv, ENABLE_DEMO_LOGIN: 'true' });
   }, /ENABLE_DEMO_LOGIN=true is strictly forbidden/);
+
+  await assert.rejects(async () => {
+    await startTestServer({ ...validProdEnv, ALLOW_DEV_PREVIEW_CODE: 'true' });
+  }, /ALLOW_DEV_PREVIEW_CODE=true is strictly forbidden/);
 
   const srvProd = await startTestServer({ ...validProdEnv, ENABLE_DEMO_LOGIN: 'false' });
   try {
@@ -201,8 +256,25 @@ test('A2: magic-link hides code unless EMAIL_PROVIDER=console in non-prod, locks
     await srv.close();
   }
 
-  // Test 5 wrong attempts lockout + single-use + 3 req/15m limit in console dev mode
-  const devSrv = await startTestServer({ EMAIL_PROVIDER: 'console' });
+  // Console mailer without the explicit opt-in (deployed preview): no code is issued or leaked
+  const closedSrv = await startTestServer({ EMAIL_PROVIDER: 'console', ALLOW_DEV_PREVIEW_CODE: undefined });
+  try {
+    const r = await fetch(`${closedSrv.baseUrl}/api/auth/magic-link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.66' },
+      body: JSON.stringify({ email: `a2_closed_${Date.now()}@test.local` }),
+    });
+    assert.equal(r.status, 503, 'email code sign-in must be refused without a mailer or opt-in');
+    const j = (await r.json()) as { devPreviewCode?: string };
+    assert.equal(j.devPreviewCode, undefined, 'preview code must never leak without ALLOW_DEV_PREVIEW_CODE=true');
+    const me = (await (await fetch(`${closedSrv.baseUrl}/api/auth/me`)).json()) as { emailCodeSignInEnabled?: boolean };
+    assert.equal(me.emailCodeSignInEnabled, false, 'UI is told to offer Google only');
+  } finally {
+    await closedSrv.close();
+  }
+
+  // Test 5 wrong attempts lockout + single-use + 3 req/15m limit in console dev mode (explicit opt-in)
+  const devSrv = await startTestServer({ EMAIL_PROVIDER: 'console', ALLOW_DEV_PREVIEW_CODE: 'true' });
   try {
     const email = `a2_lock_${Date.now()}@test.local`;
     const r1 = await fetch(`${devSrv.baseUrl}/api/auth/magic-link`, {
@@ -1073,8 +1145,8 @@ test('C8: 20 parallel /api/query requests on a 15-limit free org produce at most
 });
 
 test('C9: rate limiter persists in Postgres across two separate Express instances', async () => {
-  const srv1 = await startTestServer({ EMAIL_PROVIDER: 'console' });
-  const srv2 = await startTestServer({ EMAIL_PROVIDER: 'console' });
+  const srv1 = await startTestServer({ EMAIL_PROVIDER: 'console', ALLOW_DEV_PREVIEW_CODE: 'true' });
+  const srv2 = await startTestServer({ EMAIL_PROVIDER: 'console', ALLOW_DEV_PREVIEW_CODE: 'true' });
   try {
     const sharedIp = `203.0.113.${Math.floor(10 + Math.random() * 200)}`;
     // Exhaust the 10-request/15m IP rate limit on instance #1
@@ -1186,5 +1258,30 @@ test('Apple 5.1.1(i)/5.1.2(i): AI routes refuse requests without in-app consent 
     }
   } finally {
     await srv.close();
+  }
+});
+
+test('A2b: Google sign-in with a verified email reaches the existing email-code account (magic:) only', async () => {
+  const stamp = Date.now();
+  const email = `link_${stamp}@test.local`;
+  const magicUid = `magic:${hashToken(email).slice(0, 16)}`;
+  await db.insert(schema.users).values({ uid: magicUid, email, name: 'link' }).onConflictDoNothing();
+  try {
+    assert.equal(await resolveLinkedUid(`fb_${stamp}`, email, true), magicUid, 'verified Google email links to magic account');
+    assert.equal(await resolveLinkedUid(`fb_${stamp}`, email, false), `fb_${stamp}`, 'unverified email never links');
+    assert.equal(
+      await resolveLinkedUid(`fb_${stamp}`, `other_${stamp}@test.local`, true),
+      `fb_${stamp}`,
+      'unknown email keeps the Firebase uid',
+    );
+    const demoEmail = `demo_${stamp}@test.local`;
+    await db.insert(schema.users).values({ uid: `demo_${stamp}`, email: demoEmail, name: 'demo' }).onConflictDoNothing();
+    try {
+      assert.equal(await resolveLinkedUid(`fb_${stamp}`, demoEmail, true), `fb_${stamp}`, 'non-magic accounts are never taken over');
+    } finally {
+      await db.delete(schema.users).where(eq(schema.users.email, demoEmail));
+    }
+  } finally {
+    await db.delete(schema.users).where(eq(schema.users.email, email));
   }
 });

@@ -108,6 +108,28 @@ export async function createSessionCookie(
   return rawToken;
 }
 
+/**
+ * Accounts created by the email-code sign-in (uid "magic:…") are reached by Google sign-in when
+ * Google vouches for the same email (email_verified). Without this, the unique email column would
+ * make Google sign-in fail for them, and they would be locked out once email codes are turned off.
+ * Only "magic:" accounts are linked; demo and other accounts are never taken over by email.
+ */
+export async function resolveLinkedUid(
+  firebaseUid: string,
+  email: string | undefined,
+  emailVerified: boolean,
+): Promise<string> {
+  if (!email || !emailVerified) return firebaseUid;
+  const rows = await db
+    .select({ uid: users.uid })
+    .from(users)
+    .where(eq(users.email, email.trim().toLowerCase()))
+    .limit(1);
+  const existing = rows[0]?.uid;
+  if (existing && existing !== firebaseUid && existing.startsWith('magic:')) return existing;
+  return firebaseUid;
+}
+
 export async function resolveActorFromRequest(req: Request): Promise<AuthActor | null> {
   try {
     // 1. Check Firebase Bearer token first if provided (checkRevoked = true, reject unverified password tokens — B6)
@@ -121,7 +143,7 @@ export async function resolveActorFromRequest(req: Request): Promise<AuthActor |
           return null;
         }
         const synced = await getOrCreateUserWithWorkspace(
-          decoded.uid,
+          await resolveLinkedUid(decoded.uid, decoded.email, decoded.email_verified === true),
           decoded.email || `${decoded.uid}@firebase.user`,
           decoded.name,
         );
