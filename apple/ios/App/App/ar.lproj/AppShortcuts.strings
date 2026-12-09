@@ -1,0 +1,13 @@
+/* Arabic phrases for Siri and Shortcuts (WijahaShortcuts in WijahaIntents.swift). */
+"Start practice in ${applicationName}" = "ابدأ تدريباً في ${applicationName}";
+"Start a simulation in ${applicationName}" = "ابدأ محاكاة في ${applicationName}";
+"Practice with ${applicationName}" = "تدرّب مع ${applicationName}";
+"Start ${scenario} in ${applicationName}" = "ابدأ ${scenario} في ${applicationName}";
+"My progress in ${applicationName}" = "تقدّمي في ${applicationName}";
+"My practice streak in ${applicationName}" = "سلسلة تدريبي في ${applicationName}";
+"Open ${tool} in ${applicationName}" = "افتح ${tool} في ${applicationName}";
+"Open a tool in ${applicationName}" = "افتح أداة في ${applicationName}";
+"Open my project in ${applicationName}" = "افتح مشروعي في ${applicationName}";
+"Open ${project} in ${applicationName}" = "افتح ${project} في ${applicationName}";
+"Write a request in ${applicationName}" = "اكتب طلباً في ${applicationName}";
+"Open ${section} in ${applicationName}" = "افتح ${section} في ${applicationName}";

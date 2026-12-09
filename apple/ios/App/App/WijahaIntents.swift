@@ -301,41 +301,33 @@ struct PracticeSnippet: View {
     }
 }
 
-// MARK: Shortcuts (Arabic and English phrases; every phrase names the app)
+// MARK: Shortcuts (English phrases here, Arabic in ar.lproj/AppShortcuts.strings; every phrase names the app)
 
 @available(iOS 16.0, *)
 struct WijahaShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: StartPracticeIntent(), phrases: [
-            "ابدأ تدريباً في \(.applicationName)",
-            "ابدأ محاكاة في \(.applicationName)",
-            "تدرّب مع \(.applicationName)",
-            "ابدأ \(\.$scenario) في \(.applicationName)",
             "Start practice in \(.applicationName)",
+            "Start a simulation in \(.applicationName)",
             "Practice with \(.applicationName)",
             "Start \(\.$scenario) in \(.applicationName)",
         ], shortTitle: "ابدأ تدريباً", systemImageName: "figure.wave")
         AppShortcut(intent: PracticeProgressIntent(), phrases: [
-            "تقدّمي في \(.applicationName)",
-            "سلسلة تدريبي في \(.applicationName)",
+            "My progress in \(.applicationName)",
             "My practice streak in \(.applicationName)",
         ], shortTitle: "تقدّمي", systemImageName: "flame")
         AppShortcut(intent: OpenToolIntent(), phrases: [
-            "افتح \(\.$tool) في \(.applicationName)",
-            "افتح أداة في \(.applicationName)",
             "Open \(\.$tool) in \(.applicationName)",
+            "Open a tool in \(.applicationName)",
         ], shortTitle: "افتح أداة", systemImageName: "square.grid.2x2")
         AppShortcut(intent: OpenProjectIntent(), phrases: [
-            "افتح مشروعي في \(.applicationName)",
-            "افتح \(\.$project) في \(.applicationName)",
             "Open my project in \(.applicationName)",
+            "Open \(\.$project) in \(.applicationName)",
         ], shortTitle: "افتح مشروعاً", systemImageName: "folder")
         AppShortcut(intent: AskWijahaIntent(), phrases: [
-            "اكتب طلباً في \(.applicationName)",
             "Write a request in \(.applicationName)",
         ], shortTitle: "اكتب طلباً", systemImageName: "square.and.pencil")
         AppShortcut(intent: OpenSectionIntent(), phrases: [
-            "افتح \(\.$section) في \(.applicationName)",
             "Open \(\.$section) in \(.applicationName)",
         ], shortTitle: "افتح قسماً", systemImageName: "rectangle.grid.1x2")
     }
