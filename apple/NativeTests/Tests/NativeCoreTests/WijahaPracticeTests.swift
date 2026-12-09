@@ -148,13 +148,40 @@ final class WijahaPracticeTests: XCTestCase {
         XCTAssertEqual(WijahaToolKey.photoCheck.path, "/photo-check")
     }
 
-    func testPageRequests() {
-        XCTAssertEqual(WPageRequest.tool("/voice"), WPageRequest(root: "/tools", path: "/voice", query: nil))
+    func testPageRequestsNeverSubmitAndPrefillOnlyTheHomeBox() {
+        XCTAssertEqual(WPageRequest.tool("/voice"), WPageRequest(root: "/tools", path: "/voice", draft: nil))
         XCTAssertNil(WPageRequest.tool("/admin"), "only the Tools screen's own tiles")
-        XCTAssertEqual(WPageRequest.ask("  عشاء لوفد ياباني  ")?.query, "عشاء لوفد ياباني")
-        XCTAssertEqual(WPageRequest.ask("x y")?.root, "/")
-        XCTAssertNil(WPageRequest.ask(" a "))
-        XCTAssertNil(WPageRequest.ask(String(repeating: "a", count: 2001)))
+        XCTAssertEqual(WPageRequest.prefill("  عشاء لوفد ياباني  "), WPageRequest(root: "/", path: nil, draft: "عشاء لوفد ياباني"))
+        XCTAssertEqual(WPageRequest.prefill(nil)?.draft, "", "blank just opens the box")
+        XCTAssertEqual(WPageRequest.prefill("   ")?.draft, "")
+        XCTAssertNil(WPageRequest.prefill(String(repeating: "a", count: 2001)))
+        XCTAssertNil(WPageRequest.prefill("x")?.path, "a prefill never navigates to a result")
+    }
+
+    // MARK: The widget's own pick
+
+    func testWidgetPickIsSeparateAndBelongsToTheSamePerson() throws {
+        let c = card(days: ["2026-12-09"], catalogue: [scenario("a", level: 1), scenario("b", level: 1), scenario("c", level: 1)])
+        let p1 = WijahaPracticeRules.nextPick(card: c, current: nil)
+        XCTAssertEqual(p1, WijahaPracticePick(account: "u1", pick: 1))
+        XCTAssertEqual(WijahaPracticeRules.next(WijahaPracticeRules.applying(p1, to: c))?.id, "b")
+        let p2 = WijahaPracticeRules.nextPick(card: c, current: p1)
+        XCTAssertEqual(WijahaPracticeRules.next(WijahaPracticeRules.applying(p2, to: c))?.id, "c")
+        // The card's days are never part of what the widget writes.
+        XCTAssertEqual(WijahaPracticeRules.applying(p2, to: c)?.days, c.days)
+        // Another person's pick is ignored.
+        XCTAssertEqual(WijahaPracticeRules.applying(WijahaPracticePick(account: "other", pick: 2), to: c)?.pick, 0)
+        XCTAssertNil(WijahaPracticeRules.applying(p1, to: nil))
+    }
+
+    func testPickIsDroppedOnlyWhenSuggestionsChange() {
+        let c = card(catalogue: [scenario("a", level: 1), scenario("b", level: 1)])
+        XCTAssertTrue(WijahaPracticeRules.invalidatesPick(old: nil, new: c))
+        XCTAssertFalse(WijahaPracticeRules.invalidatesPick(old: c, new: WijahaPracticeRules.record(c, finishedAt: date("2026-12-09"), calendar: cal)))
+        XCTAssertTrue(WijahaPracticeRules.invalidatesPick(old: c, new: WijahaPracticeRules.recommend(c, scenarioId: "b")))
+        XCTAssertTrue(WijahaPracticeRules.invalidatesPick(old: c, new: WijahaPracticeRules.adopt(c, catalogue: [scenario("x", level: 1)], arabic: true)))
+        var other = c; other.account = "u2"
+        XCTAssertTrue(WijahaPracticeRules.invalidatesPick(old: c, new: other))
     }
 
     func testProjectsForSiriAreMergedOnceWithTitlesAndSafeIds() {

@@ -7,7 +7,7 @@ import AppIntents
 // Reads the practice card the app writes in the shared keychain item (no App Group): the days a simulation was
 // finished and the public scenario catalogue. Nothing private: no answer, score, feedback or project. «ابدأ» opens
 // the app on that scenario's runner (wijaha://open/practice?scenario=<id>); «سيناريو آخر» (iOS 17, Button(intent:))
-// only moves the card's pick to the next suggestion, inside the widget, without opening the app.
+// only moves the widget's own pick (a separate keychain item) to the next suggestion, without opening the app.
 
 /// «سيناريو آخر»: the widget's own button. Runs in the widget extension and touches only the practice card.
 @available(iOS 17.0, *)
@@ -17,8 +17,9 @@ struct NextPracticeScenarioIntent: AppIntent {
     static var isDiscoverable = false
 
     func perform() async throws -> some IntentResult {
+        // Only the widget's own pick item is written; the app's card (practice days, catalogue) is read, never rewritten.
         if let card = WijahaShared.readPractice() {
-            WijahaShared.writePractice(WijahaPracticeRules.shuffled(card))
+            WijahaShared.writePick(WijahaPracticeRules.nextPick(card: card, current: WijahaShared.readPick()))
         }
         WidgetCenter.shared.reloadTimelines(ofKind: WijahaPracticeWidget.kind)
         return .result()
@@ -33,12 +34,12 @@ struct PracticeEntry: TimelineEntry {
 struct PracticeProvider: TimelineProvider {
     func placeholder(in context: Context) -> PracticeEntry { PracticeEntry(date: Date(), card: Self.sample) }
     func getSnapshot(in context: Context, completion: @escaping (PracticeEntry) -> Void) {
-        completion(PracticeEntry(date: Date(), card: WijahaShared.readPractice() ?? (context.isPreview ? Self.sample : nil)))
+        completion(PracticeEntry(date: Date(), card: WijahaShared.readPracticeAsShown() ?? (context.isPreview ? Self.sample : nil)))
     }
     /// Now, and again at midnight: «تمرّنت اليوم» and the streak follow the day without the app.
     func getTimeline(in context: Context, completion: @escaping (Timeline<PracticeEntry>) -> Void) {
         let now = Date()
-        let card = WijahaShared.readPractice()
+        let card = WijahaShared.readPracticeAsShown()
         let cal = WijahaPracticeRules.calendar()
         let midnight = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)) ?? now.addingTimeInterval(6 * 3600)
         completion(Timeline(entries: [PracticeEntry(date: now, card: card), PracticeEntry(date: midnight, card: card)],

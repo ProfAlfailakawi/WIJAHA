@@ -64,6 +64,11 @@ struct WijahaHomeScreen: View {
             .wijahaTitleDisplay(large: false)
             .toolbar { WijahaMenu(arabic: ar, refresh: nil, openWeb: { actions.open("/") }) }
         }
+        // Siri / Shortcuts «اكتب طلباً»: the text lands in the box; the person reads it and presses send.
+        .onReceive(native.$homeDraft.compactMap { $0 }) { draft in
+            native.homeDraft = nil
+            query = draft
+        }
         .onReceive(ticker) { _ in
             guard !reduceMotion, query.isEmpty else { return }
             placeholderIndex = (placeholderIndex + 1) % (Self.placeholders[ar]?.count ?? 1)

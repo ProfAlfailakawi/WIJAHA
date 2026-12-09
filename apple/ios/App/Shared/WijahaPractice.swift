@@ -170,6 +170,38 @@ enum WijahaPracticeRules {
     }
 }
 
+// MARK: - The widget's own pick
+//
+// «سيناريو آخر» runs in the widget process. It never rewrites the card (the app owns the days and the catalogue):
+// it keeps its pick in a keychain item of its own, which the app only deletes when the suggestions change.
+
+struct WijahaPracticePick: Codable, Equatable {
+    /// The card's account: a pick made for another person is ignored.
+    var account: String
+    var pick: Int
+}
+
+extension WijahaPracticeRules {
+    /// The card as the widget, Siri and «ابدأ تدريباً» see it: the widget's pick applied when it belongs to the same person.
+    static func applying(_ pick: WijahaPracticePick?, to card: WijahaPracticeCard?) -> WijahaPracticeCard? {
+        guard var c = card else { return nil }
+        if let p = pick, p.account == c.account { c.pick = p.pick }
+        return c
+    }
+
+    /// «سيناريو آخر»: the pick after the one shown now. The card itself is not touched.
+    static func nextPick(card: WijahaPracticeCard, current: WijahaPracticePick?) -> WijahaPracticePick {
+        let shown = applying(current, to: card) ?? card
+        return WijahaPracticePick(account: card.account, pick: shuffled(shown).pick)
+    }
+
+    /// The app changed what is suggested (another person, a new catalogue, a new recommendation): the widget's pick goes.
+    static func invalidatesPick(old: WijahaPracticeCard?, new: WijahaPracticeCard) -> Bool {
+        guard let old else { return true }
+        return old.account != new.account || old.catalogue != new.catalogue || old.recommendedId != new.recommendedId
+    }
+}
+
 // MARK: - Links into practice
 
 extension WijahaLink {

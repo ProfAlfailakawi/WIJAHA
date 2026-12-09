@@ -39,6 +39,19 @@ export function isSafeNativePath(path: unknown): path is string {
   return typeof path === 'string' && path.length < 600 && /^\/(?!\/)/.test(path) && !/[\u0000-\u001f\\]/.test(path);
 }
 
+/** Event the home page listens to when the Apple app writes a draft into its request box (Siri / Shortcuts). */
+export const NATIVE_DRAFT_EVENT = 'wijaha-native-draft';
+
+/**
+ * The draft the Apple app may put in the home request box: trimmed, at most 2000 characters (the box's own limit).
+ * Empty means «just open the box». Anything else (not a string, too long) is refused. It is never submitted.
+ */
+export function nativeDraftPrefill(raw: unknown): string | null {
+  if (raw !== undefined && raw !== null && typeof raw !== 'string') return null;
+  const q = String(raw ?? '').trim();
+  return q.length > 2000 ? null : q;
+}
+
 export function publishNativeData(data: NativeData) {
   if (typeof window === 'undefined') return;
   (window as any).__nativeData = data;

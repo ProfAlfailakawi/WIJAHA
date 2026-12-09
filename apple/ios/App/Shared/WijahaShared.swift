@@ -20,6 +20,7 @@ enum WijahaShared {
     }
 
     static let practiceAccount = "practice"
+    static let pickAccount = "practice.pick"
 
     private static func query(_ item: String = account) -> [String: Any] {
         var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
@@ -35,6 +36,14 @@ enum WijahaShared {
     /// Today's practice (streak and next scenario): see WijahaPractice.swift.
     static func readPractice() -> WijahaPracticeCard? { read(WijahaPracticeCard.self, item: practiceAccount) }
     static func writePractice(_ c: WijahaPracticeCard) { write(c, item: practiceAccount) }
+
+    /// The widget's «سيناريو آخر» pick (its own item: the widget never rewrites the card).
+    static func readPick() -> WijahaPracticePick? { read(WijahaPracticePick.self, item: pickAccount) }
+    static func writePick(_ p: WijahaPracticePick) { write(p, item: pickAccount) }
+    static func clearPick() { SecItemDelete(query(pickAccount) as CFDictionary) }
+
+    /// The card with the widget's pick applied: what the widget, Siri and «ابدأ تدريباً» show and start.
+    static func readPracticeAsShown() -> WijahaPracticeCard? { WijahaPracticeRules.applying(readPick(), to: readPractice()) }
 
     private static func read<T: Decodable>(_ type: T.Type, item: String) -> T? {
         var q = query(item)
@@ -61,6 +70,7 @@ enum WijahaShared {
     static func clear() {
         SecItemDelete(query(account) as CFDictionary)
         SecItemDelete(query(practiceAccount) as CFDictionary)
+        clearPick()
     }
 }
 

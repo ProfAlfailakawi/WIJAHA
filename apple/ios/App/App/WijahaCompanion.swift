@@ -65,6 +65,7 @@ final class WijahaCompanion {
         // Written whenever it differs from what is stored (a card of another person is always replaced).
         guard next != stored else { return }
         WijahaShared.writePractice(next)
+        if WijahaPracticeRules.invalidatesPick(old: stored, new: next) { WijahaShared.clearPick() }
         WidgetCenter.shared.reloadTimelines(ofKind: "WijahaPractice")
         if next.catalogue != card.catalogue || next.arabic != card.arabic {
             indexScenarios(next)
@@ -99,7 +100,7 @@ final class WijahaCompanion {
     /// «ابدأ تدريباً» (Siri, Shortcuts, the widget, Spotlight): the Practice tab, then the scenario's runner.
     /// A scenario the card does not know only opens the Practice list.
     func startPractice(scenarioId: String?) {
-        let card = WijahaShared.readPractice()
+        let card = WijahaShared.readPracticeAsShown()
         let known = card?.catalogue.first { $0.id == scenarioId }
         ShellModel.shared.open(WijahaScreen.practice.root)
         guard let s = known ?? (scenarioId == nil ? WijahaPracticeRules.next(card) : nil) else { return }

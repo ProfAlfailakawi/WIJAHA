@@ -4,7 +4,7 @@ import SwiftUI
 // MARK: - Siri, Shortcuts and Spotlight actions
 //
 // Every action opens the app on the screen it names, through the shell's own routes (ShellModel.open, the page's
-// own `go` / `submitQuery`). Nothing is spoken: no intent returns a dialog, and the one read-only action shows a
+// own `go` / `prefillQuery`; a request is only written into the box, never sent). Nothing is spoken: no intent returns a dialog, and the one read-only action shows a
 // silent card. Nothing is deleted, sent or paid from here. Scenarios come from the catalogue the Practice screen
 // loads (kept in the shared keychain item), projects from the Projects screen's own cached list and the page's
 // recent ones; a signed-out device has none.
@@ -34,7 +34,7 @@ struct ScenarioEntity: AppEntity {
 
 @available(iOS 16.0, *)
 struct ScenarioQuery: EntityStringQuery {
-    private static func card() -> WijahaPracticeCard? { WijahaShared.readPractice() }
+    private static func card() -> WijahaPracticeCard? { WijahaShared.readPracticeAsShown() }
 
     func entities(for identifiers: [ScenarioEntity.ID]) async throws -> [ScenarioEntity] {
         guard let card = Self.card() else { return [] }
@@ -222,24 +222,25 @@ struct OpenToolIntent: AppIntent {
     }
 }
 
-/// The home request box: «describe your occasion» goes to the page, which prepares the plan (nothing is sent anywhere
-/// else; the page shows the result and the person continues there).
+/// The home request box, prefilled: the text is written into the box and the person presses send themselves.
+/// Nothing is submitted (no AI request runs) from Siri or Shortcuts. Blank, it just opens the box.
 @available(iOS 16.0, *)
 struct AskWijahaIntent: AppIntent {
-    static var title: LocalizedStringResource = "اطلب خطة من وجاهة"
-    static var description = IntentDescription("تكتب مناسبتك أو سؤالك في صندوق الرئيسية، فتعدّ وجاهة الخطة في التطبيق.")
+    static var title: LocalizedStringResource = "اكتب طلباً في وجاهة"
+    static var description = IntentDescription("تفتح صندوق الطلب في الرئيسية وتكتب فيه مناسبتك أو سؤالك؛ تراجعه ثم تضغط إرسال بنفسك.")
     static var openAppWhenRun = true
 
+    /// Optional: Siri never asks for it aloud; without it the box opens empty.
     @Parameter(title: "الطلب", inputOptions: String.IntentInputOptions(multiline: true))
-    var request: String
+    var request: String?
 
-    static var parameterSummary: some ParameterSummary { Summary("اطلب \(\.$request)") }
+    static var parameterSummary: some ParameterSummary { Summary("اكتب \(\.$request) في صندوق الطلب") }
 
     func perform() async throws -> some IntentResult {
         let text = request
         await MainActor.run {
             ShellModel.shared.open(WijahaScreen.home.root)
-            guard let req = WPageRequest.ask(text) else { return }
+            guard let req = WPageRequest.prefill(text) else { return }
             ShellModel.shared.whenSignedIn { WijahaNative.shared.requestPage(req) }
         }
         return .result()
@@ -253,7 +254,7 @@ struct PracticeProgressIntent: AppIntent {
     static var description = IntentDescription("تعرض أيامك المتتالية في المحاكاة والسيناريو التالي، دون أن تفتح التطبيق.")
 
     func perform() async throws -> some IntentResult & ShowsSnippetView {
-        let card = WijahaShared.readPractice()
+        let card = WijahaShared.readPracticeAsShown()
         return .result(view: PracticeSnippet(card: card, now: Date()))
     }
 }
@@ -330,9 +331,9 @@ struct WijahaShortcuts: AppShortcutsProvider {
             "Open my project in \(.applicationName)",
         ], shortTitle: "افتح مشروعاً", systemImageName: "folder")
         AppShortcut(intent: AskWijahaIntent(), phrases: [
-            "اطلب خطة من \(.applicationName)",
-            "Ask \(.applicationName) for a plan",
-        ], shortTitle: "اطلب خطة", systemImageName: "text.bubble")
+            "اكتب طلباً في \(.applicationName)",
+            "Write a request in \(.applicationName)",
+        ], shortTitle: "اكتب طلباً", systemImageName: "square.and.pencil")
         AppShortcut(intent: OpenSectionIntent(), phrases: [
             "افتح \(\.$section) في \(.applicationName)",
             "Open \(\.$section) in \(.applicationName)",

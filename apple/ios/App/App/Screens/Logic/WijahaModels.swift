@@ -368,23 +368,25 @@ enum WTools {
     ]
 }
 
-/// What Siri or Shortcuts asks the page for, through the host of a native screen.
+/// What Siri or Shortcuts asks the page for, through the host of a native screen. Nothing here ever sends a request:
+/// a tool opens, and a home request is only written into the box (the person presses send themselves).
 struct WPageRequest: Equatable {
     var root: String
     var path: String?
-    var query: String?
+    /// Text to put in the home request box (never submitted); empty just opens the box.
+    var draft: String?
 
     /// A tool of the Tools screen (opens over the Tools tab).
     static func tool(_ path: String) -> WPageRequest? {
         guard WTools.all.contains(where: { $0.path == path }) else { return nil }
-        return WPageRequest(root: "/tools", path: path, query: nil)
+        return WPageRequest(root: "/tools", path: path, draft: nil)
     }
 
-    /// The home request box: the same limits as the screen's own (2...2000 characters, trimmed).
-    static func ask(_ raw: String) -> WPageRequest? {
-        let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard q.count >= 2, q.count <= 2000 else { return nil }
-        return WPageRequest(root: "/", path: nil, query: q)
+    /// The home request box, prefilled: trimmed, at most 2000 characters (the box's own limit); blank opens it empty.
+    static func prefill(_ raw: String?) -> WPageRequest? {
+        let q = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard q.count <= 2000 else { return nil }
+        return WPageRequest(root: "/", path: nil, draft: q)
     }
 }
 

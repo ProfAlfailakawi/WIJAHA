@@ -32,6 +32,8 @@ export type NativeNavActions = {
   go?: (path: string) => void;
   /** يفعل ما تفعله خانة البحث في الرئيسية: يحفظ المسودة ويفتح النتيجة المباشرة. */
   submitQuery?: (query: string) => void;
+  /** تطبيق Apple (Siri/الاختصارات): يكتب النص في خانة الطلب في الرئيسية فقط، ولا يرسله؛ يضغط الشخص «إرسال» بنفسه. */
+  prefillQuery?: (query: string) => void;
   /** يفتح نافذة الدخول نفسها. */
   signIn?: () => void;
 };

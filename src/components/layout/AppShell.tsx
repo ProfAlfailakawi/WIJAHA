@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { publishNativeNav } from '../../native/nativeNav';
-import { isSafeNativePath } from '../../native/nativeData';
+import { isSafeNativePath, nativeDraftPrefill, NATIVE_DRAFT_EVENT } from '../../native/nativeData';
 import { isMacAppShell, isNativeApp } from '../../lib/native-auth';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -288,6 +288,16 @@ export function AppShell({
           if (q.length < 2 || q.length > 2000) return;
           window.sessionStorage.setItem('wijaha_draft_query', q);
           navigate(`/r/live?q=${encodeURIComponent(q)}`);
+        },
+        // Siri / Shortcuts in the Apple app: the text goes into the home box only. Nothing is sent.
+        prefillQuery: (raw) => {
+          const q = nativeDraftPrefill(raw);
+          if (q === null) return;
+          if (q) {
+            window.sessionStorage.setItem('wijaha_draft_query', q);
+            try { window.dispatchEvent(new CustomEvent(NATIVE_DRAFT_EVENT, { detail: q })); } catch {}
+          }
+          if (location.pathname !== '/') navigate('/');
         },
       },
     );

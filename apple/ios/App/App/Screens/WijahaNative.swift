@@ -173,6 +173,8 @@ final class WijahaNative: ObservableObject {
     /// A page asked for from outside a native screen (Siri, Shortcuts): the host of `root` lifts its native layer and
     /// the page opens `path`, or runs the home request `query`, as the screen's own buttons do.
     @Published var requestedPage: WPageRequest?
+    /// Text Siri / Shortcuts put in the home request box: the native home screen shows it and clears this. Never sent.
+    @Published var homeDraft: String?
 
     private var sawSignedIn = false
     private static let lastAccountKey = "wijaha.native.lastAccount"
@@ -243,6 +245,11 @@ final class WijahaNative: ObservableObject {
     /// What the page's own search box does: keeps the draft, opens the live result.
     func submitQuery(_ query: String) {
         WijahaPageLink.run("window.__nativeShell && window.__nativeShell.submitQuery(\(WijahaPageLink.quote(query)))")
+    }
+
+    /// The page's home box gets the draft (kept as the page keeps its own) and the page goes home. Nothing is sent.
+    func prefillQuery(_ draft: String) {
+        WijahaPageLink.run("window.__nativeShell && window.__nativeShell.prefillQuery && window.__nativeShell.prefillQuery(\(WijahaPageLink.quote(draft)))")
     }
 
     func signIn() {

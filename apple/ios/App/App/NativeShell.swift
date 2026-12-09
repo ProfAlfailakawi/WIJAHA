@@ -329,6 +329,7 @@ enum ShellScript {
         account: function () { act('account'); },
         go: function (p) { act('go', p); },
         submitQuery: function (q) { act('submitQuery', q); },
+        prefillQuery: function (q) { act('prefillQuery', q); },
         signIn: function () { act('signIn'); },
         refresh: function () { last = ''; schedule(); }
       };
