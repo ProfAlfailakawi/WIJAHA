@@ -29,3 +29,23 @@ struct OpenWijahaAskControlIntent: AppIntent {
         return .result()
     }
 }
+
+// MARK: - Live Activity button: «إخفاء»
+
+/// Ends the simulation's Live Activity on this device. The simulation itself goes on in the app; the next run starts a
+/// new card. The app runs it (the extension compiles an empty body). Nothing is sent, scored or deleted.
+@available(iOS 17.0, *)
+struct HideWijahaLiveActivityIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "إخفاء بطاقة المحاكاة"
+    static var description = IntentDescription("تخفي بطاقة المحاكاة الجارية من شاشة القفل والجزيرة التفاعلية.")
+    static var isDiscoverable = false
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        #if !WIJAHA_WIDGETS_EXTENSION && canImport(ActivityKit)
+        await MainActor.run { WijahaLive.end() }
+        #endif
+        return .result()
+    }
+}

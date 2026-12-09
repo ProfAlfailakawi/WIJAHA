@@ -60,6 +60,28 @@ private struct Elapsed: View {
     }
 }
 
+/// iOS 17+: «افتح» (the simulation in the app) and «إخفاء» (this card only; the run goes on in the app).
+@available(iOS 16.2, *)
+private struct LiveButtons: View {
+    let arabic: Bool
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            HStack(spacing: 8) {
+                Link(destination: WijahaLink.url("practice")) {
+                    Label(arabic ? "افتح" : "Open", systemImage: "arrow.up.forward.app").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent).tint(WijahaPalette.gold)
+                Button(intent: HideWijahaLiveActivityIntent()) {
+                    Label(arabic ? "إخفاء" : "Hide", systemImage: "eye.slash").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered).tint(.white)
+            }
+            .font(.caption.weight(.semibold))
+            .labelStyle(.titleAndIcon)
+        }
+    }
+}
+
 @available(iOS 16.2, *)
 private struct LockScreenSimulation: View {
     let title: String
@@ -92,13 +114,14 @@ private struct LockScreenSimulation: View {
                 }
                 StepBar(percent: state.percent)
             }
+            LiveButtons(arabic: state.arabic)
         }
         .foregroundStyle(.white)
         .padding(16)
         .background(WijahaPalette.field)
         .environment(\.layoutDirection, state.arabic ? .rightToLeft : .leftToRight)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)   // the buttons stay separate for VoiceOver
     }
 }
 
@@ -136,6 +159,7 @@ struct WijahaSimulationLiveActivity: Widget {
                             StepBar(percent: s.percent)
                             Text(LiveText.step(s)).font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(.white.opacity(0.85))
                         }
+                        LiveButtons(arabic: s.arabic)
                     }
                     .environment(\.layoutDirection, s.arabic ? .rightToLeft : .leftToRight)
                 }
