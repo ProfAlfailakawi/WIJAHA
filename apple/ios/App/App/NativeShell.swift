@@ -77,6 +77,10 @@ final class ShellModel: ObservableObject {
     /// The web dock offers quick search (admin teachers).
     @Published private(set) var canSearch = false
     @Published var pageReady = false
+    /// The web view has finished loading a document at least once (the site or the offline page).
+    @Published var webLoaded = false
+    /// A Universal Link that arrived before the page could take it.
+    private var pendingLink: URL?
     /// The page's language (html lang): the shell's own words and direction follow it, never a fixed Arabic.
     @Published private(set) var english = false
     @Published var request: ShellRequest?
@@ -115,6 +119,7 @@ final class ShellModel: ObservableObject {
         guard let dict = body as? [String: Any] else { return }
         if (dict["kind"] as? String) == "ready" {
             if !pageReady { pageReady = true }
+            if let link = pendingLink { pendingLink = nil; go(to: link) }
             #if DEBUG
             ShellDebug.readyHook(signedIn: signedIn)
             #endif
@@ -177,6 +182,12 @@ final class ShellModel: ObservableObject {
 
     /// A Spotlight result (a destination or a recent project), or a page continued from another device (Handoff).
     static func handle(activity: NSUserActivity) -> Bool {
+        // A wijaha.web.app link tapped elsewhere (Universal Link; see deploy/hosting/.well-known/apple-app-site-association).
+        if activity.activityType == NSUserActivityTypeBrowsingWeb {
+            guard let url = WijahaLinks.route(activity.webpageURL, host: KitConfig.current.baseURL.host ?? "") else { return false }
+            shared.openLink(url)
+            return true
+        }
         if let id = KitSpotlight.routeID(from: activity) {
             if WijahaCompanion.shared.open(fromSpotlightID: id) { return true }
             shared.open(id)
@@ -209,6 +220,15 @@ final class ShellModel: ObservableObject {
 
     /// A destination asked for from outside the page (menu bar, ⌘ shortcut). Selected as a tap would be.
     func open(_ id: String) { whenSignedIn { self.request = ShellRequest(id: id) } }
+
+    /// Opens a validated wijaha.web.app address in the page, signed in or not (shares and public pages need no account).
+    func openLink(_ url: URL) {
+        if pageReady, bridge.webView != nil { go(to: url) } else { pendingLink = url }
+    }
+
+    private func go(to url: URL) {
+        runPage("window.location.assign(\(Self.quote(url.absoluteString)))")
+    }
 
     func whenSignedIn(_ action: @escaping () -> Void) {
         if signedIn { action() } else { pending.append(action) }
@@ -531,15 +551,19 @@ struct ShellRoot: View {
             }
         }
         .onReceive(model.$pageReady) { ready in if ready { lift(after: 0.35) } }
-        .onAppear { lift(after: 15) }   // never hold the page hostage
+        .onReceive(model.$webLoaded) { loaded in if loaded { lift(after: 0.6) } }
+        // Never hold the page hostage, but never lift onto an empty web view either: while the first
+        // document is still on its way (a cold server start) the curtain stays, up to a last resort.
+        .onAppear { lift(after: 15, onlyIfLoaded: true); lift(after: 45) }
         .tint(Color("ShellAccent"))
         .environment(\.layoutDirection, model.english ? .leftToRight : .rightToLeft)
         .environment(\.locale, Locale(identifier: model.english ? "en" : "ar-u-nu-latn"))
     }
 
-    private func lift(after delay: Double) {
+    private func lift(after delay: Double, onlyIfLoaded: Bool = false) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard curtain else { return }
+            if onlyIfLoaded && !model.webLoaded && !model.pageReady { return }
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.6, dampingFraction: 0.9)) { curtain = false }
         }
     }
@@ -983,16 +1007,6 @@ struct ShellRailButtons: View {
                 shell.open(alerts.id)
             } label: { Image(systemName: alerts.badge > 0 ? "bell.badge" : "bell") }
             .accessibilityLabel(alerts.badge > 0 ? "\(alerts.label)، \(alerts.badge) جديدة" : alerts.label)
-        }
-    }
-}
-
-/// On iOS 26 and later: the options button stands in its own glass circle at the top of the side
-/// bar, with search and alerts in a capsule beneath it, then the tabs. Earlier systems keep one group.
-struct ShellRailSpacer: ToolbarContent {
-    var body: some ToolbarContent {
-        if #available(iOS 26.0, *) {
-            ToolbarSpacer(.fixed, placement: .primaryAction)
         }
     }
 }
