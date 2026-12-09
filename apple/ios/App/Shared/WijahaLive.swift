@@ -39,6 +39,11 @@ enum WijahaLiveRules {
         return WijahaLiveState(phase: .playing, position: min(max(position, 1), t), total: t, startedAt: startedAt, arabic: arabic)
     }
 
+    /// Whether a state last touched at `touchedAt` still shows at `now` (Mac menu bar; same limits as the Lock Screen).
+    static func stillShows(_ s: WijahaLiveState, touchedAt: Date, now: Date) -> Bool {
+        now.timeIntervalSince(touchedAt) < (s.phase == .finished ? finishedStays : staleAfter)
+    }
+
     static func finished(from s: WijahaLiveState) -> WijahaLiveState {
         var f = s; f.phase = .finished; f.position = s.total; return f
     }

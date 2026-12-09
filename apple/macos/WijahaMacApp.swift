@@ -3,6 +3,9 @@ import SwiftUI
 
 @main
 struct WijahaMacApp: App {
+    static let menuBarKey = "wijaha.mac.menuBarStatus"
+    @AppStorage(WijahaMacApp.menuBarKey) private var showsMenuBar = true
+
     init() {
         // The shared screens' identity (colours, address, cache) and the results list, before any window.
         _ = WijahaNative.shared
@@ -20,6 +23,14 @@ struct WijahaMacApp: App {
         .commands { WMacCommands() }
 
         Settings { WMacSettings() }
+
+        // «وجاهة الآن»: the simulation in progress, else the latest result, while the app is open.
+        MenuBarExtra(isInserted: $showsMenuBar) {
+            WMacMenuBarStatus()
+        } label: {
+            WMacMenuBarLabel()
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 
@@ -85,6 +96,7 @@ struct WMacCommands: Commands {
 
 struct WMacSettings: View {
     @AppStorage(WMacAppearance.key) private var theme = KitThemeMode.auto.rawValue
+    @AppStorage(WijahaMacApp.menuBarKey) private var showsMenuBar = true
     @ObservedObject private var native = WijahaNative.shared
     private var ar: Bool { native.arabic }
 
@@ -99,6 +111,9 @@ struct WMacSettings: View {
                 .pickerStyle(.radioGroup)
                 Text(ar ? "«تلقائي» يتبع مظهر الـMac، والصفحات تتبع اختيارك." : "Automatic follows your Mac; the pages follow your choice.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            Section(ar ? "شريط القوائم" : "Menu bar") {
+                Toggle(ar ? "إظهار «وجاهة الآن» في شريط القوائم" : "Show “WIJAHA now” in the menu bar", isOn: $showsMenuBar)
             }
             Section(ar ? "الحساب" : "Account") {
                 LabeledContent(ar ? "الحالة" : "Status") {

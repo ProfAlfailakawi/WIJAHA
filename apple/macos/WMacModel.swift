@@ -141,6 +141,8 @@ final class WMacWindowModel: NSObject, ObservableObject {
     /// First appearance of the window: the page loads once, at the restored section's route.
     func start(restoring raw: String?) {
         if let raw, let s = WMacSection(storage: raw) { selection = s }
+        // A section asked for from the menu bar while no window was open: this new window opens on it.
+        if let wanted = WMacPages.takePending() { selection = wanted }
         guard !loadedOnce else { return }
         loadedOnce = true
         load(path: selection.isNative ? "/" : selection.path)

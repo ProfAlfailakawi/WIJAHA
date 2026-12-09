@@ -27,16 +27,34 @@ enum WMacPages {
         if focused == nil { focused = model }
     }
     static func focus(_ model: WMacWindowModel) { focused = model }
+
+    /// The model whose window is still open: the focused one first, else any other.
+    static var withOpenWindow: WMacWindowModel? {
+        func open(_ m: WMacWindowModel?) -> Bool { m?.window.map { $0.isVisible || $0.isMiniaturized } ?? false }
+        if open(focused) { return focused }
+        return all.lazy.compactMap(\.model).first(where: { open($0) })
+    }
+
+    /// A section asked for while no window is open (the menu bar): the next window to start takes it.
+    private static var pending: WMacSection?
+    static func open(_ section: WMacSection) {
+        if let model = withOpenWindow { model.select(section) } else { pending = section }
+    }
+    static func takePending() -> WMacSection? {
+        defer { pending = nil }
+        return pending
+    }
     static var current: WMacWindowModel? { focused ?? all.lazy.compactMap(\.model).first }
 }
 
-/// Live Activities are an iPhone feature: on the Mac a simulation simply runs in its window.
+/// Live Activities are an iPhone feature: on the Mac the same calls feed the menu bar's «وجاهة الآن»
+/// (WMacLiveStatus), in memory only. Step, count, start time and the catalogue title; never an answer or score.
 @MainActor
 enum WijahaLive {
-    static func begin(title: String, state: WijahaLiveState) {}
-    static func update(_ state: WijahaLiveState) {}
-    static func finish(_ state: WijahaLiveState) {}
-    static func leave() {}
+    static func begin(title: String, state: WijahaLiveState) { WMacLiveStatus.shared.begin(title: title, state: state) }
+    static func update(_ state: WijahaLiveState) { WMacLiveStatus.shared.update(state) }
+    static func finish(_ state: WijahaLiveState) { WMacLiveStatus.shared.update(WijahaLiveRules.finished(from: state)) }
+    static func leave() { WMacLiveStatus.shared.clear() }
 }
 
 // MARK: - وجاهة on the Mac: the web's own tokens (DESIGN.md), nothing new

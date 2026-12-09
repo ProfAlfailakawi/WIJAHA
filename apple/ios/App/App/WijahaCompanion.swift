@@ -108,6 +108,13 @@ final class WijahaCompanion {
         ShellModel.shared.whenSignedIn { WijahaNative.shared.requestScenario(scenario) }
     }
 
+    /// The Control Center control: the home request box, empty. Nothing is written into it or sent.
+    func openAskBox() {
+        ShellModel.shared.open(WijahaScreen.home.root)
+        guard let req = WPageRequest.prefill(nil) else { return }
+        ShellModel.shared.whenSignedIn { WijahaNative.shared.requestPage(req) }
+    }
+
     // MARK: Spotlight
 
     /// The person's projects (the Projects screen's list, and the page's recent ones), in the protected index.
