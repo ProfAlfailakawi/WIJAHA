@@ -10,6 +10,9 @@
 #     --substitutions=COMMIT_SHA=$(git rev-parse HEAD) --project wijaha
 # Then, only if deploy/hosting or firebase.json changed:
 #   firebase deploy --only hosting --project wijaha
+# Deploy the service only through this file: it freezes the serving revision first (see the
+# deploy step). A plain `gcloud run services update` skips the freeze; writes made on the old
+# revision during the switch then end up in gs://<bucket>/wijaha.dump.superseded-* (kept 7 days).
 # After deploy, the startup log must show "Restored snapshot from gs://..."
 # (user data survived); otherwise roll back with
 #   gcloud run services update-traffic wijaha --region europe-west1 --to-revisions=<previous>=100
@@ -20,19 +23,38 @@ steps:
   - name: 'gcr.io/cloud-builders/docker'
     args: ['push', 'europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/wijaha:$COMMIT_SHA']
 
+  # Freeze, then deploy. The serving revision takes its final snapshot and pauses writes
+  # (POST/PATCH/DELETE get 503 "retry in a minute" for about a minute), the new revision restores
+  # that snapshot at startup, and traffic moves to it: no write is lost between revisions.
+  # The call carries a Google ID token of this build's service account (the service's own runtime
+  # account), checked by server.ts; it is not public. If the deploy fails the freeze is lifted
+  # (it also expires by itself after 15 minutes).
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
-    entrypoint: 'gcloud'
+    entrypoint: 'bash'
     args:
-      - 'run'
-      - 'deploy'
-      - 'wijaha'
-      - '--image=europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/wijaha:$COMMIT_SHA'
-      - '--region=europe-west1'
-      - '--platform=managed'
-      - '--quiet'
+      - '-c'
+      - |
+        set -u
+        URL="$$(gcloud run services describe wijaha --region=europe-west1 --format='value(status.url)')"
+        TOKEN="$$(gcloud auth print-identity-token --audiences="$$URL" 2>/dev/null || curl -sf -H 'Metadata-Flavor: Google' "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=$$URL&format=full")"
+        CODE="$$(curl -s -o /tmp/freeze.out -w '%{http_code}' --max-time 180 -X POST -H "X-Wijaha-Deploy-Token: $$TOKEN" "$$URL/internal/freeze")"
+        echo "freeze: HTTP $$CODE $$(cat /tmp/freeze.out)"
+        FROZE=0
+        if [ "$$CODE" = 200 ]; then FROZE=1
+        elif [ "$$CODE" = 404 ]; then echo "WARN: serving revision has no deploy freeze (older build); deploying without it"
+        else echo "freeze failed; not deploying"; exit 1
+        fi
+        if ! gcloud run deploy wijaha --image=europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/wijaha:$COMMIT_SHA --region=europe-west1 --platform=managed --quiet $_DEPLOY_FLAGS; then
+          if [ "$$FROZE" = 1 ]; then curl -s -X POST -H "X-Wijaha-Deploy-Token: $$TOKEN" "$$URL/internal/unfreeze"; echo; fi
+          exit 1
+        fi
 
 images:
   - 'europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/wijaha:$COMMIT_SHA'
+
+substitutions:
+  # Optional extra flags for one deploy (for example --update-env-vars=...). Empty by default.
+  _DEPLOY_FLAGS: ''
 
 timeout: '1800s'
 

@@ -318,6 +318,101 @@ export async function buildExpressApp() {
   // Security Headers & strict CSP with per-request nonce (Section 21.6 / C10)
   app.use(applySecurityHeadersMiddleware(appEnv));
 
+  // ---------------------------------------------------------------------------
+  // Deploy freeze (cloudbuild.yaml). Before a new revision starts, the build asks the serving
+  // revision to take its final snapshot and stop accepting writes, so the new revision restores
+  // everything and no write is lost between revisions. Only the service's own runtime service
+  // account (the Cloud Build account) can call it: a Google-signed ID token for this exact URL,
+  // checked here. Expires by itself after 15 minutes if the deploy never completes.
+  // ---------------------------------------------------------------------------
+  const FREEZE_FILE = '/tmp/wijaha.frozen';
+  let frozenUntil = 0;
+  const isFrozen = () => Date.now() < frozenUntil;
+  let ownServiceAccountEmail: string | null = null;
+  const getOwnServiceAccountEmail = async (): Promise<string | null> => {
+    if (process.env.DEPLOY_CALLER_EMAIL) return process.env.DEPLOY_CALLER_EMAIL;
+    if (ownServiceAccountEmail) return ownServiceAccountEmail;
+    try {
+      const r = await fetch(
+        'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/email',
+        { headers: { 'Metadata-Flavor': 'Google' }, signal: AbortSignal.timeout(3000) },
+      );
+      if (r.ok) ownServiceAccountEmail = (await r.text()).trim();
+    } catch {
+      /* not on Cloud Run */
+    }
+    return ownServiceAccountEmail;
+  };
+  const verifyDeployCaller = async (req: Request): Promise<boolean> => {
+    const idToken = String(req.get('x-wijaha-deploy-token') || '').trim();
+    const expectedEmail = await getOwnServiceAccountEmail();
+    if (!idToken || !expectedEmail) return false;
+    try {
+      // Google checks the signature and expiry; we check audience, issuer and caller.
+      const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!r.ok) return false;
+      const p = (await r.json()) as { aud?: string; iss?: string; email?: string; email_verified?: string | boolean };
+      return (
+        p.aud === `https://${req.get('host')}` &&
+        (p.iss === 'https://accounts.google.com' || p.iss === 'accounts.google.com') &&
+        String(p.email_verified) === 'true' &&
+        p.email === expectedEmail
+      );
+    } catch {
+      return false;
+    }
+  };
+  const runSnapshot = () =>
+    new Promise<{ ok: boolean; out: string }>((resolve) => {
+      import('node:child_process').then(({ execFile }) => {
+        execFile('sh', [path.join(process.cwd(), 'deploy/snapshot.sh'), 'dump'], { timeout: 150_000 }, (err, stdout, stderr) =>
+          resolve({ ok: !err, out: `${stdout}${stderr}`.trim().slice(-500) }),
+        );
+      });
+    });
+  app.post('/internal/freeze', async (req, res) => {
+    if (!(await verifyDeployCaller(req))) {
+      res.status(404).end();
+      return;
+    }
+    frozenUntil = Date.now() + 15 * 60_000;
+    fs.writeFileSync(FREEZE_FILE, String(Math.floor(frozenUntil / 1000)));
+    if (!process.env.STATE_BUCKET) {
+      res.json({ ok: true, snapshot: 'none (no STATE_BUCKET)' });
+      return;
+    }
+    const snap = await runSnapshot();
+    if (!snap.ok) {
+      frozenUntil = 0;
+      fs.rmSync(FREEZE_FILE, { force: true });
+      console.error(`deploy freeze: snapshot failed, unfrozen: ${snap.out}`);
+      res.status(500).json({ ok: false, detail: snap.out });
+      return;
+    }
+    console.log(`deploy freeze: writes paused, final snapshot taken (${snap.out})`);
+    res.json({ ok: true, detail: snap.out });
+  });
+  app.post('/internal/unfreeze', async (req, res) => {
+    if (!(await verifyDeployCaller(req))) {
+      res.status(404).end();
+      return;
+    }
+    frozenUntil = 0;
+    fs.rmSync(FREEZE_FILE, { force: true });
+    console.log('deploy freeze: lifted');
+    res.json({ ok: true });
+  });
+  app.use('/api', (req, res, next) => {
+    if (isFrozen() && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      res.setHeader('Retry-After', '60');
+      sendApiError(res, 503, 'MAINTENANCE', 'errors.internalError');
+      return;
+    }
+    next();
+  });
+
   app.use('/api', attachActorMiddleware);
 
   // Shared demo accounts (uid "demo:…", used by App Review) stay inside their seeded demo orgs:
@@ -352,6 +447,7 @@ export async function buildExpressApp() {
     res.json({
       demoLoginEnabled: appEnv.demoLoginEnabled,
       emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
+      emailLinkSignInEnabled: !appEnv.emailCodeSignInEnabled && Boolean(appEnv.FIREBASE_PROJECT_ID),
       demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
       aiMode: getAiProviderStatus().mode,
@@ -453,6 +549,7 @@ export async function buildExpressApp() {
           aiMode: getAiProviderStatus().mode,
           demoLoginEnabled: appEnv.demoLoginEnabled,
       emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
+      emailLinkSignInEnabled: !appEnv.emailCodeSignInEnabled && Boolean(appEnv.FIREBASE_PROJECT_ID),
       demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
         });
@@ -490,6 +587,7 @@ export async function buildExpressApp() {
         aiMode: getAiProviderStatus().mode,
         demoLoginEnabled: appEnv.demoLoginEnabled,
       emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
+      emailLinkSignInEnabled: !appEnv.emailCodeSignInEnabled && Boolean(appEnv.FIREBASE_PROJECT_ID),
       demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
       });

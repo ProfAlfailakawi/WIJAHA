@@ -24,6 +24,7 @@ export function SignInModal() {
     signInWithGoogle,
     sendMagicCode,
     verifyMagicCode,
+    sendEmailLink,
     signInDemoAccount,
   } = useAuth();
 
@@ -35,6 +36,21 @@ export function SignInModal() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   // Email codes need a real mailer; without one the server refuses them, so only Google is offered.
   const emailCodeOn = state.emailCodeSignInEnabled !== false;
+  // Without a mailer, the website signs in by email with a Firebase sign-in link. Inside the apps the
+  // link would open in the browser, not the app, so the apps keep Google only.
+  const emailLinkOn = !emailCodeOn && state.emailLinkSignInEnabled === true && !isNativeApp() && !isMacAppShell();
+  const [linkSent, setLinkSent] = useState(false);
+
+  const handleSendLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setBusy(true);
+    setErrorMsg(null);
+    const ok = await sendEmailLink(email.trim());
+    setBusy(false);
+    if (ok) setLinkSent(true);
+    else setErrorMsg(locale === 'ar' ? 'تعذّر إرسال الرابط. تحقق من البريد وأعد المحاولة.' : 'Could not send the link. Check the email and try again.');
+  };
 
   const demoAccounts = [
     {
@@ -138,7 +154,37 @@ export function SignInModal() {
           {t.auth.googleBtn}
         </Button>
 
-        {!emailCodeOn ? (
+        {emailLinkOn ? (
+          <div className="border-t border-[var(--line)] pt-4">
+            {!linkSent ? (
+              <form onSubmit={(e) => void handleSendLink(e)} className="space-y-3">
+                <label className="block text-xs font-normal text-[var(--ink-2)]">
+                  {locale === 'ar' ? 'أو ادخل برابط يصل إلى بريدك' : 'Or sign in with a link sent to your email'}
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@organization.org"
+                    dir="ltr"
+                    className="flex-1 min-w-0 w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm text-[var(--ink)]"
+                  />
+                  <Button type="submit" variant="secondary" loading={busy} className="w-full sm:w-auto shrink-0">
+                    {locale === 'ar' ? 'أرسل الرابط' : 'Send link'}
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <p className="text-xs text-[var(--ink-2)]">
+                {locale === 'ar'
+                  ? `أرسلنا رابط الدخول إلى ${email}. افتحه من هذا المتصفح لإكمال الدخول.`
+                  : `We sent a sign-in link to ${email}. Open it in this browser to finish.`}
+              </p>
+            )}
+          </div>
+        ) : !emailCodeOn ? (
           <p className="text-xs text-[var(--ink-3)]">
             {locale === 'ar'
               ? 'الدخول متاح حاليًا بحساب Google فقط.'
