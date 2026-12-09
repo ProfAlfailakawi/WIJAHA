@@ -78,3 +78,17 @@ BASE=http://localhost:3000 node scripts/e2e/budget.cjs
 | `member@individual.demo` | `user` | الباقة المجانية (`free`) — 15 نتيجة شهرياً وتصدير بعلامة مائية |
 | `yousef@wijaha.demo` | `senior_reviewer` | اعتماد القواعد عالية الحساسية (`sensitivity = high`) في طابور المراجعة |
 | `admin@wijaha.demo` | `platform_admin` | وصول كامل للوحة الحوكمة `/admin` وتشغيل الاختبارات وضبط توزيع الإيراد |
+
+---
+
+## النشر (Deploy)
+
+من فرع `main` نظيف:
+
+```bash
+gcloud builds submit --config cloudbuild.yaml --substitutions=COMMIT_SHA=$(git rev-parse HEAD) --project wijaha
+# فقط إذا تغيّرت ملفات الاستضافة (deploy/hosting أو firebase.json):
+firebase deploy --only hosting --project wijaha
+```
+
+التفاصيل في `AGENTS.md` وفي تعليق رأس `cloudbuild.yaml`.

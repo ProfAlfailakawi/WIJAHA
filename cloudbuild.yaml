@@ -1,0 +1,40 @@
+# Cloud Build deploy for WIJAHA (same pattern as NAHJ / Admin-New-2026).
+# Builds the Dockerfile, pushes it to Artifact Registry in this project and
+# replaces ONLY the image of Cloud Run service "wijaha" (europe-west1).
+# Env vars, secrets (anthropic-api-key, session-secret ...), STATE_BUCKET,
+# scaling (min 0 / max 1), CPU/memory, timeout and traffic settings on the
+# service are preserved by Cloud Run. No min instances, so it stays zero cost.
+#
+# Run manually from a clean main (no trigger, so merging does not deploy):
+#   gcloud builds submit --config cloudbuild.yaml \
+#     --substitutions=COMMIT_SHA=$(git rev-parse HEAD) --project wijaha
+# Then, only if deploy/hosting or firebase.json changed:
+#   firebase deploy --only hosting --project wijaha
+# After deploy, the startup log must show "Restored snapshot from gs://..."
+# (user data survived); otherwise roll back with
+#   gcloud run services update-traffic wijaha --region europe-west1 --to-revisions=<previous>=100
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/wijaha:$COMMIT_SHA', '.']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/wijaha:$COMMIT_SHA']
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'wijaha'
+      - '--image=europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/wijaha:$COMMIT_SHA'
+      - '--region=europe-west1'
+      - '--platform=managed'
+      - '--quiet'
+
+images:
+  - 'europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/wijaha:$COMMIT_SHA'
+
+timeout: '1800s'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
