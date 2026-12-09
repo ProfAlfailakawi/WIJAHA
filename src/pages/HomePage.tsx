@@ -12,6 +12,9 @@ import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import { previewUnderstanding, type PreviewIcon } from '../lib/understanding-preview';
 import { NATIVE_DRAFT_EVENT } from '../native/nativeData';
+import { LiveMajlis } from '../components/visuals/LiveMajlis';
+import { tipOfDay } from '../shared/today.ts';
+import type { Guest } from '../shared/visuals/precedence.ts';
 
 const DRAFT_QUERY_KEY = 'wijaha_draft_query';
 
@@ -94,6 +97,11 @@ export function HomePage() {
   const SendIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
   const exampleIcons = [Utensils, Handshake, Plane];
   const recent = state.authenticated ? (state.recentProjects ?? []).slice(0, 3) : [];
+  const tip = useMemo(() => tipOfDay(new Date()), []);
+  /** Sample guests for the home majlis: one per rank, so every drop teaches one rule. */
+  const sampleGuests = useMemo<Guest[]>(() => (ar
+    ? [{ id: 'g1', name: 'سالم', title: 'سفير' }, { id: 'g2', name: 'خالد', title: 'وزير' }, { id: 'g3', name: 'نورة', title: 'مستشار' }, { id: 'g4', name: 'فهد', title: 'وكيل وزارة' }]
+    : [{ id: 'g1', name: 'Salem', title: 'Ambassador' }, { id: 'g2', name: 'Khalid', title: 'Minister' }, { id: 'g3', name: 'Noura', title: 'Adviser' }, { id: 'g4', name: 'Fahad', title: 'Undersecretary' }]), [ar]);
 
   return (
     <AppShell minimalHome>
@@ -162,6 +170,15 @@ export function HomePage() {
             </div>
           </form>
 
+          <p className="wj-today" data-testid="home-today">
+            <span className="wj-today-label">{L('اليوم', 'Today')}</span>
+            {recent.length > 0 ? (
+              <span>{L('أكمل من حيث توقفت: ', 'Pick up where you left off: ')}<Link to={`/projects/${recent[0].id}`} className="wj-today-link">{recent[0].title}</Link></span>
+            ) : (
+              <span>{ar ? tip.ar : tip.en}</span>
+            )}
+          </p>
+
           {recent.length > 0 && (
             <nav aria-label={t.home.recentProjects} className="mt-4 flex flex-wrap items-center justify-center gap-2">
               {recent.map((p) => (
@@ -175,6 +192,14 @@ export function HomePage() {
         </div>
 
         <Link to="/about" className="wj-home-how">{L('كيف تعمل وجاهة؟', 'How does Wijaha work?')}</Link>
+      </section>
+      <section className="wj-home-majlis px-4 sm:px-6 pb-8" aria-label={L('جرّب المجلس الحي', 'Try the live majlis')}>
+        <div className="max-w-3xl mx-auto">
+          <LiveMajlis guests={sampleGuests} hostName={L('المضيف', 'Host')} ar={ar} maxGuests={4} />
+          <p className="mt-3 text-center">
+            <Link to="/seating" className="wj-home-how">{L('رتّب ضيوفك أنت في مولّد الجلوس', 'Seat your own guests in the seating studio')}</Link>
+          </p>
+        </div>
       </section>
     </AppShell>
   );
