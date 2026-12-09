@@ -12,7 +12,8 @@ struct WijahaHomeScreen: View {
     #endif
     @ObservedObject private var native = WijahaNative.shared
     @EnvironmentObject private var actions: WijahaHostActions
-    @State private var query = ""
+    /// The draft stays in the box, as the page keeps it (`wijaha_draft_query`): back from the answer, it is still there.
+    @SceneStorage("wijaha_draft_query") private var query = ""
     @State private var placeholderIndex = 0
     @FocusState private var focused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -42,8 +43,11 @@ struct WijahaHomeScreen: View {
             ScrollView {
                 VStack(spacing: KitTheme.Space.xl) {
                     VStack(spacing: 10) {
-                        Text(ar ? "وجاهة" : "WIJAHA").font(.system(.largeTitle, design: .serif).weight(.bold)).foregroundStyle(KitTheme.textPrimary)
-                            .accessibilityAddTraits(.isHeader)
+                        HStack(spacing: 12) {
+                            WijahaEmblem(size: 56)
+                            Text(ar ? "وجاهة" : "WIJAHA").font(WijahaType.display(.largeTitle)).foregroundStyle(KitTheme.textPrimary)
+                                .accessibilityAddTraits(.isHeader)
+                        }
                         Text(ar ? "اكتب مناسبتك، ونجهّز لك الباقي" : "Describe your occasion and we prepare the rest")
                             .font(.title3).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.center)
                     }
@@ -154,7 +158,6 @@ struct WijahaHomeScreen: View {
         KitHaptics.tap()
         native.submitQuery(q)
         actions.showPage()
-        query = ""
     }
 
     private static func symbol(_ icon: String) -> String {
@@ -227,34 +230,95 @@ struct FlowLayout: Layout {
 struct WijahaToolsScreen: View {
     @ObservedObject private var native = WijahaNative.shared
     @EnvironmentObject private var actions: WijahaHostActions
+    @Environment(\.dynamicTypeSize) private var typeSize
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var wide: Bool { sizeClass == .regular }
+    #else
+    private var wide: Bool { true }
+    #endif
     private var ar: Bool { native.arabic }
+
+    /// The page's density: three tiles a row on a phone, more on a wide screen; two at accessibility sizes.
+    private var columns: [GridItem] {
+        if wide { return [GridItem(.adaptive(minimum: 168), spacing: 20)] }
+        let count = typeSize.isAccessibilitySize ? 2 : 3
+        return Array(repeating: GridItem(.flexible(), spacing: KitTheme.Space.m), count: count)
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: KitTheme.Space.m)], spacing: KitTheme.Space.m) {
-                    ForEach(WTools.all) { tool in
-                        Button { actions.open(tool.path) } label: {
-                            VStack(spacing: 12) {
-                                Image(systemName: tool.symbol).font(.title).foregroundStyle(WijahaTheme.gold)
-                                    .frame(height: 36).accessibilityHidden(true)
-                                Text(tool.title(arabic: ar)).font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
-                                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 112).padding(.vertical, 8)
-                            .kitCard(padding: KitTheme.Space.m)
+                VStack(alignment: .leading, spacing: KitTheme.Space.xl) {
+                    WijahaPageHead(ar ? "الأدوات" : "Tools")
+                    LazyVGrid(columns: columns, spacing: wide ? 20 : KitTheme.Space.m) {
+                        ForEach(WTools.all) { tool in
+                            Button { actions.open(tool.path) } label: { ToolTile(tool: tool, arabic: ar, wide: wide) }
+                                .buttonStyle(ToolTilePress())
+                                .accessibilityHint(ar ? "يفتح الأداة" : "Opens the tool")
                         }
-                        .buttonStyle(KitPress())
-                        .accessibilityHint(ar ? "يفتح الأداة" : "Opens the tool")
                     }
                 }
                 .padding(KitTheme.Space.l)
                 .wijahaReadable(1000)
             }
             .kitBackdrop()
-            .navigationTitle(ar ? "الأدوات" : "Tools")
-            .wijahaTitleDisplay(large: true)
+            .wijahaHeadTitle(ar ? "الأدوات" : "Tools")
             .toolbar { WijahaMenu(arabic: ar, refresh: nil, openWeb: { actions.open("/tools") }) }
         }
+    }
+}
+
+/// A tool tile as the page draws it (`.wj-toolcard`): the icon in a gold-tint tile (a ringed seal on a wide
+/// screen) that fills with gold while pressed.
+private struct ToolTile: View {
+    let tool: WTool
+    let arabic: Bool
+    let wide: Bool
+    @Environment(\.isToolPressed) private var pressed
+
+    var body: some View {
+        VStack(spacing: wide ? 12 : 10) {
+            icon
+            Text(tool.title(arabic: arabic)).font(wide ? .body.weight(.semibold) : .footnote.weight(.semibold))
+                .foregroundStyle(KitTheme.textPrimary)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: wide ? 148 : 112)
+        .kitCard(padding: wide ? KitTheme.Space.l : KitTheme.Space.s + 2)
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        let glyph = Image(systemName: tool.symbol).font(wide ? .title2 : .title3)
+            .foregroundStyle(pressed ? WijahaTheme.onPrimary : WijahaTheme.goldInk)
+        if wide {
+            glyph.frame(width: 60, height: 60)
+                .background(Circle().fill(pressed ? WijahaTheme.gold : WijahaTheme.gold.opacity(0.14)))
+                .overlay(Circle().strokeBorder(WijahaTheme.gold.opacity(0.45), lineWidth: 1))
+                .padding(6)
+                .overlay(Circle().strokeBorder(WijahaTheme.gold.opacity(0.25), lineWidth: 1))
+                .accessibilityHidden(true)
+        } else {
+            glyph.frame(width: 48, height: 48)
+                .background(pressed ? WijahaTheme.gold : WijahaTheme.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct ToolPressedKey: EnvironmentKey { static let defaultValue = false }
+private extension EnvironmentValues {
+    var isToolPressed: Bool {
+        get { self[ToolPressedKey.self] }
+        set { self[ToolPressedKey.self] = newValue }
+    }
+}
+
+/// KitPress's feel, and the tile learns it is pressed (the icon fills with gold, as on hover in the page).
+private struct ToolTilePress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        KitPress().makeBody(configuration: configuration)
+            .environment(\.isToolPressed, configuration.isPressed)
     }
 }

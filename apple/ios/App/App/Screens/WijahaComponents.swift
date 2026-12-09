@@ -272,3 +272,149 @@ struct WijahaSignInPrompt: View {
                      actionTitle: arabic ? "دخول" : "Sign in", action: signIn)
     }
 }
+
+// MARK: - The page's signature: emblem, star lattice, page head, demo notice
+
+/// The brand mark exactly as the page draws it (`WijahaEmblem`, viewBox 36): an ink rounded square, a gold
+/// diamond and a gold dot. Same geometry, same colours; never redrawn.
+struct WijahaEmblem: View {
+    var size: CGFloat = 56
+    var body: some View {
+        Canvas { ctx, canvas in
+            let k = canvas.width / 36
+            let square = Path(roundedRect: CGRect(x: 4 * k, y: 4 * k, width: 28 * k, height: 28 * k), cornerRadius: 6 * k)
+            ctx.stroke(square, with: .color(KitTheme.textPrimary), lineWidth: 1.5 * k)
+            var diamond = Path()
+            diamond.move(to: CGPoint(x: 18 * k, y: 8.5 * k))
+            diamond.addLine(to: CGPoint(x: 26.5 * k, y: 18 * k))
+            diamond.addLine(to: CGPoint(x: 18 * k, y: 27.5 * k))
+            diamond.addLine(to: CGPoint(x: 9.5 * k, y: 18 * k))
+            diamond.closeSubpath()
+            ctx.stroke(diamond, with: .color(WijahaTheme.gold), lineWidth: 1.5 * k)
+            ctx.fill(Path(ellipseIn: CGRect(x: 15.8 * k, y: 15.8 * k, width: 4.4 * k, height: 4.4 * k)), with: .color(WijahaTheme.gold))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The brand's eight-point star lattice (the page's 72-pt tile: two 36-pt squares, one turned 45°, and a 6-pt ring).
+struct WijahaStarLattice: View {
+    var lineWidth: CGFloat = 1
+    var body: some View {
+        Canvas { ctx, canvas in
+            let tile: CGFloat = 72
+            var path = Path()
+            var y: CGFloat = 0
+            while y < canvas.height {
+                var x: CGFloat = 0
+                while x < canvas.width {
+                    let c = CGPoint(x: x + 36, y: y + 36)
+                    path.addRect(CGRect(x: x + 18, y: y + 18, width: 36, height: 36))
+                    let r: CGFloat = 18 * 2.squareRoot()
+                    path.move(to: CGPoint(x: c.x, y: c.y - r))
+                    path.addLine(to: CGPoint(x: c.x + r, y: c.y))
+                    path.addLine(to: CGPoint(x: c.x, y: c.y + r))
+                    path.addLine(to: CGPoint(x: c.x - r, y: c.y))
+                    path.closeSubpath()
+                    path.addEllipse(in: CGRect(x: c.x - 6, y: c.y - 6, width: 12, height: 12))
+                    x += tile
+                }
+                y += tile
+            }
+            ctx.stroke(path, with: .color(WijahaTheme.gold), lineWidth: lineWidth)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// «سيناريو تجريبي»: the page's demo-content notice (a gold dot and the label on a quiet tile).
+struct WijahaDemoNotice: View {
+    let arabic: Bool
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle().fill(WijahaTheme.gold).frame(width: 6, height: 6).accessibilityHidden(true)
+            Text(arabic ? "سيناريو تجريبي" : "Demo Scenario").font(.caption)
+        }
+        .foregroundStyle(KitTheme.textSecondary)
+        .padding(.horizontal, 10).padding(.vertical, 4)
+        .background(KitTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(KitTheme.separator, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+enum WijahaType {
+    /// The page's display face (Amiri / Cormorant Garamond) is a serif: the system serif carries it natively,
+    /// with Dynamic Type and Arabic shaping.
+    static func display(_ style: Font.TextStyle = .title) -> Font { .system(style, design: .serif).weight(.bold) }
+}
+
+/// The page head (`.wj-page-head`): a serif title with a 44 × 2 gold rule under it; on a wide screen the star
+/// lattice returns as one quiet band at the trailing end, fading toward the title.
+struct WijahaPageHead<Trailing: View>: View {
+    let title: String
+    @ViewBuilder var trailing: () -> Trailing
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var wide: Bool { sizeClass == .regular }
+    #else
+    private var wide: Bool { true }
+    #endif
+
+    init(_ title: String, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.title = title
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 16) { heading; Spacer(minLength: 8); trailing() }
+            VStack(alignment: .leading, spacing: 12) { heading; trailing() }
+        }
+        .frame(maxWidth: .infinity, minHeight: wide ? 96 : nil, alignment: .leading)
+        .background {
+            if wide {
+                GeometryReader { geo in
+                    WijahaStarLattice()
+                        .opacity(0.28)
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.8)],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .flipsForRightToLeftLayoutDirection(true)
+                        .frame(width: min(geo.size.width * 0.46, 560))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                }
+                .padding(.top, -24)
+            }
+        }
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(WijahaType.display(wide ? .largeTitle : .title)).foregroundStyle(KitTheme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Capsule().fill(WijahaTheme.gold).frame(width: 44, height: 2).accessibilityHidden(true)
+        }
+    }
+}
+
+extension WijahaPageHead where Trailing == EmptyView {
+    init(_ title: String) { self.init(title) { EmptyView() } }
+}
+
+extension View {
+    /// A screen whose title is drawn by the page head inside its content: the bar keeps the title (back button,
+    /// app switcher, accessibility) but shows it small, so the serif head is the one the eye reads.
+    @ViewBuilder
+    func wijahaHeadTitle(_ title: String) -> some View {
+        #if os(iOS)
+        self.navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) } }
+        #else
+        self.navigationTitle(title)
+        #endif
+    }
+}

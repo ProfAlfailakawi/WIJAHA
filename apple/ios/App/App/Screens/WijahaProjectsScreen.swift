@@ -54,6 +54,7 @@ struct WijahaProjectsScreen: View {
     @State private var query = ""
     @State private var pendingDelete: WProject?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var ar: Bool { native.arabic }
 
@@ -72,8 +73,12 @@ struct WijahaProjectsScreen: View {
             }
             .kitBackdrop()
             .navigationTitle(ar ? "مشاريعي المحفوظة" : "My saved projects")
-            .navigationBarTitleDisplayMode(.large)
+            // On a wide screen the serif page head carries the title (as on the page); the bar keeps it small and quiet.
+            .navigationBarTitleDisplayMode(sizeClass == .regular ? .inline : .large)
             .toolbar {
+                if sizeClass == .regular, native.isSignedIn {
+                    ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) }
+                }
                 WijahaMenu(arabic: ar, refresh: native.isSignedIn ? { Task { await projects.load(force: true) } } : nil,
                            openWeb: { actions.open("/projects") })
             }
@@ -101,6 +106,8 @@ struct WijahaProjectsScreen: View {
             if all.isEmpty {
                 KitEmptyView(symbol: "folder", title: ar ? "لا مشاريع بعد. ابدأ بسؤال من الصفحة الرئيسية." : "No projects yet. Start with a question on the home page.",
                              actionTitle: ar ? "ابدأ من الصفحة الرئيسية" : "Start from the home page") { model.open("/") }
+            } else if sizeClass == .regular {
+                cards(shown)
             } else {
                 List {
                     ForEach(shown) { p in
@@ -137,6 +144,45 @@ struct WijahaProjectsScreen: View {
                 .wijahaReadable(900)
             }
         }
+    }
+
+    private func open(_ p: WProject) {
+        actions.open("/projects/" + (p.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? p.id))
+    }
+
+    /// iPad, Duo open: the page's card grid (`.wj-itemgrid`): bordered surface cards in two columns, a serif page
+    /// head with its gold rule; delete stays one long press away, with the same confirmation.
+    private func cards(_ shown: [WProject]) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: KitTheme.Space.xl) {
+                WijahaPageHead(ar ? "مشاريعي المحفوظة" : "My saved projects")
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: KitTheme.Space.xl), GridItem(.flexible(), spacing: KitTheme.Space.xl)],
+                          spacing: KitTheme.Space.xl) {
+                    ForEach(shown) { p in
+                        Button { open(p) } label: { ProjectRow(project: p, arabic: ar).padding(.vertical, 4).kitCard() }
+                            .buttonStyle(KitPress())
+                            .opacity(projects.deleting.contains(p.id) ? 0.4 : 1)
+                            .contextMenu {
+                                Button { open(p) } label: { Label(ar ? "افتح" : "Open", systemImage: "folder") }
+                                Button(role: .destructive) { KitHaptics.warning(); pendingDelete = p } label: {
+                                    Label(ar ? "حذف المشروع" : "Delete project", systemImage: "trash")
+                                }
+                            }
+                            .accessibilityAction(named: Text(ar ? "حذف المشروع" : "Delete project")) { pendingDelete = p }
+                    }
+                }
+                if shown.isEmpty {
+                    Text(ar ? "لا نتائج لهذا البحث." : "No results for this search.")
+                        .font(.subheadline).foregroundStyle(KitTheme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+            }
+            .padding(KitTheme.Space.l)
+            .wijahaReadable(1000)
+        }
+        .refreshable { await projects.load(force: true) }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic),
+                    prompt: ar ? "ابحث في مشاريعك…" : "Search your projects…")
     }
 }
 

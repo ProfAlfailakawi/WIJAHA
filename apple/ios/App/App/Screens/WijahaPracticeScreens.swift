@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import AVFoundation
 
 // MARK: - التدريب: القائمة، المشغّل، التقرير
 
@@ -20,10 +21,16 @@ struct WijahaPracticeScreen: View {
         NavigationStack(path: $path) {
             KitResourceView(resource: list, retry: { Task { await load(force: true) } }) { payload in
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: KitTheme.Space.m)], spacing: KitTheme.Space.m) {
-                        ForEach(payload.scenarios) { sc in
-                            Button { KitHaptics.select(); path.append(.run(sc)) } label: { ScenarioCard(scenario: sc, arabic: ar) }
+                    VStack(alignment: .leading, spacing: KitTheme.Space.xl) {
+                        // The page head carries the demo-content label, as the page does (content honesty).
+                        WijahaPageHead(ar ? "المحاكاة" : "Practice") { WijahaDemoNotice(arabic: ar) }
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: KitTheme.Space.xl)], spacing: KitTheme.Space.l) {
+                            ForEach(Array(payload.scenarios.enumerated()), id: \.element.id) { index, sc in
+                                Button { KitHaptics.select(); path.append(.run(sc)) } label: {
+                                    ScenarioCard(scenario: sc, arabic: ar, symbol: WScenarioIcon.symbol(at: index))
+                                }
                                 .buttonStyle(KitPress())
+                            }
                         }
                     }
                     .padding(KitTheme.Space.l)
@@ -32,8 +39,7 @@ struct WijahaPracticeScreen: View {
                 .refreshable { await load(force: true) }
             }
             .kitBackdrop()
-            .navigationTitle(ar ? "المحاكاة" : "Practice")
-            .wijahaTitleDisplay(large: true)
+            .wijahaHeadTitle(ar ? "المحاكاة" : "Practice")
             .toolbar { WijahaMenu(arabic: ar, refresh: { Task { await load(force: true) } }, openWeb: { actions.open("/practice") }) }
             .navigationDestination(for: WPracticeRoute.self) { route in
                 switch route {
@@ -73,6 +79,7 @@ struct WijahaPracticeScreen: View {
 private struct ScenarioCard: View {
     let scenario: WScenario
     let arabic: Bool
+    var symbol = "person.2.wave.2"
     private var level: String {
         switch scenario.level {
         case 1: return arabic ? "المستوى 1 · أساسي" : "Level 1 · Basic"
@@ -81,10 +88,10 @@ private struct ScenarioCard: View {
         }
     }
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "person.2.wave.2").font(.title3).foregroundStyle(WijahaTheme.gold)
-                .frame(width: 40, height: 40)
-                .background(WijahaTheme.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        HStack(alignment: .center, spacing: 16) {
+            Image(systemName: symbol).font(.title2).foregroundStyle(WijahaTheme.goldInk)
+                .frame(width: 56, height: 56)
+                .background(WijahaTheme.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 Text(scenario.title(arabic: arabic)).font(.body.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
@@ -98,7 +105,10 @@ private struct ScenarioCard: View {
                 }
             }
             Spacer(minLength: 4)
-            Image(systemName: "play.fill").font(.footnote).foregroundStyle(WijahaTheme.goldInk).accessibilityHidden(true)
+            // Points along the reading direction, as the page's `.wj-flip-rtl`.
+            Image(systemName: "play.fill").font(.footnote).foregroundStyle(WijahaTheme.goldInk)
+                .flipsForRightToLeftLayoutDirection(true)
+                .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .kitCard()
@@ -222,6 +232,10 @@ struct WijahaRunnerScreen: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: KitTheme.Space.l) {
+                        // The whole title, as the page's h1 (the bar's inline title cuts long Arabic titles).
+                        Text(scenario.title(arabic: ar)).font(WijahaType.display(.title2)).foregroundStyle(KitTheme.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
                         progress(position: position, total: steps.count, percent: WSimulation.progressPercent(nodeId: node.id, nodes: sc.nodes))
                         VStack(alignment: .leading, spacing: KitTheme.Space.l) {
                             if let p = node.persona { persona(p) }
@@ -406,7 +420,10 @@ struct WijahaReportScreen: View {
     private func header(_ r: WReport) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             KitChip(text: ar ? "سيناريو تجريبي" : "Demo scenario", tint: KitTheme.textSecondary)
-            Text(WLang.pick(r.scenarioTitleAr, r.scenarioTitleEn, arabic: ar)).font(KitTheme.title()).foregroundStyle(KitTheme.textPrimary)
+            Text(WLang.pick(r.scenarioTitleAr, r.scenarioTitleEn, arabic: ar)).font(WijahaType.display(.title)).foregroundStyle(KitTheme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Capsule().fill(WijahaTheme.gold).frame(width: 44, height: 2).accessibilityHidden(true)
             // Mandatory methodology disclaimer (the page: Section 14.3).
             Label(ar ? "هذا التقييم يقيس الأداء داخل المحاكاة، ولا يغني عن التقييم العملي في الميدان."
                      : "This assessment measures performance inside the simulation and does not replace practical assessment in the field.",
@@ -421,26 +438,7 @@ struct WijahaReportScreen: View {
     }
 
     private func passport(_ r: WReport) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(ar ? "جواز وجاهة: الكفايات السبع" : "Wijaha passport: the seven competencies").font(KitTheme.headline()).accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 10)], spacing: 10) {
-                ForEach(WRadar.axes(r.competencyBreakdown), id: \.code) { ax in
-                    VStack(spacing: 4) {
-                        Text(ax.code).font(.headline.monospaced()).foregroundStyle(ax.pct != nil ? WijahaTheme.goldInk : KitTheme.textSecondary)
-                        Text(ax.pct.map { "\($0)%" } ?? (ar ? "لم تُقيَّم في هذه الجلسة" : "not assessed in this session"))
-                            .font(.caption).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 68).padding(8)
-                    .background(ax.pct != nil ? WijahaTheme.gold.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: KitTheme.Radius.s, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.s, style: .continuous)
-                        .strokeBorder(ax.pct != nil ? WijahaTheme.gold : KitTheme.separator, style: StrokeStyle(lineWidth: 1, dash: ax.pct != nil ? [] : [3, 3])))
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(WCompetency.label(ax.code, arabic: ar))
-                    .accessibilityValue(ax.pct.map { "\($0)%" } ?? (ar ? "لم تُقيَّم" : "not assessed"))
-                }
-            }
-        }
-        .kitCard()
+        WijahaPassport(axes: WRadar.axes(r.competencyBreakdown), arabic: ar)
     }
 
     private func breakdown(_ r: WReport) -> some View {
@@ -559,7 +557,7 @@ struct WijahaReportScreen: View {
             Text(s.serviceTitle).font(.body.weight(.bold))
             Text(s.reason).font(.subheadline).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button { actions.open("/request/\(s.serviceId)?trigger=\(s.trigger)") } label: { Text(ar ? "اطلب مراجعة الخبير" : "Request Expert Review") }
+                Button { actions.open(WExpertLink.path(s)) } label: { Text(ar ? "اطلب مراجعة الخبير" : "Request Expert Review") }
                     .buttonStyle(.borderedProminent).tint(WijahaTheme.primary)
                 Button { withAnimation { dismissedBridge = true } } label: { Text(ar ? "لا، شكراً" : "No, thanks") }.buttonStyle(.borderless)
             }
@@ -620,5 +618,148 @@ struct RadarChart: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Radar")
         .accessibilityValue(axes.compactMap { a in a.pct.map { "\(a.code) \($0)%" } }.joined(separator: ", "))
+    }
+}
+
+// MARK: - جواز وجاهة: diamond seals stamped one after another (the page's PassportSeals)
+
+/// Each competency is a diamond seal: stamped in gold when it was assessed, dashed and empty when not. The seals
+/// stamp in one by one (360 ms apart) with a soft haptic thud; «أعد الختم بالصوت» replays them with the page's
+/// paper thud. Nothing sounds unless the person presses that button. With Reduce Motion the seals simply appear.
+struct WijahaPassport: View {
+    let axes: [WRadar.Axis]
+    let arabic: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var stamped: Set<String> = []
+    @State private var run = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(arabic ? "جواز وجاهة: الكفايات السبع" : "Wijaha passport: the seven competencies")
+                    .font(WijahaType.display(.title3)).foregroundStyle(KitTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                if !reduceMotion {
+                    Button { replay() } label: {
+                        Label(arabic ? "أعد الختم بالصوت" : "Stamp again with sound", systemImage: "speaker.wave.2")
+                            .font(.caption.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
+                            .padding(.horizontal, 14).frame(minHeight: 40)
+                            .background(KitTheme.surface, in: Capsule())
+                            .overlay(Capsule().strokeBorder(KitTheme.separator, lineWidth: 1))
+                    }
+                    .buttonStyle(KitPress())
+                }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], alignment: .center, spacing: 20) {
+                ForEach(Array(axes.enumerated()), id: \.element.code) { _, ax in seal(ax) }
+            }
+        }
+        .kitCard()
+        .task(id: run) { await stamp(sound: run > 0) }
+    }
+
+    private func seal(_ ax: WRadar.Axis) -> some View {
+        let isStamped = ax.pct != nil
+        let shown = !isStamped || reduceMotion || stamped.contains(ax.code)
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        return VStack(spacing: 10) {
+            ZStack {
+                if isStamped {
+                    shape.fill(RadialGradient(colors: [WijahaTheme.gold.opacity(0.30), WijahaTheme.gold.opacity(0.08)],
+                                              center: UnitPoint(x: 0.35, y: 0.30), startRadius: 0, endRadius: 48))
+                        .background(shape.fill(KitTheme.surface))
+                    shape.inset(by: 4).strokeBorder(WijahaTheme.gold.opacity(0.35), lineWidth: 1)
+                    shape.strokeBorder(WijahaTheme.gold, lineWidth: 2)
+                } else {
+                    shape.strokeBorder(KitTheme.separator, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                }
+            }
+            .frame(width: 62, height: 62)
+            .rotationEffect(.degrees(45))
+            .overlay {
+                VStack(spacing: 1) {
+                    Text(ax.code).font(.footnote.weight(.bold))
+                    if let pct = ax.pct { Text("\(pct)%").font(.footnote.monospacedDigit()) }
+                }
+                .foregroundStyle(isStamped ? WijahaTheme.goldInk : KitTheme.textSecondary)
+                .environment(\.layoutDirection, .leftToRight)
+            }
+            .frame(width: 88, height: 88)
+            .scaleEffect(shown ? 1 : 2.1)
+            .opacity(shown ? 1 : 0)
+            Text(WCompetency.name(ax.code, arabic: arabic))
+                .font(.footnote).foregroundStyle(KitTheme.textSecondary)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WCompetency.label(ax.code, arabic: arabic))
+        .accessibilityValue(ax.pct.map { "\($0)%" } ?? (arabic ? "لم تُقيَّم في هذه الجلسة" : "not assessed in this session"))
+    }
+
+    private func replay() {
+        KitHaptics.tap()
+        run += 1
+    }
+
+    @MainActor
+    private func stamp(sound: Bool) async {
+        guard !reduceMotion else { return }
+        stamped = []
+        var previous = 0.0
+        for (i, ax) in axes.enumerated() where ax.pct != nil {
+            let at = WPassport.delay(at: i)
+            try? await Task.sleep(nanoseconds: UInt64(max(0, at - previous) * 1_000_000_000))
+            if Task.isCancelled { return }
+            previous = at
+            withAnimation(.timingCurve(0.2, 0.9, 0.25, 1.2, duration: 0.52)) { _ = stamped.insert(ax.code) }
+            // The seal lands about 220 ms into its motion: the thud follows it.
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 220_000_000)
+                KitHaptics.tap()
+                if sound { WijahaThud.play() }
+            }
+        }
+    }
+}
+
+/// The page's paper thud (a 150 → 55 Hz sine, 0.26 s), generated in memory: no audio file ships. Played only from
+/// the person's own press of «أعد الختم بالصوت», never on its own, and quietly mixed with other audio.
+enum WijahaThud {
+    private static let wav: Data = {
+        let rate = 44_100.0, duration = 0.26
+        let count = Int(rate * duration)
+        var samples = [Int16](repeating: 0, count: count)
+        var phase = 0.0
+        for n in 0..<count {
+            let t = Double(n) / rate
+            let freq = 150 * pow(55.0 / 150.0, min(t / 0.18, 1))
+            phase += 2 * Double.pi * freq / rate
+            let gain = t < 0.01 ? 0.0001 * pow(0.16 / 0.0001, t / 0.01) : 0.16 * pow(0.0001 / 0.16, min((t - 0.01) / 0.23, 1))
+            samples[n] = Int16(max(-1, min(1, sin(phase) * gain)) * Double(Int16.max))
+        }
+        var data = Data()
+        func put<T: FixedWidthInteger>(_ v: T) { withUnsafeBytes(of: v.littleEndian) { data.append(contentsOf: $0) } }
+        let bytes = UInt32(count * 2)
+        data.append(contentsOf: Array("RIFF".utf8)); put(UInt32(36) + bytes)
+        data.append(contentsOf: Array("WAVE".utf8)); data.append(contentsOf: Array("fmt ".utf8))
+        put(UInt32(16)); put(UInt16(1)); put(UInt16(1)); put(UInt32(rate)); put(UInt32(rate) * 2); put(UInt16(2)); put(UInt16(16))
+        data.append(contentsOf: Array("data".utf8)); put(bytes)
+        samples.forEach { put($0) }
+        return data
+    }()
+    @MainActor private static var players: [AVAudioPlayer] = []
+
+    @MainActor
+    static func play() {
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        #endif
+        guard let player = try? AVAudioPlayer(data: wav) else { return }
+        players.removeAll { !$0.isPlaying }
+        players.append(player)
+        player.play()
     }
 }
