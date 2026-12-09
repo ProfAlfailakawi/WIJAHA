@@ -136,66 +136,54 @@ test('A1: demo-login returns 404 when ENABLE_DEMO_LOGIN is not true, works in de
     await srvDisabled.close();
   }
 
-  // 2a. Dev with flag but no explicit opt-in and no review code -> still closed (deployed preview)
-  const srvNoOptIn = await startTestServer({
+  // 2. Dev with flag (deployed preview / App Review): open demo login, no code, no preview-code opt-in
+  const srvEnabled = await startTestServer({
     ENABLE_DEMO_LOGIN: 'true',
     ALLOW_DEV_PREVIEW_CODE: undefined,
-    DEMO_REVIEW_CODE: undefined,
+    DEMO_ALLOW_PRIVILEGED: undefined,
   });
   try {
-    const res = await fetch(`${srvNoOptIn.baseUrl}/api/auth/demo-login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'owner@org-alpha.demo' }),
-    });
-    assert.equal(res.status, 404, 'demo-login must stay closed without ALLOW_DEV_PREVIEW_CODE or DEMO_REVIEW_CODE');
-  } finally {
-    await srvNoOptIn.close();
-  }
-
-  // 2b. Reviewer-only path: DEMO_REVIEW_CODE set -> demo login needs that exact code
-  const srvReview = await startTestServer({
-    ENABLE_DEMO_LOGIN: 'true',
-    ALLOW_DEV_PREVIEW_CODE: undefined,
-    DEMO_REVIEW_CODE: 'review-code-for-tests-123',
-  });
-  try {
-    const post = (body: Record<string, string>) =>
-      fetch(`${srvReview.baseUrl}/api/auth/demo-login`, {
+    const post = (path: string, body: Record<string, unknown>, cookie?: string) =>
+      fetch(`${srvEnabled.baseUrl}${path}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.77' },
+        headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
         body: JSON.stringify(body),
       });
-    const cfg = (await (await fetch(`${srvReview.baseUrl}/api/config`)).json()) as {
-      demoLoginEnabled?: boolean;
-      demoLoginRequiresCode?: boolean;
-    };
-    assert.equal(cfg.demoLoginEnabled, true);
-    assert.equal(cfg.demoLoginRequiresCode, true);
-    assert.equal((await post({ email: 'owner@org-alpha.demo' })).status, 403, 'no code -> 403');
-    assert.equal(
-      (await post({ email: 'owner@org-alpha.demo', reviewCode: 'wrong-code-000' })).status,
-      403,
-      'wrong code -> 403',
-    );
-    assert.equal(
-      (await post({ email: 'owner@org-alpha.demo', reviewCode: 'review-code-for-tests-123' })).status,
-      200,
-      'correct review code -> 200',
-    );
-  } finally {
-    await srvReview.close();
-  }
+    const res = await post('/api/auth/demo-login', { email: 'owner@org-alpha.demo' });
+    assert.equal(res.status, 200, 'demo-login must work without any code when ENABLE_DEMO_LOGIN=true');
 
-  // 2c. Local dev with explicit opt-in -> 200 without a code
-  const srvEnabled = await startTestServer({ ENABLE_DEMO_LOGIN: 'true', ALLOW_DEV_PREVIEW_CODE: 'true' });
-  try {
-    const res = await fetch(`${srvEnabled.baseUrl}/api/auth/demo-login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'owner@org-alpha.demo' }),
-    });
-    assert.equal(res.status, 200, 'demo-login must work in dev when ENABLE_DEMO_LOGIN=true');
+    // Privileged demo accounts are never opened unless DEMO_ALLOW_PRIVILEGED=true is set explicitly
+    for (const email of ['admin@wijaha.demo', 'yousef@wijaha.demo']) {
+      const r = await post('/api/auth/demo-login', { email });
+      assert.equal(r.status, 403, `${email} must be refused by default`);
+    }
+    // Only seeded demo accounts
+    assert.equal((await post('/api/auth/demo-login', { email: 'someone@example.com' })).status, 403);
+
+    // A demo session cannot reach real people, real orgs or billing, nor lock the shared account
+    const cookie = (res.headers.get('set-cookie') || '').split(';')[0];
+    assert.ok(cookie.startsWith(SESSION_COOKIE_NAME), 'demo login sets a session cookie');
+    for (const path of [
+      '/api/invitations/sometoken/accept',
+      '/api/org/invitations',
+      '/api/service-requests',
+      '/api/billing/checkout',
+      '/api/billing/dev-mock-complete',
+      '/api/auth/mfa/setup',
+    ]) {
+      const r = await post(path, {}, cookie);
+      assert.equal(r.status, 403, `demo session must be refused on ${path}`);
+      const j = (await r.json()) as { error?: { code?: string } };
+      assert.equal(j.error?.code, 'DEMO_READ_ONLY', path);
+    }
+    // ...while ordinary demo use still works (reading its own session)
+    const me = (await (await fetch(`${srvEnabled.baseUrl}/api/auth/me`, { headers: { Cookie: cookie } })).json()) as {
+      authenticated?: boolean;
+      actor?: { email?: string; platformRole?: string };
+    };
+    assert.equal(me.authenticated, true);
+    assert.equal(me.actor?.email, 'owner@org-alpha.demo');
+    assert.equal(me.actor?.platformRole, 'user');
   } finally {
     await srvEnabled.close();
   }
