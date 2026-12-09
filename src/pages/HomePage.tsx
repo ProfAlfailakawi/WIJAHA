@@ -11,6 +11,7 @@ import { WijahaEmblem } from '../components/ui/Primitives';
 import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import { previewUnderstanding, type PreviewIcon } from '../lib/understanding-preview';
+import { NATIVE_DRAFT_EVENT } from '../native/nativeData';
 
 const DRAFT_QUERY_KEY = 'wijaha_draft_query';
 
@@ -55,6 +56,15 @@ export function HomePage() {
     typeof window === 'undefined' ? '' : window.sessionStorage.getItem(DRAFT_QUERY_KEY) || '',
   );
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  // The Apple app wrote a draft into this box (Siri / Shortcuts): show it; the person presses send.
+  useEffect(() => {
+    const onDraft = (e: Event) => {
+      const d = (e as CustomEvent).detail;
+      if (typeof d === 'string') setQuery(d);
+    };
+    window.addEventListener(NATIVE_DRAFT_EVENT, onDraft);
+    return () => window.removeEventListener(NATIVE_DRAFT_EVENT, onDraft);
+  }, []);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const understood = useMemo(() => previewUnderstanding(query, locale), [query, locale]);
 

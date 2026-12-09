@@ -178,7 +178,7 @@ final class ShellModel: ObservableObject {
     /// A Spotlight result (a destination or a recent project), or a page continued from another device (Handoff).
     static func handle(activity: NSUserActivity) -> Bool {
         if let id = KitSpotlight.routeID(from: activity) {
-            if WijahaCompanion.shared.openProject(fromSpotlightID: id) { return true }
+            if WijahaCompanion.shared.open(fromSpotlightID: id) { return true }
             shared.open(id)
             return true
         }
@@ -329,6 +329,7 @@ enum ShellScript {
         account: function () { act('account'); },
         go: function (p) { act('go', p); },
         submitQuery: function (q) { act('submitQuery', q); },
+        prefillQuery: function (q) { act('prefillQuery', q); },
         signIn: function () { act('signIn'); },
         refresh: function () { last = ''; schedule(); }
       };

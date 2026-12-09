@@ -45,6 +45,21 @@ enum WProjects {
         return f.date(from: iso)
     }
 
+    /// Siri and Shortcuts know the projects the Projects screen last loaded plus the page's recent ones, once each,
+    /// only those with a title and an id that can be a route.
+    static func merge(cached: [WProject], recent: [WProject]) -> [WProject] {
+        var out: [WProject] = []
+        for p in cached + recent where !out.contains(where: { $0.id == p.id }) {
+            guard !p.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, WProjects.safeID(p.id) else { continue }
+            out.append(p)
+        }
+        return out
+    }
+
+    static func safeID(_ id: String) -> Bool {
+        !id.isEmpty && id.count <= 64 && id.range(of: #"^[A-Za-z0-9_\-]+$"#, options: .regularExpression) != nil
+    }
+
     static func dateText(_ iso: String?, arabic: Bool) -> String? {
         guard let date = parse(iso) else { return nil }
         let f = DateFormatter()
@@ -351,6 +366,28 @@ enum WTools {
         WTool(path: "/check", symbol: "checkmark.seal", ar: "فحص الخطة", en: "Plan check"),
         WTool(path: "/review", symbol: "checkmark.shield", ar: "حالة المراجعة", en: "Review status"),
     ]
+}
+
+/// What Siri or Shortcuts asks the page for, through the host of a native screen. Nothing here ever sends a request:
+/// a tool opens, and a home request is only written into the box (the person presses send themselves).
+struct WPageRequest: Equatable {
+    var root: String
+    var path: String?
+    /// Text to put in the home request box (never submitted); empty just opens the box.
+    var draft: String?
+
+    /// A tool of the Tools screen (opens over the Tools tab).
+    static func tool(_ path: String) -> WPageRequest? {
+        guard WTools.all.contains(where: { $0.path == path }) else { return nil }
+        return WPageRequest(root: "/tools", path: path, draft: nil)
+    }
+
+    /// The home request box, prefilled: trimmed, at most 2000 characters (the box's own limit); blank opens it empty.
+    static func prefill(_ raw: String?) -> WPageRequest? {
+        let q = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard q.count <= 2000 else { return nil }
+        return WPageRequest(root: "/", path: nil, draft: q)
+    }
 }
 
 // MARK: Where the page is (so the shell knows when a native screen may show)

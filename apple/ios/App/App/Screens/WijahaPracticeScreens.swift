@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // MARK: - التدريب: القائمة، المشغّل، التقرير
 
@@ -51,12 +52,21 @@ struct WijahaPracticeScreen: View {
             }
         }
         .task(id: native.account) { await load() }
+        // «ابدأ تدريباً» from Siri, Shortcuts, the widget or Spotlight: straight to that scenario's runner.
+        .onReceive(native.$requestedScenario.compactMap { $0 }) { sc in
+            native.requestedScenario = nil
+            path = [.run(sc)]
+        }
     }
 
     private func load(force: Bool = false) async {
         await list.load(key: "scenarios", store: native.store, force: force) { [native] in
             try await native.api.get("/api/scenarios")
         }
+        #if os(iOS)
+        // The practice widget and Siri suggest from the same catalogue.
+        if let v = list.value { WijahaCompanion.shared.practiceCatalogue(v.scenarios) }
+        #endif
     }
 }
 
@@ -148,7 +158,12 @@ final class WijahaRunner: ObservableObject {
             outcome = Outcome(feedback: WLang.pick(r.stepFeedback.ar, r.stepFeedback.en, arabic: native.arabic),
                               ruleIds: r.stepFeedback.ruleIds ?? [], finished: r.finished, nextNodeId: r.nextNodeId)
             KitHaptics.success()
-            if r.finished { WijahaLive.finish(liveState()) }
+            if r.finished {
+                WijahaLive.finish(liveState())
+                #if os(iOS)
+                WijahaCompanion.shared.practiceFinished()
+                #endif
+            }
         } catch let e as KitError { stepError = e.message; KitHaptics.error() }
         catch { stepError = KitError.server(0, nil).message }
     }
@@ -381,6 +396,10 @@ struct WijahaReportScreen: View {
         // A real report is on screen: a host that keeps a list of results (the Mac app) notes it. Nothing listens on iOS.
         if let report = resource.value?.report {
             NotificationCenter.default.post(name: .wijahaReportShown, object: nil, userInfo: ["report": report])
+            #if os(iOS)
+            // The report's recommendation becomes the practice widget's next scenario.
+            WijahaCompanion.shared.practiceRecommended(report.recommendedNextScenarioId)
+            #endif
         }
     }
 

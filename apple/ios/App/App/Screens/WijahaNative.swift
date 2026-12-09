@@ -167,6 +167,14 @@ final class WijahaNative: ObservableObject {
     @Published private(set) var path: String?
     /// The page has published its data at least once (so «visitor» is a fact, not a wait).
     @Published private(set) var settled = false
+    /// A scenario asked for from outside the Practice screen (Siri, Shortcuts, the widget, Spotlight): the Practice
+    /// screen opens its runner and clears it.
+    @Published var requestedScenario: WScenario?
+    /// A page asked for from outside a native screen (Siri, Shortcuts): the host of `root` lifts its native layer and
+    /// the page opens `path`, or runs the home request `query`, as the screen's own buttons do.
+    @Published var requestedPage: WPageRequest?
+    /// Text Siri / Shortcuts put in the home request box: the native home screen shows it and clears this. Never sent.
+    @Published var homeDraft: String?
 
     private var sawSignedIn = false
     private static let lastAccountKey = "wijaha.native.lastAccount"
@@ -224,6 +232,9 @@ final class WijahaNative: ObservableObject {
 
     var isSignedIn: Bool { account != nil }
 
+    func requestScenario(_ scenario: WScenario) { requestedScenario = scenario }
+    func requestPage(_ request: WPageRequest) { requestedPage = request }
+
     // MARK: Native -> page (closed list of safe actions the page offers)
 
     /// Open an internal route in the page (a project, a tool, a result). The page refuses anything but `/...`.
@@ -234,6 +245,11 @@ final class WijahaNative: ObservableObject {
     /// What the page's own search box does: keeps the draft, opens the live result.
     func submitQuery(_ query: String) {
         WijahaPageLink.run("window.__nativeShell && window.__nativeShell.submitQuery(\(WijahaPageLink.quote(query)))")
+    }
+
+    /// The page's home box gets the draft (kept as the page keeps its own) and the page goes home. Nothing is sent.
+    func prefillQuery(_ draft: String) {
+        WijahaPageLink.run("window.__nativeShell && window.__nativeShell.prefillQuery && window.__nativeShell.prefillQuery(\(WijahaPageLink.quote(draft)))")
     }
 
     func signIn() {

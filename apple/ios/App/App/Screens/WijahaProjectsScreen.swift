@@ -15,6 +15,10 @@ final class WijahaProjectsModel: ObservableObject {
         await resource.load(key: Self.key, store: native.store, force: force) { [native] in
             try await native.api.get("/api/projects")
         }
+        #if os(iOS)
+        // The person's own projects become searchable (only while the device is unlocked) and open from Siri.
+        if let list = resource.value { WijahaCompanion.shared.indexProjects(list.projects) }
+        #endif
     }
 
     /// DELETE /api/projects/:id: moves it to the deleted ones and stops its share links, as the page does.
@@ -29,6 +33,9 @@ final class WijahaProjectsModel: ObservableObject {
                 list.projects.removeAll { $0.id == project.id }
                 resource.replace(list)
                 native.store.save(list, key: Self.key)
+                #if os(iOS)
+                WijahaCompanion.shared.indexProjects(list.projects)
+                #endif
             }
             KitHaptics.success()
         } catch let error as KitError {

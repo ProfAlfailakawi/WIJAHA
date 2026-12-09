@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildNativeData, isSafeNativePath } from './nativeData.ts';
+import { buildNativeData, isSafeNativePath, nativeDraftPrefill } from './nativeData.ts';
 
 test('visitor: no account, no recent projects, even if some were passed', () => {
   const d = buildNativeData({ authenticated: false, locale: 'ar', recentProjects: [{ id: 'p1', title: 'x' }] });
@@ -34,4 +34,15 @@ test('native paths: internal only', () => {
   assert.equal(isSafeNativePath('/\\evil'), false);
   assert.equal(isSafeNativePath('javascript:alert(1)'), false);
   assert.equal(isSafeNativePath(42), false);
+});
+
+test('native draft prefill: trimmed text, blank opens the box, too long or non-text refused', () => {
+  assert.equal(nativeDraftPrefill('  عشاء لوفد ياباني  '), 'عشاء لوفد ياباني');
+  assert.equal(nativeDraftPrefill(''), '');
+  assert.equal(nativeDraftPrefill(undefined), '');
+  assert.equal(nativeDraftPrefill(null), '');
+  assert.equal(nativeDraftPrefill('a'.repeat(2000)), 'a'.repeat(2000));
+  assert.equal(nativeDraftPrefill('a'.repeat(2001)), null);
+  assert.equal(nativeDraftPrefill(42), null);
+  assert.equal(nativeDraftPrefill({ q: 'x' }), null);
 });
