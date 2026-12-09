@@ -26,7 +26,7 @@ steps:
   # Freeze, then deploy. The serving revision takes its final snapshot and pauses writes
   # (POST/PATCH/DELETE get 503 "retry in a minute" for about a minute), the new revision restores
   # that snapshot at startup, and traffic moves to it: no write is lost between revisions.
-  # The call carries a Google ID token of this build's service account (the service's own runtime
+  # The call carries a Google access token of this build's service account (the service's own runtime
   # account), checked by server.ts; it is not public. If the deploy fails the freeze is lifted
   # (it also expires by itself after 15 minutes).
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
@@ -36,8 +36,9 @@ steps:
       - |
         set -u
         URL="$$(gcloud run services describe wijaha --region=europe-west1 --format='value(status.url)')"
-        # format=full puts the service account email in the token (server.ts checks it).
-        TOKEN="$$(curl -sf -H 'Metadata-Flavor: Google' "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=$$URL&format=full" || gcloud auth print-identity-token --audiences="$$URL" --include-email 2>/dev/null)"
+        # Access token of this build's service account; server.ts asks Google whose it is.
+        # (Cloud Build cannot mint ID tokens for its default service account.)
+        TOKEN="$$(gcloud auth print-access-token 2>/dev/null)"
         [ -n "$$TOKEN" ] || echo "WARN: no identity token for the freeze call"
         CODE="$$(curl -s -o /tmp/freeze.out -w '%{http_code}' --max-time 180 -X POST -H "X-Wijaha-Deploy-Token: $$TOKEN" "$$URL/internal/freeze")"
         echo "freeze: HTTP $$CODE $$(cat /tmp/freeze.out)"
