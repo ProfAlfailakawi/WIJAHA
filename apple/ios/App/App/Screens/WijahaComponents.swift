@@ -174,6 +174,7 @@ struct WijahaMenu: ToolbarContent {
                 } label: { Image(systemName: "ellipsis.circle") }
                     .accessibilityLabel(arabic ? "المزيد من الخيارات" : "More options")
             }
+            ShellRailButtons()
         }
     }
 }
