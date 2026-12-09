@@ -322,8 +322,8 @@ export async function buildExpressApp() {
   // Deploy freeze (cloudbuild.yaml). Before a new revision starts, the build asks the serving
   // revision to take its final snapshot and stop accepting writes, so the new revision restores
   // everything and no write is lost between revisions. Only the service's own runtime service
-  // account (the Cloud Build account) can call it: a Google-signed ID token for this exact URL,
-  // checked here. Expires by itself after 15 minutes if the deploy never completes.
+  // account (the Cloud Build account) can call it: its Google access token, checked here with
+  // Google's tokeninfo. Expires by itself after 15 minutes if the deploy never completes.
   // ---------------------------------------------------------------------------
   const FREEZE_FILE = '/tmp/wijaha.frozen';
   let frozenUntil = 0;
@@ -344,33 +344,30 @@ export async function buildExpressApp() {
     return ownServiceAccountEmail;
   };
   const verifyDeployCaller = async (req: Request): Promise<boolean> => {
-    const idToken = String(req.get('x-wijaha-deploy-token') || '').trim();
+    // A Google OAuth access token of the build's service account (Cloud Build cannot mint ID tokens
+    // for its default account). Google's tokeninfo checks it is live and says whose it is.
+    const accessToken = String(req.get('x-wijaha-deploy-token') || '').trim();
     const expectedEmail = await getOwnServiceAccountEmail();
-    if (!idToken || !expectedEmail) {
-      console.warn(`deploy freeze refused: ${!idToken ? 'no token' : 'own service account unknown'}`);
+    if (!accessToken || !expectedEmail) {
+      console.warn(`deploy freeze refused: ${!accessToken ? 'no token' : 'own service account unknown'}`);
       return false;
     }
     try {
-      // Google checks the signature and expiry; we check audience, issuer and caller.
-      const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, {
+      const r = await fetch('https://oauth2.googleapis.com/tokeninfo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ access_token: accessToken }).toString(),
         signal: AbortSignal.timeout(5000),
       });
       if (!r.ok) {
         console.warn(`deploy freeze refused: token rejected by Google (HTTP ${r.status})`);
         return false;
       }
-      const p = (await r.json()) as { aud?: string; iss?: string; email?: string; email_verified?: string | boolean };
-      const audOk = p.aud === `https://${req.get('host')}`;
-      const ok =
-        audOk &&
-        (p.iss === 'https://accounts.google.com' || p.iss === 'accounts.google.com') &&
-        String(p.email_verified) === 'true' &&
-        p.email === expectedEmail;
+      const p = (await r.json()) as { email?: string; email_verified?: string | boolean; expires_in?: string | number };
+      const ok = String(p.email_verified) === 'true' && p.email === expectedEmail && Number(p.expires_in) > 0;
       if (!ok) {
         // Reasons only; the token is never logged.
-        console.warn(
-          `deploy freeze refused: aud ${audOk ? 'ok' : 'mismatch'}, email ${p.email ? (p.email === expectedEmail ? 'ok' : 'other caller') : 'missing'}`,
-        );
+        console.warn(`deploy freeze refused: caller ${p.email ? (p.email === expectedEmail ? 'ok' : 'other account') : 'missing'}`);
       }
       return ok;
     } catch {
