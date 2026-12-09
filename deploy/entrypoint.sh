@@ -23,8 +23,30 @@ BUCKET="${STATE_BUCKET:-}"
 SNAP=/tmp/wijaha.dump
 
 token() { curl -sf -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'; }
-snap_get() { curl -sf -H "Authorization: Bearer $(token)" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?alt=media" -o "$SNAP"; }
-snap_put() { curl -sf -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/octet-stream" --data-binary @"$SNAP" "https://storage.googleapis.com/upload/storage/v1/b/$BUCKET/o?uploadType=media&name=wijaha.dump" >/dev/null; }
+GENFILE=/tmp/wijaha.gen   # generation of the snapshot this instance restored or last wrote (shared by the dumper and SIGTERM handler)
+gen_of() { sed -n 's/.*"generation": *"\([0-9]*\)".*/\1/p' | head -n 1; }
+snap_get() {
+  curl -sf -H "Authorization: Bearer $(token)" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?fields=generation" | gen_of > "$GENFILE" || true
+  curl -sf -H "Authorization: Bearer $(token)" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?alt=media" -o "$SNAP"
+}
+# Writes with ifGenerationMatch, so a snapshot written by another instance after ours (for example the
+# previous revision's final SIGTERM snapshot during a deploy) is never overwritten silently: it is kept
+# as wijaha.dump.superseded-<time> for a manual merge, then this instance's snapshot becomes current.
+snap_put() {
+  url="https://storage.googleapis.com/upload/storage/v1/b/$BUCKET/o?uploadType=media&name=wijaha.dump"
+  g="$(cat "$GENFILE" 2>/dev/null || true)"
+  out=/tmp/wijaha.put
+  code="$(curl -s -o "$out" -w '%{http_code}' -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/octet-stream" --data-binary @"$SNAP" "$url${g:+&ifGenerationMatch=$g}")"
+  if [ "$code" = 412 ]; then
+    keep="wijaha.dump.superseded-$(date -u +%Y%m%dT%H%M%SZ)"
+    curl -sf -X POST -H "Authorization: Bearer $(token)" -H "Content-Length: 0" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump/copyTo/b/$BUCKET/o/$keep" >/dev/null \
+      && echo "SNAPSHOT CONFLICT: a newer snapshot from another instance was kept as gs://$BUCKET/$keep" >&2 \
+      || { echo "SNAPSHOT CONFLICT: could not keep the other snapshot; not overwriting" >&2; return 1; }
+    code="$(curl -s -o "$out" -w '%{http_code}' -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/octet-stream" --data-binary @"$SNAP" "$url")"
+  fi
+  [ "$code" = 200 ] || return 1
+  gen_of < "$out" > "$GENFILE"
+}
 dump_db() {
   $PGBIN/pg_dump -h 127.0.0.1 -U postgres -Fc wijaha -f "$SNAP.tmp" && mv "$SNAP.tmp" "$SNAP" && snap_put \
     && echo "snapshot saved ($(wc -c < "$SNAP") bytes)" || echo "snapshot FAILED" >&2
@@ -61,7 +83,8 @@ $PSQL -d wijaha -c "GRANT ALL ON ALL TABLES IN SCHEMA public TO app_user; GRANT 
 SERVER_PID=$!
 
 if [ -n "$BUCKET" ]; then
-  dump_db
+  # A restored database equals the bucket copy; dump only a freshly built one.
+  [ "$RESTORED" = 1 ] || dump_db
   (
     last="$($PSQL -At -d wijaha -c "select coalesce(sum(tup_inserted+tup_updated+tup_deleted),0) from pg_stat_database where datname='wijaha'")"
     while true; do

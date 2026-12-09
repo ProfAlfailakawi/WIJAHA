@@ -33,6 +33,9 @@ export function SignInModal() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [reviewCode, setReviewCode] = useState('');
+  // Email codes need a real mailer; without one the server refuses them, so only Google is offered.
+  const emailCodeOn = state.emailCodeSignInEnabled !== false;
 
   const demoAccounts = [
     {
@@ -65,9 +68,13 @@ export function SignInModal() {
     if (isNativeApp() || isMacAppShell()) return; // continues in the system browser / sheet, returns signed in
     if (!ok) {
       setErrorMsg(
-        locale === 'ar'
-          ? 'تعذّر إكمال نافذة Google في هذه البيئة. يمكنك استخدام رمز البريد الإلكتروني.'
-          : 'Google popup could not complete here. Please use Email Code sign-in.',
+        emailCodeOn
+          ? locale === 'ar'
+            ? 'تعذّر إكمال نافذة Google في هذه البيئة. يمكنك استخدام رمز البريد الإلكتروني.'
+            : 'Google popup could not complete here. Please use Email Code sign-in.'
+          : locale === 'ar'
+            ? 'تعذّر إكمال نافذة Google. أعد المحاولة أو افتح الموقع في متصفح آخر.'
+            : 'Google sign-in could not complete. Try again or open the site in another browser.',
       );
     }
   };
@@ -105,8 +112,11 @@ export function SignInModal() {
   const handleDemo = async (demoEmail: string) => {
     setBusy(true);
     setErrorMsg(null);
-    await signInDemoAccount(demoEmail);
+    const ok = await signInDemoAccount(demoEmail, state.demoLoginRequiresCode ? reviewCode.trim() : undefined);
     setBusy(false);
+    if (!ok && state.demoLoginRequiresCode) {
+      setErrorMsg(locale === 'ar' ? 'رمز المراجعة غير صحيح.' : 'Invalid review code.');
+    }
   };
 
   return (
@@ -132,6 +142,13 @@ export function SignInModal() {
           {t.auth.googleBtn}
         </Button>
 
+        {!emailCodeOn ? (
+          <p className="text-xs text-[var(--ink-3)]">
+            {locale === 'ar'
+              ? 'الدخول متاح حاليًا بحساب Google فقط.'
+              : 'Sign-in is currently available with Google only.'}
+          </p>
+        ) : (
         <div className="border-t border-[var(--line)] pt-4">
           {!codeSent ? (
             <form onSubmit={(e) => void handleSendMagic(e)} className="space-y-3">
@@ -180,10 +197,23 @@ export function SignInModal() {
             </form>
           )}
         </div>
+        )}
 
         {state.demoLoginEnabled === true && (
           <div className="border-t border-[var(--line)] pt-4">
             <p className="text-xs font-normal text-[var(--ink-3)] mb-2.5">{t.auth.demoTitle}</p>
+            {state.demoLoginRequiresCode === true && (
+              <input
+                type="text"
+                value={reviewCode}
+                onChange={(e) => setReviewCode(e.target.value)}
+                placeholder={locale === 'ar' ? 'رمز المراجعة' : 'Review code'}
+                aria-label={locale === 'ar' ? 'رمز المراجعة' : 'Review code'}
+                autoComplete="off"
+                dir="ltr"
+                className="mb-2 w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 text-sm text-[var(--ink)]"
+              />
+            )}
             <div className="grid grid-cols-1 gap-2">
               {demoAccounts
                 .filter(

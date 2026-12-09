@@ -326,6 +326,8 @@ export async function buildExpressApp() {
   app.get('/api/config', async (_req, res) => {
     res.json({
       demoLoginEnabled: appEnv.demoLoginEnabled,
+      demoLoginRequiresCode: appEnv.demoLoginRequiresCode,
+      emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
       demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
       aiMode: getAiProviderStatus().mode,
@@ -426,6 +428,8 @@ export async function buildExpressApp() {
           actor: null,
           aiMode: getAiProviderStatus().mode,
           demoLoginEnabled: appEnv.demoLoginEnabled,
+      demoLoginRequiresCode: appEnv.demoLoginRequiresCode,
+      emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
       demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
         });
@@ -462,6 +466,8 @@ export async function buildExpressApp() {
         recentProjects: recentProjs.map((p) => ({ id: p.id, title: p.title })),
         aiMode: getAiProviderStatus().mode,
         demoLoginEnabled: appEnv.demoLoginEnabled,
+      demoLoginRequiresCode: appEnv.demoLoginRequiresCode,
+      emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
       demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
       });
@@ -573,6 +579,12 @@ export async function buildExpressApp() {
 
   app.post('/api/auth/magic-link', async (req, res) => {
     try {
+      // No real mailer and no explicit dev opt-in: nobody could receive the code, and returning it
+      // in the response would let anyone sign in as any email. Refuse; the UI offers Google only.
+      if (!appEnv.emailCodeSignInEnabled) {
+        sendApiError(res, 503, 'EMAIL_SIGNIN_UNAVAILABLE', 'errors.internalError');
+        return;
+      }
       const email = String(req.body?.email || '').trim().toLowerCase();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         sendApiError(res, 400, 'INVALID_EMAIL', 'errors.invalidEmail');
@@ -623,7 +635,7 @@ export async function buildExpressApp() {
         message_key: 'errors.magicNeutralSent',
         message: 'إذا كان البريد صحيحاً فسيصلك رمز',
       };
-      if (appEnv.EMAIL_PROVIDER === 'console' && !appEnv.isProduction) {
+      if (appEnv.devPreviewCodeEnabled) {
         responseBody.devPreviewCode = code;
       }
       res.json(responseBody);
@@ -746,6 +758,19 @@ export async function buildExpressApp() {
         if (!allowedDemoEmails.includes(email)) {
           sendApiError(res, 403, 'NOT_DEMO_ACCOUNT', 'auth.dialogTitle');
           return;
+        }
+        if (appEnv.demoLoginRequiresCode) {
+          const ipOk = await checkSharedRateLimit(`demo_review_ip:${hashIp(req.ip)}`, 10, 15 * 60_000);
+          if (!ipOk) {
+            sendApiError(res, 429, 'RATE_LIMIT', 'errors.rateLimited');
+            return;
+          }
+          const given = crypto.createHash('sha256').update(String(req.body?.reviewCode || '').trim()).digest();
+          const expected = crypto.createHash('sha256').update(appEnv.DEMO_REVIEW_CODE || '').digest();
+          if (!crypto.timingSafeEqual(given, expected)) {
+            sendApiError(res, 403, 'REVIEW_CODE_REQUIRED', 'auth.dialogTitle');
+            return;
+          }
         }
         if (!demoPrivilegedEnabled && PRIVILEGED_DEMO_EMAILS.includes(email)) {
           sendApiError(res, 403, 'PRIVILEGED_DEMO_DISABLED', 'auth.dialogTitle');
