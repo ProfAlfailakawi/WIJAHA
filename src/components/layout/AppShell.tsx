@@ -14,6 +14,7 @@ import { Button, Dialog, OfflineBanner, WijahaEmblem } from '../ui/Primitives';
 import { StarThread } from './StarThread';
 import { ThemeMenu } from './ThemeMenu';
 import { GlassTabBar } from './GlassTabBar';
+import { LinkedSignInButtons, useIdentitySignInReturn } from '../auth/LinkedSignIn';
 
 export function SignInModal() {
   const { t, locale } = useI18n();
@@ -40,6 +41,12 @@ export function SignInModal() {
   // link would open in the browser, not the app, so the apps keep Google only.
   const emailLinkOn = !emailCodeOn && state.emailLinkSignInEnabled === true && !isNativeApp() && !isMacAppShell();
   const [linkSent, setLinkSent] = useState(false);
+  // «حسابٌ واحد»: back from Apple/Google after a linked sign-in. A refusal («غير مربوط») shows here.
+  const { openSignInModal } = useAuth();
+  useIdentitySignInReturn((message) => {
+    setErrorMsg(message);
+    openSignInModal();
+  });
 
   const handleSendLink = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,6 +160,8 @@ export function SignInModal() {
         >
           {t.auth.googleBtn}
         </Button>
+
+        <LinkedSignInButtons disabled={busy} onError={setErrorMsg} />
 
         {emailLinkOn ? (
           <div className="border-t border-[var(--line)] pt-4">

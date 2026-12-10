@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { LinkedAccountsSection } from '../components/auth/LinkedSignIn';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   BadgeCheck, BookOpen, Building2, Check, CreditCard, Download, FileText, FolderOpen, Info, LayoutGrid, LogOut, ShieldCheck, Sparkles, Trash2, User, Users, type LucideIcon,
@@ -493,6 +494,9 @@ export function AccountPage() {
                 </Button>
               </Link>
             </section>
+
+            {/* «حسابٌ واحد»: linked Apple/Google sign-in (hidden until a provider is configured) */}
+            <LinkedAccountsSection />
 
             {/* Monthly Usage Meter & Subscription Control */}
             <section className="pl-ledger">

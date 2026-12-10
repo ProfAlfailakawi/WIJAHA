@@ -4,6 +4,7 @@ import { and, eq, gt, isNull } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import { authSessions, memberships, orgs, users } from '../../db/schema.ts';
 import { getAdminAuth } from '../../lib/firebase-admin.ts';
+import { isAllowlistedAdminToken, isPrimarySignIn } from './admin-allowlist.ts';
 import { hashToken, type AuthActor, type OrgRole, type PlatformRole } from './rbac.ts';
 
 export const SESSION_COOKIE_NAME = 'wijaha_session';
@@ -109,32 +110,34 @@ export async function createSessionCookie(
 }
 
 /**
+ * Owner/admin accounts from the server allowlist (admin-allowlist.ts). By uid (PLATFORM_ADMIN_UIDS), or by
+ * email (PLATFORM_ADMIN_EMAILS) only when the Firebase token came from a primary sign-in method (Google
+ * sign-in or the email link) with a verified email. An email asserted by any other provider — Apple, a
+ * provider linked to the Firebase user later, a custom token — never grants admin.
+ */
+export function isAllowlistedAdmin(
+  email: string | undefined,
+  emailVerified: boolean,
+  signInProvider: string | undefined,
+  uid = '',
+): boolean {
+  return isAllowlistedAdminToken({ uid, email, emailVerified, signInProvider });
+}
+
+/**
  * Accounts created by the email-code sign-in (uid "magic:…") are reached by Google sign-in when
  * Google vouches for the same email (email_verified). Without this, the unique email column would
  * make Google sign-in fail for them, and they would be locked out once email codes are turned off.
- * Only "magic:" accounts are linked; demo and other accounts are never taken over by email.
+ * Only "magic:" accounts are linked, only from a primary sign-in method (Google or the email link);
+ * demo and other accounts are never taken over by email, and no other provider's email is trusted.
  */
-/**
- * Owner/admin accounts by email, from the server environment only (PLATFORM_ADMIN_EMAILS, comma
- * separated; never in git, never from the client). Applied only to a Firebase token whose email
- * Google/Firebase verified (Google sign-in or email link), so the first verified sign-in of a listed
- * email becomes platform_admin even if the account does not exist yet.
- */
-export function isAllowlistedAdmin(email: string | undefined, emailVerified: boolean): boolean {
-  if (!email || !emailVerified) return false;
-  const list = (process.env.PLATFORM_ADMIN_EMAILS || '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return list.includes(email.trim().toLowerCase());
-}
-
 export async function resolveLinkedUid(
   firebaseUid: string,
   email: string | undefined,
   emailVerified: boolean,
+  signInProvider: string | undefined,
 ): Promise<string> {
-  if (!email || !emailVerified) return firebaseUid;
+  if (!email || !emailVerified || !isPrimarySignIn(signInProvider)) return firebaseUid;
   const rows = await db
     .select({ uid: users.uid })
     .from(users)
@@ -158,12 +161,15 @@ export async function resolveActorFromRequest(req: Request): Promise<AuthActor |
           return null;
         }
         const synced = await getOrCreateUserWithWorkspace(
-          await resolveLinkedUid(decoded.uid, decoded.email, decoded.email_verified === true),
+          await resolveLinkedUid(decoded.uid, decoded.email, decoded.email_verified === true, providerId),
           decoded.email || `${decoded.uid}@firebase.user`,
           decoded.name,
         );
         if (synced.user.deletedAt) return null;
-        if (isAllowlistedAdmin(decoded.email, decoded.email_verified === true) && synced.user.platformRole !== 'platform_admin') {
+        if (
+          isAllowlistedAdmin(decoded.email, decoded.email_verified === true, providerId, decoded.uid) &&
+          synced.user.platformRole !== 'platform_admin'
+        ) {
           const [promoted] = await db
             .update(users)
             .set({ platformRole: 'platform_admin', updatedAt: new Date() })

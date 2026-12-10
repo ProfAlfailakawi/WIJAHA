@@ -1261,17 +1261,18 @@ test('A2b: Google sign-in with a verified email reaches the existing email-code 
   const magicUid = `magic:${hashToken(email).slice(0, 16)}`;
   await db.insert(schema.users).values({ uid: magicUid, email, name: 'link' }).onConflictDoNothing();
   try {
-    assert.equal(await resolveLinkedUid(`fb_${stamp}`, email, true), magicUid, 'verified Google email links to magic account');
-    assert.equal(await resolveLinkedUid(`fb_${stamp}`, email, false), `fb_${stamp}`, 'unverified email never links');
+    assert.equal(await resolveLinkedUid(`fb_${stamp}`, email, true, 'google.com'), magicUid, 'verified Google email links to magic account');
+    assert.equal(await resolveLinkedUid(`fb_${stamp}`, email, false, 'google.com'), `fb_${stamp}`, 'unverified email never links');
+    assert.equal(await resolveLinkedUid(`fb_${stamp}`, email, true, 'apple.com'), `fb_${stamp}`, 'a non-primary provider email never links');
     assert.equal(
-      await resolveLinkedUid(`fb_${stamp}`, `other_${stamp}@test.local`, true),
+      await resolveLinkedUid(`fb_${stamp}`, `other_${stamp}@test.local`, true, 'google.com'),
       `fb_${stamp}`,
       'unknown email keeps the Firebase uid',
     );
     const demoEmail = `demo_${stamp}@test.local`;
     await db.insert(schema.users).values({ uid: `demo_${stamp}`, email: demoEmail, name: 'demo' }).onConflictDoNothing();
     try {
-      assert.equal(await resolveLinkedUid(`fb_${stamp}`, demoEmail, true), `fb_${stamp}`, 'non-magic accounts are never taken over');
+      assert.equal(await resolveLinkedUid(`fb_${stamp}`, demoEmail, true, 'google.com'), `fb_${stamp}`, 'non-magic accounts are never taken over');
     } finally {
       await db.delete(schema.users).where(eq(schema.users.email, demoEmail));
     }
@@ -1284,13 +1285,16 @@ test('A2c: owner/admin allowlist comes only from the server env and needs a veri
   const prev = process.env.PLATFORM_ADMIN_EMAILS;
   process.env.PLATFORM_ADMIN_EMAILS = ' Owner@Example.test , second@example.test';
   try {
-    assert.equal(isAllowlistedAdmin('owner@example.test', true), true);
-    assert.equal(isAllowlistedAdmin('OWNER@example.test', true), true, 'case-insensitive');
-    assert.equal(isAllowlistedAdmin('owner@example.test', false), false, 'unverified email never becomes admin');
-    assert.equal(isAllowlistedAdmin('someone@example.test', true), false);
-    assert.equal(isAllowlistedAdmin(undefined, true), false);
+    assert.equal(isAllowlistedAdmin('owner@example.test', true, 'google.com'), true);
+    assert.equal(isAllowlistedAdmin('OWNER@example.test', true, 'google.com'), true, 'case-insensitive');
+    assert.equal(isAllowlistedAdmin('owner@example.test', true, 'password'), true, 'email link');
+    assert.equal(isAllowlistedAdmin('owner@example.test', false, 'google.com'), false, 'unverified email never becomes admin');
+    assert.equal(isAllowlistedAdmin('owner@example.test', true, 'apple.com'), false, 'another provider asserting the email gets nothing');
+    assert.equal(isAllowlistedAdmin('owner@example.test', true, undefined), false, 'unknown provider gets nothing');
+    assert.equal(isAllowlistedAdmin('someone@example.test', true, 'google.com'), false);
+    assert.equal(isAllowlistedAdmin(undefined, true, 'google.com'), false);
     delete process.env.PLATFORM_ADMIN_EMAILS;
-    assert.equal(isAllowlistedAdmin('owner@example.test', true), false, 'empty allowlist grants nothing');
+    assert.equal(isAllowlistedAdmin('owner@example.test', true, 'google.com'), false, 'empty allowlist grants nothing');
   } finally {
     if (prev === undefined) delete process.env.PLATFORM_ADMIN_EMAILS;
     else process.env.PLATFORM_ADMIN_EMAILS = prev;

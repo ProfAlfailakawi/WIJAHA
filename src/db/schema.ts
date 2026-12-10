@@ -92,6 +92,27 @@ export const magicLinks = pgTable('magic_links', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+/**
+ * «حسابٌ واحد»: Apple/Google identities linked to an existing account (src/server/auth/identity-links.ts).
+ * Keyed by sha256(provider|sub) only; never an email, never the raw sub. One identity per account
+ * (primary key) and one identity per provider per account (unique index). Deleting the user cascades.
+ */
+export const identityLinks = pgTable(
+  'identity_links',
+  {
+    id: text('id').primaryKey(),
+    userUid: text('user_uid')
+      .notNull()
+      .references(() => users.uid, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    subHash: text('sub_hash').notNull(),
+    label: text('label').notNull().default(''),
+    linkedAt: timestamp('linked_at').defaultNow().notNull(),
+    lastUsedAt: timestamp('last_used_at'),
+  },
+  (table) => [uniqueIndex('identity_links_user_provider_idx').on(table.userUid, table.provider)],
+);
+
 export const magicAttempts = pgTable(
   'magic_attempts',
   {

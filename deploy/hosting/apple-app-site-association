@@ -6,6 +6,7 @@
         "components": [
           { "/": "/api/*", "exclude": true, "comment": "server API" },
           { "/": "/auth/*", "exclude": true, "comment": "sign-in handoff" },
+          { "/": "/app-handoff/*", "exclude": true, "comment": "linked sign-in sheet callback (ASWebAuthenticationSession)" },
           { "/": "/__/*", "exclude": true, "comment": "Firebase sign-in handler" },
           { "/": "/admin", "exclude": true },
           { "/": "/admin/*", "exclude": true },
@@ -16,5 +17,8 @@
         ]
       }
     ]
+  },
+  "webcredentials": {
+    "apps": ["55V8UB9X3H.com.dralfailakawi.wijaha"]
   }
 }

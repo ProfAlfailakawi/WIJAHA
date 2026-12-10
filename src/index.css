@@ -61,6 +61,8 @@
   --fx-navy: #0F1B33; --fx-navy-2: #22345F; --fx-gold: #E2C07A; --fx-gold-deep: #A8834A;
   --fx-ivory: #FFFDF8; --fx-cream: #F6E7C1; --fx-sand: #E9DFCA; --fx-taupe: #C9B383;
   --fx-slate: #7B8497; --fx-green: #2B6548; --fx-red: #8F2F2A; --fx-wood: #7A4D26;
+  /* Provider-mandated colours of the Google «G» (linked sign-in only); fixed in both appearances. */
+  --idp-google-red: #EA4335; --idp-google-blue: #4285F4; --idp-google-yellow: #FBBC05; --idp-google-green: #34A853;
 
   --radius-sm: 8px;
   --radius-md: 8px;

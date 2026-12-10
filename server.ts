@@ -82,6 +82,8 @@ import {
 } from './src/server/knowledge/lifecycle.ts';
 import { checkSharedRateLimit } from './src/server/security/rate-limit.ts';
 import { schedulePurge } from './src/server/auth/account-purge.ts';
+import { registerIdentityLinkRoutes, revokeIdentityLinks } from './src/server/auth/identity-links.ts';
+import { identityStore } from './src/server/auth/identity-store.ts';
 import { cleanName, gradeExam, signCertificate, verifyCertificate } from './src/server/certificate/certificate.ts';
 import {
   applySecurityHeadersMiddleware,
@@ -947,6 +949,52 @@ export async function buildExpressApp() {
     });
   }
 
+  // «حسابٌ واحد»: linked Apple/Google sign-in (src/server/auth/identity-links.ts, docs/LINKED-SIGN-IN.md).
+  // Never creates an account, never matches by email, never touches the admin allowlist. Off until the
+  // IDENTITY_* env vars are set. Admin, reviewer and demo accounts cannot link.
+  registerIdentityLinkRoutes(app, {
+    store: identityStore,
+    // NODE_ENV stays "development" in the deployed preview image, so Cloud Run's own K_SERVICE marks it as deployed.
+    production: appEnv.isProduction || Boolean(process.env.K_SERVICE),
+    sessionOf: async (req) => {
+      const raw = (req as Request & { cookies?: Record<string, string> }).cookies?.[SESSION_COOKIE_NAME];
+      if (!raw) return null;
+      const rows = await db
+        .select({ uid: authSessions.userUid, createdAt: authSessions.createdAt })
+        .from(authSessions)
+        .where(and(eq(authSessions.id, hashToken(raw)), gt(authSessions.expiresAt, new Date())))
+        .limit(1);
+      return rows[0] ? { uid: rows[0].uid, issuedAtMs: rows[0].createdAt.getTime() } : null;
+    },
+    findAccount: async (uid) => {
+      const rows = await db
+        .select({ uid: users.uid, platformRole: users.platformRole, deletedAt: users.deletedAt })
+        .from(users)
+        .where(eq(users.uid, uid))
+        .limit(1);
+      const u = rows[0];
+      if (!u) return null;
+      return {
+        uid: u.uid,
+        active: !u.deletedAt,
+        // Any privileged platform role (admin, reviewers, editors, experts) keeps its usual sign-in only.
+        notLinkable: u.uid.startsWith('demo:') ? 'demo' : u.platformRole !== 'user' ? 'admin' : null,
+      };
+    },
+    signIn: async (req, res, uid, provider) => {
+      const memRows = await db.select().from(memberships).where(eq(memberships.userUid, uid)).limit(1);
+      const activeOrgId = memRows[0]?.orgId || `personal_${uid.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+      await createSessionCookie(res, uid, activeOrgId);
+      await logAnalytics('signup_completed', 'ar', activeOrgId, undefined, { method: `identity_${provider}` });
+      return {};
+    },
+    audit: (req, entry) =>
+      logAudit(entry.uid ?? 'anonymous', entry.action, 'identity_link', entry.provider, null, req, {
+        provider: entry.provider,
+        ...(entry.reason ? { reason: entry.reason } : {}),
+      }),
+  });
+
   app.post('/api/auth/logout', async (req, res) => {
     try {
       const rawCookie = (req as Request & { cookies?: Record<string, string> }).cookies?.[
@@ -1107,6 +1155,8 @@ export async function buildExpressApp() {
           .update(users)
           .set({ deletedAt: new Date(), updatedAt: new Date() })
           .where(eq(users.uid, actor.uid));
+        // Linked Apple/Google sign-in ends with the account (the purge would cascade them later anyway).
+        await revokeIdentityLinks(identityStore, actor.uid);
       }
       await logAudit(actor.uid, 'account.schedule_delete', 'user', actor.uid, actor.activeOrgId, req);
       res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
