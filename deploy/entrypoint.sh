@@ -58,18 +58,13 @@ if [ -n "$BUCKET" ]; then
   # A restored database equals the bucket copy; dump only a freshly built one.
   [ "$RESTORED" = 1 ] || dump_db || true
   (prune_superseded || true) &
-  (
-    last="$($PSQL -At -d wijaha -c "select coalesce(sum(tup_inserted+tup_updated+tup_deleted),0) from pg_stat_database where datname='wijaha'")"
-    while true; do
-      sleep 45
-      now="$($PSQL -At -d wijaha -c "select coalesce(sum(tup_inserted+tup_updated+tup_deleted),0) from pg_stat_database where datname='wijaha'" 2>/dev/null || echo "$last")"
-      if frozen; then continue; fi
-      if [ "$now" != "$last" ]; then dump_db && last="$now"; fi
-    done
-  ) &
-  DUMPER_PID=$!
+  # No periodic dumper. Cloud Run gives CPU only while a request is open, so a background upload
+  # between requests was throttled and died (curl exit 16/18/55). Snapshots are taken instead:
+  #  - inside every write's request, before its response (server.ts, src/server/snapshot/in-request.ts);
+  #  - by the deploy freeze (cloudbuild.yaml -> /internal/freeze);
+  #  - on SIGTERM (below).
 fi
-DUMPER_PID="${DUMPER_PID:-}"
+DUMPER_PID=""   # kept for stop_dumper (no-op while no periodic dumper runs)
 
 shutdown() {
   if [ -n "$BUCKET" ] && frozen; then
@@ -78,6 +73,7 @@ shutdown() {
   else
     echo "SIGTERM: final snapshot"
     if [ -n "$BUCKET" ]; then
+      : > /tmp/wijaha.stopping   # requests arriving from now on leave it to this final snapshot
       stop_dumper "$DUMPER_PID" "$$"
       # Cloud Run sends SIGKILL 10 s after SIGTERM. `final` uses short lock/token/upload timeouts, and
       # `timeout 9` (which signals the whole process group, curl and pg_dump included) bounds it, so the

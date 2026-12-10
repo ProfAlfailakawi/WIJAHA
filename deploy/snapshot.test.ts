@@ -54,7 +54,7 @@ function setup(uploads: string, meta = '{}') {
   fs.writeFileSync(path.join(dir, 'bin', 'curl'), FAKE_CURL, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'wijaha.dump'), 'dump!');
   fs.writeFileSync(path.join(dir, 'gen'), '111\n');
-  const env: NodeJS.ProcessEnv & Record<'SNAP' | 'GENFILE' | 'PUT_OUT' | 'LOCK', string> = {
+  const env: NodeJS.ProcessEnv & Record<'SNAP' | 'GENFILE' | 'PUT_OUT' | 'LOCK' | 'LSNFILE' | 'STOPPING' | 'FROZEN', string> = {
     ...process.env,
     PATH: `${path.join(dir, 'bin')}:${process.env.PATH}`,
     FAKE_DIR: dir,
@@ -66,10 +66,15 @@ function setup(uploads: string, meta = '{}') {
     PUT_OUT: path.join(dir, 'put'),
     LOCK: path.join(dir, 'lock'),
     PGBIN: path.join(dir, 'bin'),
+    LSNFILE: path.join(dir, 'lsn'),
+    STOPPING: path.join(dir, 'stopping'),
+    FROZEN: path.join(dir, 'frozen'),
   };
   // pg_dump writes a dump; pg_restore --list accepts it unless the dump says "corrupt"
   fs.writeFileSync(path.join(dir, 'bin', 'pg_dump'), '#!/bin/sh\nwhile [ $# -gt 1 ]; do shift; done; printf "%s" "${FAKE_DUMP:-dump!}" > "$1"\n', { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'bin', 'pg_restore'), '#!/bin/sh\nwhile [ $# -gt 1 ]; do shift; done; if grep -q corrupt "$1"; then echo "pg_restore: error: input file does not appear to be a valid archive" >&2; exit 1; fi\n', { mode: 0o755 });
+  // psql answers the WAL position query with $FAKE_LSN (fails when it is empty)
+  fs.writeFileSync(path.join(dir, 'bin', 'psql'), '#!/bin/sh\n[ -n "${FAKE_LSN:-}" ] || exit 2\necho "$FAKE_LSN"\n', { mode: 0o755 });
   const run = (body: string) => spawnSync('sh', ['-c', `. "${SCRIPT}"; ${body}`], { env, encoding: 'utf8' });
   const gen = () => fs.readFileSync(path.join(dir, 'gen'), 'utf8').trim();
   const uploadsSeen = () => fs.readFileSync(path.join(dir, 'uploads'), 'utf8').trim().split('\n');
@@ -244,4 +249,69 @@ test('snapshot: the SIGTERM "final" run with a hanging upload stays under 9 s', 
   assert.notEqual(r.status, 0);
   assert.ok(secs < 9, `took ${secs} s`);
   assert.match(r.stderr, /upload HTTP 000, curl exit 28/);
+});
+
+test('snapshot: a saved dump records the WAL position it covers; a failed one does not', () => {
+  const t = setup('ok,timeout', JSON.stringify({ generation: '1', md5Hash: 'other' }));
+  t.env.FAKE_LSN = '0/1A2B3C';
+  assert.match(t.run('dump_db 1; echo "rc=$?"').stdout, /rc=0/);
+  assert.equal(fs.readFileSync(t.env.LSNFILE, 'utf8').trim(), '0/1A2B3C');
+  t.env.FAKE_LSN = '0/FFFFFF';
+  assert.match(t.run('dump_db 1; echo "rc=$?"').stdout, /rc=1/);
+  assert.equal(fs.readFileSync(t.env.LSNFILE, 'utf8').trim(), '0/1A2B3C', 'unchanged after a failed upload');
+});
+
+test('snapshot: with no readable WAL position the recorded one is dropped (the next write snapshots)', () => {
+  const t = setup('ok');
+  fs.writeFileSync(t.env.LSNFILE, '0/1\n');
+  t.env.FAKE_LSN = '';
+  assert.match(t.run('dump_db 1; echo "rc=$?"').stdout, /rc=0/);
+  assert.equal(fs.existsSync(t.env.LSNFILE), false);
+});
+
+test('snapshot: "request" mode saves once with the request limits', () => {
+  const t = setup('ok');
+  t.env.STATE_BUCKET = 'b';
+  t.env.FAKE_LSN = '0/42';
+  const r = spawnSync('sh', [SCRIPT, 'request'], { env: t.env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /snapshot saved \( *5 bytes\)/);
+  assert.equal(fs.readFileSync(t.env.LSNFILE, 'utf8').trim(), '0/42');
+  const calls = fs.readFileSync(path.join(t.dir, 'calls'), 'utf8').trim().split('\n');
+  assert.ok(calls.some((c) => c.startsWith('15 ') && c.includes('/upload/')), `upload capped at 15 s: ${calls.join(' | ')}`);
+});
+
+test('snapshot: "request" mode fails after one attempt without sleeping between retries', () => {
+  const t = setup('timeout', JSON.stringify({ generation: '1', md5Hash: 'other' }));
+  t.env.STATE_BUCKET = 'b';
+  const start = Date.now();
+  const r = spawnSync('sh', [SCRIPT, 'request'], { env: t.env, encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /snapshot attempt 1\/1 failed: upload HTTP 000, curl exit 28/);
+  assert.ok(Date.now() - start < 3000);
+  assert.deepEqual(t.uploadsSeen().length, 1);
+});
+
+test('snapshot: "request" mode leaves the snapshot to the freeze or to SIGTERM', () => {
+  for (const [file, content, why] of [
+    ['FROZEN', String(Math.floor(Date.now() / 1000) + 600), /deploy freeze active/],
+    ['STOPPING', '', /shutting down/],
+  ] as const) {
+    const t = setup('ok');
+    t.env.STATE_BUCKET = 'b';
+    fs.writeFileSync(t.env[file], content);
+    const r = spawnSync('sh', [SCRIPT, 'request'], { env: t.env, encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /snapshot skipped/);
+    assert.match(r.stdout, why);
+    assert.equal(fs.existsSync(path.join(t.dir, 'uploads')), false, 'nothing uploaded');
+  }
+});
+
+test('entrypoint: no periodic background dumper; SIGTERM marks the instance as stopping first', () => {
+  const ep = fs.readFileSync(path.join(import.meta.dirname, 'entrypoint.sh'), 'utf8');
+  assert.doesNotMatch(ep, /sleep 45/);
+  assert.doesNotMatch(ep, /while true/);
+  const sigterm = ep.slice(ep.indexOf('SIGTERM: final snapshot'));
+  assert.ok(sigterm.indexOf('/tmp/wijaha.stopping') < sigterm.indexOf('snapshot.sh" final'), 'stopping marker before the final run');
 });

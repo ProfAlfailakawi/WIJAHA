@@ -4,10 +4,11 @@ import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import { previewCookieBridge } from './src/server/preview-cookie-bridge.ts';
 import * as dotenv from 'dotenv';
-import { and, count, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import express, { type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import { db } from './src/db/index.ts';
+import { createEmbeddedSnapshotCoordinator, holdResponseForSnapshot } from './src/server/snapshot/in-request.ts';
 import {
   analyticsEvents,
   auditLogs,
@@ -234,6 +235,21 @@ export async function buildExpressApp() {
   if (process.env.COOKIE_BRIDGE === 'true') {
     app.use(previewCookieBridge());
   }
+  // Embedded PostgreSQL + STATE_BUCKET: a write's response waits for the snapshot that saves it,
+  // while Cloud Run still gives the instance CPU (src/server/snapshot/in-request.ts). Registered
+  // before every route, the billing webhook included.
+  const snapshotCoordinator = createEmbeddedSnapshotCoordinator({
+    currentLsn: async () => {
+      const r = await db.execute(sql`select pg_current_wal_insert_lsn()::text as lsn`);
+      return String((r.rows[0] as { lsn?: string } | undefined)?.lsn ?? '') || null;
+    },
+  });
+  app.use(
+    '/api',
+    holdResponseForSnapshot(snapshotCoordinator, {
+      enabled: () => Boolean(process.env.STATE_BUCKET) && !process.env.DATABASE_URL && !isFrozen(),
+    }),
+  );
 
   // Signed Billing Webhook MUST read raw bytes BEFORE express.json() (A3)
   app.post(
