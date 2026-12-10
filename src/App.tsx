@@ -18,6 +18,8 @@ const PhotoCheckPage = lazy(() => import('./pages/tools/PhotoCheckPage').then((m
 const OrgProtocolPage = lazy(() => import('./pages/tools/OrgProtocolPage').then((m) => ({ default: m.OrgProtocolPage })));
 const LearnPage = lazy(() => import('./pages/tools/LearnPage').then((m) => ({ default: m.LearnPage })));
 const VerifyPage = lazy(() => import('./pages/tools/VerifyPage').then((m) => ({ default: m.VerifyPage })));
+const TentPage = lazy(() => import('./pages/tools/TentPage').then((m) => ({ default: m.TentPage })));
+const GuestbookPage = lazy(() => import('./pages/GuestbookPage').then((m) => ({ default: m.GuestbookPage })));
 const VisualsPage = lazy(() => import('./pages/VisualsPage').then((m) => ({ default: m.VisualsPage })));
 const SeatingStudioPage = lazy(() => import('./pages/SeatingStudioPage').then((m) => ({ default: m.SeatingStudioPage })));
 const OccasionsPage = lazy(() => import('./pages/OccasionsPage').then((m) => ({ default: m.OccasionsPage })));
@@ -109,6 +111,7 @@ export default function App() {
 
             <Route path="/projects" element={<ProjectsListPage />} />
             <Route path="/projects/:id" element={<ProjectWorkspacePage />} />
+            <Route path="/projects/:id/book" element={<GuestbookPage />} />
             <Route path="/share/:token" element={<SharedProjectPage />} />
 
             <Route path="/visuals" element={<VisualsPage />} />
@@ -117,6 +120,7 @@ export default function App() {
             <Route path="/tools" element={<ToolsHubPage />} />
             <Route path="/showcase" element={<ShowcasePage />} />
             <Route path="/posture" element={<PosturePage />} />
+            <Route path="/tent" element={<TentPage />} />
             <Route path="/event" element={<EventPage />} />
             <Route path="/review" element={<ReviewPage />} />
             <Route path="/live" element={<LivePage />} />

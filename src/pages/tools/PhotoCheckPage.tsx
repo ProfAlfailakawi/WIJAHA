@@ -2,6 +2,9 @@ import React, { useRef, useState } from 'react';
 import { Camera, Download, MapPin } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { FilePick } from '../../components/ui/Pickers';
+import { StageEmpty } from '../../components/stage/StageEmpty';
+import { FX } from '../../config/palette';
+import '../../design/stage.css';
 import { downloadBlob } from '../../components/visuals/export.ts';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
@@ -95,7 +98,7 @@ export function PhotoCheckPage() {
     c.width = img.width;
     c.height = img.height + strip;
     const g = c.getContext('2d')!;
-    g.fillStyle = 'var(--fx-navy)';
+    g.fillStyle = FX['navy'];
     g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, 0, 0);
     const r = Math.max(16, img.width / 45);
@@ -104,18 +107,18 @@ export function PhotoCheckPage() {
       if (!n) return;
       g.beginPath();
       g.arc((p.x / 100) * img.width, (p.y / 100) * img.height, r, 0, Math.PI * 2);
-      g.fillStyle = 'var(--fx-red)';
+      g.fillStyle = FX['red'];
       g.fill();
       g.lineWidth = 3;
-      g.strokeStyle = 'var(--fx-ivory)';
+      g.strokeStyle = FX['ivory'];
       g.stroke();
-      g.fillStyle = 'var(--fx-ivory)';
+      g.fillStyle = FX['ivory'];
       g.font = `bold ${r * 1.1}px sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(String(n), (p.x / 100) * img.width, (p.y / 100) * img.height);
     });
-    g.fillStyle = 'var(--fx-ivory)';
+    g.fillStyle = FX['ivory'];
     g.font = '28px sans-serif';
     g.textBaseline = 'alphabetic';
     g.textAlign = ar ? 'right' : 'left';
@@ -168,13 +171,22 @@ export function PhotoCheckPage() {
                 </button>
               </>
             ) : (
-              <div className="wj-empty-photo" aria-hidden="true"><Camera className="w-6 h-6" /></div>
+              <StageEmpty kind="photo" />
             )}
           </section>
           </div>
 
           <aside className={`${card} space-y-3`} aria-label={ar ? 'قائمة الفحص' : 'Checklist'}>
-            <p className="text-sm text-[var(--ink-2)]">{ar ? 'النتيجة' : 'Score'}: <strong className="text-[var(--ink)]" data-testid="photo-score">{result.score}%</strong> ({result.answered}/{result.total})</p>
+            <div className="flex items-center gap-4">
+              <div className="wj-ring" aria-hidden="true">
+                <svg viewBox="0 0 84 84">
+                  <circle cx="42" cy="42" r="36" fill="none" stroke="var(--line)" strokeWidth="6" />
+                  <circle className="arc" cx="42" cy="42" r="36" fill="none" stroke="var(--gold)" strokeWidth="6" strokeLinecap="round" strokeDasharray={226} strokeDashoffset={226 - (226 * Math.max(0, Math.min(100, result.score))) / 100} />
+                </svg>
+                <b>{result.score}%</b>
+              </div>
+              <p className="text-sm text-[var(--ink-2)]">{ar ? 'النتيجة' : 'Score'}: <strong className="text-[var(--ink)]" data-testid="photo-score">{result.score}%</strong> ({result.answered}/{result.total})</p>
+            </div>
             <ul className="space-y-3">
               {items.map((it) => (
                 <li key={it.id} className="rounded-2xl border border-[var(--line)] p-3">

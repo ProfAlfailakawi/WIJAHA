@@ -599,7 +599,7 @@ function DraftBlockView({
   editable: boolean;
   onChange: (next: DraftBlock) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -618,7 +618,7 @@ function DraftBlockView({
         <div className="flex items-center gap-2.5">
           <FileText className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
           <h3 className="text-base font-bold text-[var(--ink)]">
-            {t.result.blocks.draftTitle}
+            {locale === 'ar' ? 'صياغة المراسلة المقترحة' : t.result.blocks.draftTitle}
           </h3>
         </div>
         <Button variant="secondary" size="sm" onClick={() => void handleCopy()}>
@@ -630,7 +630,7 @@ function DraftBlockView({
       {block.reviewRequired && (
         <div className="rounded-lg border border-[var(--warning)]/35 bg-[var(--surface-2)] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[var(--warning)]">
           <TriangleAlert className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-          <span>{t.result.blocks.draftReviewNotice}</span>
+          <span>{locale === 'ar' ? 'تنبيه مراجعة إلزامي: تتطلب هذه الصياغة مراجعة متحدث أصلي أو مختص مراسم قبل الإرسال الرسمي.' : t.result.blocks.draftReviewNotice}</span>
         </div>
       )}
 

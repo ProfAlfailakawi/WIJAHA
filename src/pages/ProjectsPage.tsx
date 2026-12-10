@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Check, Clock, Download, FileText, FolderOpen, RotateCcw, Search, Share2, Sparkles, Trash2,
+  BookOpen, Check, Clock, Download, FileText, FolderOpen, RotateCcw, Search, Share2, Smartphone, Sparkles, Trash2,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { ExpertBridgeCard, ResultBlockRenderer } from '../components/result-blocks/ResultBlocks';
 import {
   Button,
-  DemoContentNotice,
   Dialog,
   EmptyState,
   ErrorBanner,
@@ -17,6 +16,10 @@ import {
 import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import type { ResultBlock, WijahaResult } from '../shared/types';
+import { KitCloth, KitReviewSeal, KitRibbon } from '../components/KitBits';
+import { KitPrintButton } from '../components/KitPrintButton';
+import { eventFromResult, hasKitContent, tentUrl } from '../shared/kit/kit-data';
+import { eventSeed } from '../shared/naqsh';
 
 interface ProjectRow {
   id: string;
@@ -138,27 +141,30 @@ export function ProjectsListPage() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filtered.map((proj) => (
               <Link
                 key={proj.id}
                 to={`/projects/${proj.id}`}
-                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--gold)] transition-colors p-5 flex flex-col justify-between gap-4"
+                className="kit-cover-link"
               >
-                <div className="space-y-1.5">
-                  <p className="text-xs text-[var(--gold-ink)] font-normal">{proj.intent}</p>
-                  <h2 className="text-base font-bold text-[var(--ink)] leading-snug">
-                    {proj.title}
-                  </h2>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs text-[var(--ink-3)] tabular-nums">
-                  <Clock className="w-5 h-5" aria-hidden="true" />
-                  <span>
-                    {t.projects.lastUpdated}{' '}
-                    {new Date(proj.updatedAt).toLocaleDateString(
-                      locale === 'ar' ? 'ar-KW' : 'en-US',
-                    )}
-                  </span>
+                <KitCloth seed={eventSeed({ id: proj.id, title: proj.title, type: proj.intent })} variant="cover" cols={61} rows={8} />
+                <div className="p-5 flex flex-col justify-between gap-4 flex-1">
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-[var(--gold-ink)] font-normal">{proj.intent}</p>
+                    <h2 className="text-base font-bold text-[var(--ink)] leading-snug">
+                      {proj.title}
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--ink-3)] tabular-nums">
+                    <Clock className="w-5 h-5" aria-hidden="true" />
+                    <span>
+                      {t.projects.lastUpdated}{' '}
+                      {new Date(proj.updatedAt).toLocaleDateString(
+                        locale === 'ar' ? 'ar-KW' : 'en-US',
+                      )}
+                    </span>
+                  </div>
                 </div>
               </Link>
             ))}
@@ -421,6 +427,12 @@ export function ProjectWorkspacePage() {
 
   const currentVersionNumber =
     versions.find((v) => v.id === project?.currentVersionId)?.versionNumber ?? 1;
+  const ar = locale === 'ar';
+  const kit = useMemo(
+    () => (project && workingPayload ? eventFromResult(project.id, workingPayload, ar, project.title) : null),
+    [project, workingPayload, ar],
+  );
+  const bookOpen = Boolean(kit && kit.stepsTotal > 0 && kit.stepsDone >= kit.stepsTotal);
 
   return (
     <AppShell>
@@ -438,9 +450,32 @@ export function ProjectWorkspacePage() {
           <>
             {/* Workspace Header */}
             <header className="space-y-3">
+              {kit && (
+                <div className="space-y-2">
+                  <KitCloth seed={kit.seed} iso={kit.iso} progress={kit.stepsTotal ? Math.max(0.12, kit.progress) : 1} variant="band" cols={99} rows={8} />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="kit-weave-note">
+                      {kit.stepsTotal
+                        ? (ar ? `نُسج ${kit.stepsDone} من ${kit.stepsTotal} خيطًا` : `${kit.stepsDone} of ${kit.stepsTotal} threads woven`)
+                        : (ar ? 'تُنسج النقشة مع تقدّم التحضير' : 'The cloth is woven as preparation advances')}
+                      {kit.countryName ? ` · ${kit.countryName}` : ''}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {hasKitContent(kit) && <KitPrintButton event={kit} ar={ar} />}
+                      {bookOpen && (
+                        <Link to={`/projects/${project.id}/book`} className="wj-btn-text">
+                          <BookOpen className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                          <span>{ar ? 'دفتر الضيوف' : 'Guestbook'}</span>
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                  <KitRibbon iso={kit.iso} />
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs text-[var(--ink-3)] tabular-nums">
-                  <DemoContentNotice text={t.result.demoRuleBadge} compact />
+                  <KitReviewSeal ar={ar} />
                   <span>·</span>
                   <span className="font-bold text-[var(--gold-ink)]">
                     v{currentVersionNumber}
@@ -574,6 +609,26 @@ export function ProjectWorkspacePage() {
                 ))}
               </ul>
             </section>
+
+            {kit && kit.guests.length > 0 && (
+              <section className="space-y-2" aria-label={ar ? 'الضيوف' : 'Guests'}>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--gold-ink)]">{ar ? 'الضيوف بحسب الترتيب' : 'Guests in rank order'}</h2>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {kit.guests.slice(0, 8).map((g) => (
+                    <li key={g.id} className="kit-guest-row">
+                      <span className="rank tabular-nums">{g.rank}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold text-[var(--ink)] truncate">{g.name}</span>
+                        {g.title && <span className="block text-xs text-[var(--ink-3)] truncate">{g.title}</span>}
+                      </span>
+                      <Link to={tentUrl(g, kit.title, kit.iso)} className="wj-icon-btn" aria-label={ar ? `بطاقة الهاتف لـ ${g.name}` : `Phone place card for ${g.name}`} title={ar ? 'الهاتف بطاقة اسم' : 'Phone place card'}>
+                        <Smartphone className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {/* Editable Blocks */}
             <div className="space-y-5">
@@ -715,7 +770,7 @@ export function ProjectWorkspacePage() {
 
 export function SharedProjectPage() {
   const { token } = useParams<{ token: string }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [result, setResult] = useState<WijahaResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -736,7 +791,7 @@ export function SharedProjectPage() {
         {error && <ErrorBanner message={error} />}
         {result && (
           <>
-            <DemoContentNotice text={t.result.demoRuleBadge} compact />
+            <KitReviewSeal ar={locale === 'ar'} />
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{result.title}</h1>
             <div className="space-y-5">
               {result.blocks.map((b, i) => (

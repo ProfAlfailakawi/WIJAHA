@@ -74,7 +74,7 @@ export function Room({ p, w, h }: { p: string; w: number; h: number }) {
   );
 }
 
-export function Door({ x, y, w = 110, label, locale = 'ar' }: { x: number; y: number; w?: number; label: string; locale?: string }) {
+export function Door({ x, y, w = 110, label, locale = 'ar', fontSize }: { x: number; y: number; w?: number; label: string; locale?: string; fontSize?: number }) {
   const half = w / 2;
   return (
     <g>
@@ -82,7 +82,7 @@ export function Door({ x, y, w = 110, label, locale = 'ar' }: { x: number; y: nu
       <path d={`M${x - half} ${y - 8}A${w * 0.6} ${w * 0.6} 0 0 1 ${x - half + w * 0.38} ${y - 8 - w * 0.46}`} fill="none" stroke="var(--gold)" strokeWidth="1.6" strokeDasharray="4 4" />
       <line x1={x - half} y1={y - 8} x2={x - half + w * 0.38} y2={y - 8 - w * 0.46} stroke="var(--ink-2)" strokeWidth="3" strokeLinecap="round" />
       <line x1={x - half} y1={y - 8} x2={x + half} y2={y - 8} stroke="var(--gold)" strokeWidth="4" strokeLinecap="round" />
-      <text className="wj-fp-door" x={x + half + 12} y={y - 12} fontSize="15" fontWeight="700" fill="var(--ink-2)" textAnchor={anchorFor(locale, 'left')}>
+      <text className={fontSize ? undefined : 'wj-fp-door'} x={x + half + 12} y={y - 12} fontSize={fontSize ?? 15} fontWeight="700" fill="var(--ink-2)" textAnchor={anchorFor(locale, 'left')}>
         {label}
       </text>
     </g>
@@ -109,6 +109,7 @@ export function PersonDisc({
   selected,
   p,
   r = 15,
+  fontSize = 15.5,
 }: {
   x: number;
   y: number;
@@ -117,13 +118,14 @@ export function PersonDisc({
   selected?: boolean;
   p: string;
   r?: number;
+  fontSize?: number;
 }) {
   return (
     <g>
       {selected && <circle cx={x} cy={y} r={r + 8} fill="none" stroke="var(--gold)" strokeWidth="2.4" strokeDasharray="5 4" />}
       <circle cx={x} cy={y} r={r} fill={`url(#${p}-${tone})`} stroke={tone === 'guest' ? 'var(--fx-navy)' : 'none'} strokeWidth="1.4" filter={`url(#${p}-soft)`} />
       <circle cx={x} cy={y} r={r} fill={`url(#${p}-sheen)`} />
-      <text x={x} y={y + 5.5} textAnchor="middle" fontSize="15.5" fontWeight="700" fill={TONE_FILL[tone].ink} style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <text x={x} y={y + fontSize * 0.355} textAnchor="middle" fontSize={fontSize} fontWeight="700" fill={TONE_FILL[tone].ink} style={{ fontVariantNumeric: 'tabular-nums' }}>
         {rank}
       </text>
     </g>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../lib/auth-client';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, Award, BadgeCheck, Building2, Check, Info, ListOrdered, MapPin, Search, ShieldCheck, User, Utensils, type LucideIcon,
+  ArrowLeft, ArrowRight, Award, BadgeCheck, Building2, Check, Info, ListOrdered, Search, ShieldCheck, User, Utensils, type LucideIcon,
 } from 'lucide-react';
 import {
   MiniChecklist, MiniInvite, MiniRadar, MiniSeal, MiniSeating, MiniTimeline, ReadinessGauge,
@@ -10,9 +10,10 @@ import {
 import { AppShell } from '../components/layout/AppShell';
 import {
   Button,
-  DemoContentNotice,
   RuleLevelTag,
 } from '../components/ui/Primitives';
+import { DarDoorway, DarReviewSeal } from '../components/ui/DarMarks';
+import '../design/dar-marks.css';
 import { useI18n } from '../lib/i18n';
 import { commerceText } from '../lib/appleNativeShell';
 
@@ -152,7 +153,7 @@ export function MethodologyPage() {
     <AppShell>
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 space-y-10">
         <header className="space-y-3">
-          <DemoContentNotice text={t.meta.demoBanner} />
+          <DarReviewSeal />
           <h1 className="wj-title text-2xl sm:text-4xl font-bold text-[var(--ink)]">
             {locale === 'ar' ? 'منهجية المعرفة والتحقق في وجاهة' : 'WIJAHA Knowledge & Verification Methodology'}
           </h1>
@@ -312,11 +313,14 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
                   ? '1. المرجعية الرسمية: المخرجات والمخططات والمسودات المعروضة استرشادية ولا تُغني عن التعليمات الرسمية الصادرة عن إدارات المراسم الحكومية أو السفارات أو الديوان المختص.'
                   : '1. Official Precedence: All generated plans, seating diagrams, and correspondence drafts are advisory and do not supersede official directives from state protocol offices or embassies.'}
               </p>
-              <p>
-                {locale === 'ar'
-                  ? `2. حالة المحتوى الحالي: ${contentStatusText}.`
-                  : `2. Current Content Status: ${contentStatusText}.`}
-              </p>
+              <div className="space-y-2">
+                <DarReviewSeal />
+                <p>
+                  {locale === 'ar'
+                    ? `2. حالة المحتوى الحالي: ${contentStatusText}.`
+                    : `2. Current Content Status: ${contentStatusText}.`}
+                </p>
+              </div>
             </>
           )}
         </div>
@@ -337,10 +341,8 @@ export function NotFoundPage() {
     <AppShell>
       <div className="max-w-xl w-full mx-auto px-4 py-20 text-center space-y-6">
         <div className="relative mx-auto w-40 h-40" aria-hidden="true">
-          <div className="absolute inset-0 rounded-full border border-[var(--line)] bg-[var(--surface)]" />
-          <div className="absolute inset-3 rounded-full border border-dashed border-[var(--gold)]/60" />
-          <MapPin className="absolute inset-0 m-auto w-14 h-14 text-[var(--gold-ink)]" strokeWidth={1.4} />
-          <span className="absolute -bottom-2 inset-x-0 mx-auto w-fit rounded-full bg-[var(--primary)] text-[var(--bg)] px-3 py-1 text-sm font-bold tabular-nums" dir="ltr">404</span>
+          <DarDoorway />
+          <span className="absolute -bottom-3 inset-x-0 mx-auto w-fit rounded-full border border-[var(--gold)] bg-[var(--surface)] px-3 py-0.5 text-sm font-bold tabular-nums wj-gold-ink" dir="ltr">404</span>
         </div>
         <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">{t.notFound.title}</h1>
         <p className="text-sm text-[var(--ink-2)]">{t.notFound.subtitle}</p>

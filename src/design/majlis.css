@@ -1,0 +1,40 @@
+/* «ضوء المقام» · «ميزان المقام» · «خيط الفنجان»: light, balance and coffee thread for the majlis plans. Drawing colours are theme tokens only. */
+
+/* ---- Light: soft pools, no filters (cheap on phones). ---- */
+.wj-mj-lamp, .wj-mj-halo, .wj-mj-tint { pointer-events: none; transition: opacity .6s ease; }
+.wj-mj-halo.is-lit { animation: wj-mj-breathe 5.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes wj-mj-breathe { 50% { opacity: .78; } }
+
+/* ---- Coffee thread ---- */
+.wj-mj-thread-under { fill: none; stroke: var(--fx-navy); stroke-opacity: .2; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.wj-mj-thread { fill: none; stroke: var(--fx-gold); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.wj-mj-thread--draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: wj-mj-draw var(--mj-dur, 6s) linear forwards; }
+@keyframes wj-mj-draw { to { stroke-dashoffset: 0; } }
+.wj-mj-badge { transform-box: fill-box; transform-origin: center; }
+.wj-mj-badge--pop { opacity: 0; animation: wj-mj-pop .42s cubic-bezier(.3, 1.4, .5, 1) var(--mj-delay, 0s) forwards; }
+@keyframes wj-mj-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+
+/* ---- Balance ---- */
+.wj-mj-beam, .wj-mj-pan { transition: transform .7s cubic-bezier(.3, 1.3, .5, 1); }
+.wj-mj-balance { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 4px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.wj-mj-balance.is-off { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); background: var(--surface-2); }
+.wj-mj-balance svg { flex: none; width: 112px; height: 56px; }
+.wj-mj-balance p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+
+/* ---- Controls ---- */
+.wj-mj-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wj-mj-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.wj-mj-seg button { min-height: 44px; min-width: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--ink-2); cursor: pointer; background: transparent; transition: background-color .15s ease, color .15s ease; }
+.wj-mj-seg button + button { border-inline-start: 1px solid var(--line); }
+.wj-mj-seg button[aria-checked="true"] { background: var(--gold-soft, var(--surface-2)); color: var(--ink); }
+.wj-mj-seg button:focus-visible, .wj-mj-thread-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.wj-mj-thread-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.wj-mj-thread-btn:hover { border-color: var(--gold); }
+.wj-mj-thread-btn[aria-pressed="true"] { border-color: var(--gold); background: var(--surface-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wj-mj-halo.is-lit { animation: none; }
+  .wj-mj-thread--draw { animation: none; stroke-dashoffset: 0; }
+  .wj-mj-badge--pop { animation: none; opacity: 1; }
+  .wj-mj-beam, .wj-mj-pan, .wj-mj-lamp, .wj-mj-halo, .wj-mj-tint { transition: none; }
+}

@@ -151,6 +151,13 @@ html[lang="en"] .wj-display { font-family: "Cormorant Garamond", Georgia, serif;
   letter-spacing: 0.04em;
   color: var(--gold-ink);
 }
+/* «الذهب الحي»: small gold text keeps AA contrast (the sheen travels between two dark golds, never to pale highlights). */
+:root { --gold-sheen-lo: var(--gold-ink); --gold-sheen-hi: color-mix(in srgb, var(--gold-ink) 62%, var(--gold)); }
+.dark { --gold-sheen-lo: var(--gold-ink); --gold-sheen-hi: var(--gold-hi); }
+.wj-eyebrow {
+  background-image: linear-gradient(100deg, var(--gold-sheen-lo) calc(var(--gold-x) * 100% - 30%), var(--gold-sheen-hi) calc(var(--gold-x) * 100%), var(--gold-sheen-lo) calc(var(--gold-x) * 100% + 30%));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
 
 /* A hairline with a small lozenge in the centre — the recurring ornament. */
 .wj-rule {
@@ -214,6 +221,14 @@ html[lang="en"] .wj-display { font-family: "Cormorant Garamond", Georgia, serif;
   flex-shrink: 0;
 }
 .wj-seal > span { transform: rotate(-45deg); font-size: 13px; font-weight: 700; }
+/* The seal is gold leaf: a sheen runs along its edge, the numeral catches the light and a glint crosses the face. */
+.wj-seal { position: relative; isolation: isolate; overflow: hidden; border-color: transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(100deg, var(--gold) calc(var(--gold-x) * 100% - 35%), var(--gold-hi) calc(var(--gold-x) * 100%), var(--gold) calc(var(--gold-x) * 100% + 35%)) border-box; }
+.wj-seal > span { background-image: linear-gradient(100deg, var(--gold-sheen-lo) calc(var(--gold-x) * 100% - 30%), var(--gold-sheen-hi) calc(var(--gold-x) * 100%), var(--gold-sheen-lo) calc(var(--gold-x) * 100% + 30%));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.wj-seal::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .8;
+  background: linear-gradient(105deg, transparent calc(var(--gold-x) * 100% - 20%), color-mix(in srgb, var(--gold-hi) 85%, transparent) calc(var(--gold-x) * 100%), transparent calc(var(--gold-x) * 100% + 20%)); }
 
 /* ---------- Utilities kept from v1 ---------- */
 .font-ceremonial-ar { font-family: "Amiri", "IBM Plex Sans Arabic", serif; }
@@ -309,7 +324,9 @@ html[lang="en"] .wj-display { font-family: "Cormorant Garamond", Georgia, serif;
 .wj-desk-link, .wj-desk-account { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px;
   font-size: 15px; color: var(--ink-2); white-space: nowrap; }
 .wj-desk-link:hover, .wj-desk-account:hover { color: var(--ink); background: var(--surface-2); }
-.wj-desk-link[aria-current="page"], .wj-desk-account[aria-current="page"] { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--gold); border-radius: 8px 8px 0 0; }
+.wj-desk-link[aria-current="page"], .wj-desk-account[aria-current="page"] { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--gold); border-radius: 8px 8px 0 0; position: relative; }
+.wj-desk-link[aria-current="page"]::after, .wj-desk-account[aria-current="page"]::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 2px; pointer-events: none;
+  background-image: linear-gradient(100deg, var(--gold) calc(var(--gold-x) * 100% - 35%), var(--gold-hi) calc(var(--gold-x) * 100%), var(--gold) calc(var(--gold-x) * 100% + 35%)); }
 .wj-desk-link:focus-visible, .wj-desk-account:focus-visible, .wj-foot-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .wj-foot-link { min-height: 44px; display: inline-flex; align-items: center; }
 .wj-foot-link:hover { color: var(--ink); }
@@ -446,7 +463,8 @@ input[type="file"]::file-selector-button:hover {
     padding: 0 max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     pointer-events: none; /* only the glass takes presses; the page shows and scrolls beside it */
   }
-  html:not([data-device="duo"]) .wj-shell { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* The glass bar is 68px tall and floats 8px above the edge: the last content always ends 32px above it. */
+  html:not([data-device="duo"]) .wj-shell { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
   html:not([data-device="duo"]) .wj-result-cta { bottom: calc(76px + env(safe-area-inset-bottom)); }
   html:not([data-device="duo"]) .wj-toast { bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
@@ -567,6 +585,9 @@ html[data-device="duo"] .wj-sectiontabs { top: calc(3.25rem + var(--duo-sa-t, 0p
 .wj-tablist { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .wj-tabbtn { min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
 .wj-tabbtn[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); }
+.wj-tabbtn { position: relative; }
+.wj-tabbtn[aria-selected="true"]::after { content: ""; position: absolute; inset-inline: 22%; bottom: 5px; height: 2px; border-radius: 2px; pointer-events: none;
+  background-color: var(--gold); background-image: linear-gradient(100deg, var(--gold) calc(var(--gold-x) * 100% - 35%), var(--gold-hi) calc(var(--gold-x) * 100%), var(--gold) calc(var(--gold-x) * 100% + 35%)); }
 .wj-tabbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* Progress bar. */
@@ -713,7 +734,8 @@ svg.lucide:not(svg svg):not([class*="w-6"]):not([class*="w-5"]) { width: 20px; h
 .wj-page-head { position: relative; padding-block: 4px 8px; }
 .wj-page-head h1, .wj-title { font-family: "Amiri", "IBM Plex Sans Arabic", serif; font-size: 25px; font-weight: 700; line-height: 1.3; color: var(--ink); }
 html[lang="en"] .wj-page-head h1, html[lang="en"] .wj-title { font-family: "Cormorant Garamond", Georgia, serif; }
-.wj-page-head h1::after, .wj-title::after { content: ""; display: block; width: 44px; height: 2px; margin-top: 10px; border-radius: 2px; background: var(--gold); }
+.wj-page-head h1::after, .wj-title::after { content: ""; display: block; width: 44px; height: 2px; margin-top: 10px; border-radius: 2px; background-color: var(--gold);
+  background-image: linear-gradient(100deg, var(--gold) calc(var(--gold-x) * 100% - 35%), var(--gold-hi) calc(var(--gold-x) * 100%), var(--gold) calc(var(--gold-x) * 100% + 35%)); }
 .text-center > .wj-title::after, .wj-title.text-center::after { margin-inline: auto; }
 @media (min-width: 1024px) {
   .wj-page-head h1, .wj-title { font-size: 32px; }
@@ -770,3 +792,6 @@ html:not(.dark) :is(.wj-item, .wj-plancard, .wj-toolcard, .wj-next, .wj-thumb) {
   .wj-today { margin-top: 8px; }
   .wj-home-how { margin-top: 0; }
 }
+
+/* Bottom tab bar labels follow the type scale: nothing under 13px. */
+.lg-tab-label { font-size: 13px !important; }

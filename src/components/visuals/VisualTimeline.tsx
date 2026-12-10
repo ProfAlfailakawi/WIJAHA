@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  Armchair, Building2, Camera, Clock, DoorOpen, Gift, Handshake, MapPin, Moon, PenLine, Plane, Users, Utensils,
+  Armchair, Building2, Camera, Clock, DoorOpen, Gift, Handshake, MapPin, Moon, PenLine, Pause, Plane, Play, SkipForward, Users, Utensils,
 } from 'lucide-react';
+import '../../design/event.css';
+import { isSensitive } from '../../shared/visuals/rehearsal.ts';
 import { inferTimelineKind, type TimelineKind } from '../../shared/visuals/timeline.ts';
 
 type IconType = React.ComponentType<React.SVGProps<SVGSVGElement> & { size?: number | string }>;
@@ -32,10 +34,62 @@ export interface VisualDay {
 export function VisualTimeline({ days, onInspectRule, locale }: { days: VisualDay[]; onInspectRule?: (id: string) => void; locale?: string }) {
   const reduced = useReducedMotion();
   const rtl = locale === 'ar';
-  void rtl;
+  const flat = days.flatMap((d) => d.items);
+  const [active, setActive] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!playing || reduced) return;
+    const id = window.setTimeout(() => {
+      setActive((a) => {
+        const n = (a ?? -1) + 1;
+        if (n >= flat.length) { setPlaying(false); return a; }
+        return n;
+      });
+    }, active === null ? 200 : 2400);
+    return () => window.clearTimeout(id);
+  }, [playing, reduced, active, flat.length]);
+
+  useEffect(() => {
+    if (active === null) return;
+    listRef.current?.querySelector<HTMLElement>(`[data-item="${active}"]`)?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+  }, [active, reduced]);
+
+  const press = () => {
+    if (reduced) { setActive((a) => Math.min(flat.length - 1, (a ?? -1) + 1)); return; }
+    if (!playing && active !== null && active >= flat.length - 1) setActive(null);
+    setPlaying((v) => !v);
+  };
+  const valueText = active === null ? '' : `${flat[active].time ? flat[active].time + ' ' : ''}${flat[active].title}`;
+  let base = 0;
   return (
-    <div className="space-y-9">
-      {days.map((day, di) => (
+    <div className="space-y-9" ref={listRef}>
+      {flat.length > 1 && (
+        <div className="sticky top-0 z-10 flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2" data-testid="timeline-player">
+          <button type="button" onClick={press} className="shrink-0 w-12 h-12 rounded-full bg-[var(--primary)] text-[var(--primary-fg)] flex items-center justify-center cursor-pointer" aria-label={reduced ? (rtl ? 'البند التالي' : 'Next item') : playing ? (rtl ? 'إيقاف مؤقت' : 'Pause') : rtl ? 'تشغيل البرنامج' : 'Play the programme'} data-testid="timeline-play">
+            {reduced ? <SkipForward className="w-6 h-6" strokeWidth={1.5} /> : playing ? <Pause className="w-6 h-6" strokeWidth={1.5} /> : <Play className="w-6 h-6" strokeWidth={1.5} />}
+          </button>
+          <input
+            type="range"
+            className="wj-rh-range flex-1"
+            min={0}
+            max={flat.length - 1}
+            step={1}
+            value={active ?? 0}
+            dir={rtl ? 'rtl' : 'ltr'}
+            style={{ ['--rh-p' as string]: `${((active ?? 0) / Math.max(1, flat.length - 1)) * 100}%`, ['--rh-end' as string]: rtl ? 'left' : 'right' }}
+            onChange={(e) => { setPlaying(false); setActive(Number(e.target.value)); }}
+            aria-label={rtl ? 'تنقّل في البرنامج' : 'Move through the programme'}
+            aria-valuetext={valueText || undefined}
+            data-testid="timeline-range"
+          />
+        </div>
+      )}
+      {days.map((day, di) => {
+        const off = base;
+        base += day.items.length;
+        return (
         <div key={di}>
           <div className="flex items-center gap-3 mb-5">
             <span className="v2-kicker">
@@ -59,9 +113,15 @@ export function VisualTimeline({ days, onInspectRule, locale }: { days: VisualDa
               const kind = inferTimelineKind(`${item.title} ${item.detail ?? ''}`.trim());
               const meta = KIND[kind];
               const Icon = meta.icon;
+              const gi = off + ii;
+              const on = active === gi;
+              const sens = isSensitive(`${item.title} ${item.detail ?? ''}`);
               return (
                 <motion.li
                   key={ii}
+                  data-item={gi}
+                  data-active={on}
+                  style={{ opacity: active !== null && !on ? 0.55 : 1, transition: reduced ? 'none' : 'opacity .4s ease' }}
                   className="relative ps-16 pb-6 last:pb-0"
                   initial={reduced ? false : { opacity: 0, y: 14 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -75,7 +135,8 @@ export function VisualTimeline({ days, onInspectRule, locale }: { days: VisualDa
                   >
                     <Icon className="w-5 h-5" />
                   </span>
-                  <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] px-4 py-3.5">
+                  {sens && <span aria-hidden="true" className="wj-rh-tick" style={{ position: 'absolute', top: -3, insetInlineStart: 40 }} />}
+                  <div className="rounded-2xl border bg-[var(--bg)] px-4 py-3.5" style={{ borderColor: on ? 'var(--gold)' : 'var(--line)', boxShadow: on ? '0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent)' : 'none' }}>
                     <div className="flex flex-wrap items-center gap-2">
                       {item.time && (
                         <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums font-mono" style={{ background: meta.tint, color: meta.color }} dir="ltr">
@@ -106,7 +167,8 @@ export function VisualTimeline({ days, onInspectRule, locale }: { days: VisualDa
             })}
           </ol>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

@@ -5,8 +5,12 @@ import {
 } from 'lucide-react';
 import { planLayout, ROOM, type SeatSpot } from '../../shared/visuals/seating.ts';
 import { sortByPrecedence, titleTier, type Guest } from '../../shared/visuals/precedence.ts';
-import { Door, FurnitureView, PersonDisc, useSvgIds, VisualDefs } from './svg-kit.tsx';
-import { shortName } from './SeatingFloorplan';
+import { anchorFor, Door, FurnitureView, makeMeasure, PersonDisc, useSvgIds, VisualDefs } from './svg-kit.tsx';
+import { layoutLabels } from '../../shared/visuals/label-layout.ts';
+import { tiltToward } from '../../shared/visuals/majlis-geometry.ts';
+import { MajlisLightDefs, MajlisLightLayer } from './MajlisLight.tsx';
+import { MajlisBalance } from './MajlisBalance.tsx';
+import { useTimeOfDay } from './MajlisControls.tsx';
 
 /**
  * «المجلس الحي» — a top-down Gulf majlis. Drag (or tap) a guest chip onto a seat: the seat that fits the
@@ -66,6 +70,23 @@ export function LiveMajlis({
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean; sx: number; sy: number } | null>(null);
   const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null);
   const [justPlaced, setJustPlaced] = useState<number>(0);
+  const [tod] = useTimeOfDay();
+  // «ميزان المقام»: tips toward a seat that is wrong for the guest, then levels as the guest moves to the right one.
+  const [bal, setBal] = useState<{ show: boolean; tilt: -1 | 0 | 1; msg: string }>({ show: false, tilt: 0, msg: '' });
+  const balTimers = useRef<number[]>([]);
+  const [px, setPx] = useState(0);
+  useEffect(() => () => balTimers.current.forEach((t) => window.clearTimeout(t)), []);
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setPx(el.getBoundingClientRect().width));
+    ro.observe(el);
+    setPx(el.getBoundingClientRect().width);
+    return () => ro.disconnect();
+  }, []);
+  const VB_W = 712;
+  const unit = VB_W / (px || VB_W);
+  const fs = Math.max(16, Math.min(34, 13.5 * unit));
   const dragRef = useRef(drag);
   dragRef.current = drag;
 
@@ -96,6 +117,17 @@ export function LiveMajlis({
     setPlaced((pl) => ({ ...pl, [right.rank]: g.id }));
     setJustPlaced(right.rank);
     setPicked('');
+    if (!ok) {
+      const wrongSeat = seats.find((x) => x.rank === dropRank);
+      balTimers.current.forEach((t) => window.clearTimeout(t));
+      const msg = ar ? `${g.name} أعلى من هذا المقعد؛ مقامه يرجّح كفّة مقعد آخر.` : `${g.name} outranks that seat, so the balance leans.`;
+      setBal({ show: true, tilt: 0, msg });
+      balTimers.current = [
+        window.setTimeout(() => setBal({ show: true, tilt: wrongSeat ? tiltToward(wrongSeat.x) : 1, msg }), 60),
+        window.setTimeout(() => setBal({ show: true, tilt: 0, msg: ar ? 'تعادل الميزان.' : 'Level again.' }), 2100),
+        window.setTimeout(() => setBal({ show: false, tilt: 0, msg: '' }), 3400),
+      ];
+    }
     const tierName = (ar ? TIER_AR : TIER_EN)[titleTier(g.title)];
     const who = `${g.name}${g.title ? ` (${g.title})` : ''}`;
     setNote({
@@ -156,6 +188,23 @@ export function LiveMajlis({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drag?.id]);
 
+  const labels = useMemo(() => {
+    const items = seats.flatMap((s) => {
+      const gid = s.rank === 1 ? 'host' : placed[s.rank];
+      const g = pool.find((x) => x.id === gid);
+      const text = s.rank === 1 ? (hostName || (ar ? 'المضيف' : 'Host')) : g?.name;
+      return text ? [{ id: String(s.rank), x: s.x, y: s.y, text }] : [];
+    });
+    return layoutLabels(items, {
+      fontSize: fs,
+      seatRadius: 25,
+      bounds: { x: 54, y: 46, w: 650, h: 456 },
+      avoidRects: [{ x: ROOM.w / 2 - Math.max(80, fs * 4.6), y: 40, w: Math.max(160, fs * 9.2), h: 28 }],
+      measure: makeMeasure(`700 ${fs}px Alexandria`),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seats.length, placed, pool, hostName, fs, ar]);
+
   const done = pool.length > 0 && waiting.length === 0;
   const hover = drag?.moved ? seatAt(drag.x, drag.y) : undefined;
 
@@ -171,21 +220,26 @@ export function LiveMajlis({
         </div>
       </div>
 
+      {bal.show && <MajlisBalance tilt={bal.tilt} message={bal.msg} restMessage="" />}
+
       <div className="wj-majlis-stage rounded-2xl border border-[var(--line)] bg-[var(--bg)] overflow-hidden">
         <svg ref={svgRef} viewBox="44 40 712 470" className="w-full h-auto select-none block" role="group" aria-label={ar ? 'مجلس خليجي من الأعلى، مقاعد الضيوف' : 'Top-down Gulf majlis, guest seats'} style={{ direction: ar ? 'rtl' : 'ltr' }}>
           <VisualDefs p={p} />
+          <MajlisLightDefs p={p} />
           <rect x="10" y="10" width={ROOM.w - 20} height={ROOM.h - 20} rx="22" fill={`url(#${p}-floor)`} stroke="var(--ink-3)" strokeWidth="2" />
           {plan.furniture.map((f, i) => <FurnitureView key={i} f={f} p={p} />)}
-          <text className="wj-fp-room" x={ROOM.w / 2} y="62" textAnchor="middle" fontSize="19" fontWeight="700" fill="var(--gold-ink, var(--gold))">{ar ? 'صدر المجلس' : 'Head of the majlis'}</text>
-          <Door x={plan.door.x} y={ROOM.h - 10} w={plan.door.w} label={ar ? 'المدخل' : 'Entrance'} locale={ar ? 'ar' : 'en'} />
+          <MajlisLightLayer p={p} tod={tod} room={ROOM} seats={seats.map((s) => ({ id: String(s.rank), rank: s.rank, x: s.x, y: s.y, lit: s.rank === 1 || !!placed[s.rank] }))} />
+          <text x={ROOM.w / 2} y="62" textAnchor="middle" fontSize={Math.max(19, fs * 1.1)} fontWeight="700" fill="var(--gold-ink, var(--gold))">{ar ? 'صدر المجلس' : 'Head of the majlis'}</text>
+          <Door x={plan.door.x} y={ROOM.h - 10} w={plan.door.w} label={ar ? 'المدخل' : 'Entrance'} locale={ar ? 'ar' : 'en'} fontSize={Math.max(15, fs)} />
 
           {seats.map((s) => {
             const gid = s.rank === 1 ? 'host' : placed[s.rank];
             const g = pool.find((x) => x.id === gid);
             const isTarget = target?.rank === s.rank;
             const free = s.rank > 1 && !gid;
-            const onSide = s.x < 160 || s.x > 640;
-            const label = s.rank === 1 ? shortName(hostName || (ar ? 'المضيف' : 'Host'), 8) : g ? shortName(g.name, 8) : '';
+            const lab = labels.get(String(s.rank));
+            const label = lab ? lab.lines.join(' ') : '';
+            const discFs = Math.max(15.5, fs);
             return (
               <g
                 key={s.rank}
@@ -208,20 +262,19 @@ export function LiveMajlis({
                     transition={{ type: 'spring', stiffness: 260, damping: 18 }}
                     style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                   >
-                    <PersonDisc x={s.x} y={s.y} rank={s.rank} tone={s.rank === 1 ? 'host' : s.rank === 2 ? 'chief' : 'guest'} p={p} r={20} />
+                    <PersonDisc x={s.x} y={s.y} rank={s.rank} tone={s.rank === 1 ? 'host' : s.rank === 2 ? 'chief' : 'guest'} p={p} r={Math.max(20, discFs * 0.72)} fontSize={discFs} />
                   </motion.g>
                 ) : (
-                  <text x={s.x} y={s.y + 7} textAnchor="middle" fontSize="19" fontWeight="700" fill="var(--ink-3)" style={{ fontVariantNumeric: 'tabular-nums' }}>{s.rank}</text>
+                  <text x={s.x} y={s.y + discFs * 0.36} textAnchor="middle" fontSize={Math.max(19, fs * 1.1)} fontWeight="700" fill="var(--ink-3)" style={{ fontVariantNumeric: 'tabular-nums' }}>{s.rank}</text>
                 )}
-                {label && (
+                {lab && (
                   <text
-                    className="wj-fp-name"
-                    x={onSide ? (s.x < 400 ? s.x + 32 : s.x - 32) : s.x}
-                    y={onSide ? s.y + 6 : s.y + 46}
-                    textAnchor={onSide ? ((s.x < 400) === ar ? 'end' : 'start') : 'middle'}
-                    fontSize="18" fontWeight="700" fill="var(--ink)" stroke="var(--bg)" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round"
+                    x={lab.x}
+                    y={lab.y}
+                    textAnchor={lab.align === 'center' ? 'middle' : anchorFor(ar ? 'ar' : 'en', lab.align)}
+                    fontSize={fs} fontWeight="700" fill="var(--ink)" stroke="var(--bg)" strokeWidth={fs * 0.28} paintOrder="stroke" strokeLinejoin="round"
                   >
-                    {label}
+                    {lab.lines.map((line, k) => <tspan key={k} x={lab.x} dy={k === 0 ? 0 : lab.lineHeight}>{line}</tspan>)}
                   </text>
                 )}
               </g>
@@ -287,7 +340,7 @@ export function LiveMajlis({
       </div>
 
       {drag?.moved && activeGuest && (
-        <div className="wj-majlis-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">{shortName(activeGuest.name, 14)}</div>
+        <div className="wj-majlis-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">{activeGuest.name}</div>
       )}
     </section>
   );

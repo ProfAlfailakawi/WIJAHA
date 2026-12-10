@@ -7,11 +7,16 @@ import { AppShell } from '../../components/layout/AppShell';
 import { downloadPng } from '../../components/visuals/export.ts';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
+import { EventReviewSeal } from '../../components/visuals/EventReviewSeal';
+import { MistakeArt, MISTAKES, type MistakeKind } from '../../components/visuals/MistakeArt';
 import { PassportSeals } from '../../components/visuals/PassportSeals';
 import { EXAM, MODULES, PASS_MARK } from '../../shared/tools/learn.ts';
 import { btn, btnPrimary, card, input, Page, ToolHero } from './ui';
 
 const MODULE_ICONS: Record<string, LucideIcon> = { m1: Handshake, m2: MessagesSquare, m3: Armchair, m4: Flag, m5: Utensils, m6: CalendarDays };
+
+/** The «don't» of a module, shown as a small plate that turns wrong into right. */
+const MODULE_MISTAKE: Record<string, MistakeKind> = { m1: 'stand-elder', m3: 'seat-side', m4: 'flag-height', m5: 'sole', m6: 'photo-ask' };
 
 /** A thin progress bar with its count. */
 export function Progress({ value, total, label }: { value: number; total: number; label: string }) {
@@ -96,6 +101,8 @@ export function LearnPage() {
       <Page>
         <ToolHero title={ar ? 'تعلّم، اختبر، واحصل على شهادة' : 'Learn, take the exam, get a certificate'} />
 
+        <div className="-mt-3"><EventReviewSeal ar={ar} /></div>
+
         <div className="wj-tablist" role="tablist" aria-label={ar ? 'المسار' : 'Path'}>
           {(['learn', 'exam'] as const).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} className="wj-tabbtn" onClick={() => setTab(t)} data-testid={`tab-${t}`}>
@@ -126,6 +133,18 @@ export function LearnPage() {
                     </span>
                   </span>
                 </button>
+                {MODULE_MISTAKE[m.id] && (() => {
+                  const mk = MISTAKES.find((x) => x.kind === MODULE_MISTAKE[m.id])!;
+                  return (
+                    <div className="mt-4 flex items-center gap-4" data-testid={`module-mistake-${m.id}`}>
+                      <div className="w-40 sm:w-52 shrink-0"><MistakeArt kind={mk.kind} locale={locale} /></div>
+                      <p className="text-[15px] leading-relaxed text-[var(--ink-2)]">
+                        <span className="block text-[var(--ink-3)] line-through decoration-[var(--gold)]">{ar ? mk.wrongAr : mk.wrongEn}</span>
+                        <span className="block font-bold text-[var(--ink)]">{ar ? mk.rightAr : mk.rightEn}</span>
+                      </p>
+                    </div>
+                  );
+                })()}
               </article>
             );
           })}

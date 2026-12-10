@@ -1,8 +1,9 @@
 import React, { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import {
-  Armchair, Building2, Camera, DoorOpen, Gift, Handshake, MessagesSquare, Pause, Plane, Play, RotateCcw, SkipForward, TriangleAlert, Users, Utensils,
+  Armchair, Building2, Camera, DoorOpen, Gift, Handshake, MessagesSquare, Pause, Plane, Play, Repeat, RotateCcw, SkipForward, TriangleAlert, Users, Utensils,
 } from 'lucide-react';
+import '../../design/event.css';
 import { anchorFor, svgDir, tr, useSvgIds, VisualDefs } from './svg-kit.tsx';
 
 export type PathVariant = 'majlis' | 'delegation';
@@ -60,6 +61,14 @@ export function smoothPath(points: Array<{ x: number; y: number }>): string {
   return d.join(' ');
 }
 
+/** «أثر الخطوات»: who stands where, and who walks beside whom. Indexes into the station list. */
+const HOST_ROUTE: Record<PathVariant, { origin: number; meet: number; to: number }> = {
+  majlis: { origin: 3, meet: 1, to: 3 },
+  delegation: { origin: 3, meet: 3, to: 4 },
+};
+
+interface Print { x: number; y: number; rot: number; left: boolean; who: 'guest' | 'host'; at: number }
+
 interface Props {
   variant: PathVariant;
   locale: string;
@@ -90,6 +99,7 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
   const [marker, setMarker] = useState<{ x: number; y: number }>({ x: stations[0].x, y: stations[0].y });
 
   const d = useMemo(() => smoothPath(stations), [stations]);
+  const [prints, setPrints] = useState<Print[]>([]);
 
   // Measure arc length of every station along the path once the path is in the DOM.
   useEffect(() => {
@@ -120,6 +130,53 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
     setIdx(0);
     setPlaying(false);
   }, [stations, d]);
+
+  // Footprints: sampled along the route; the host's stand to the guest's right when they walk together.
+  useEffect(() => {
+    const path = pathRef.current;
+    if (!path || stationLens.length < stations.length || total <= 1) return;
+    const route = HOST_ROUTE[variant];
+    const pose = (l: number, off: number) => {
+      const a = path.getPointAtLength(Math.max(0, l - 1.5));
+      const b = path.getPointAtLength(Math.min(total, l + 1.5));
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const n = Math.hypot(dx, dy) || 1;
+      const m = path.getPointAtLength(l);
+      return { x: m.x + (-dy / n) * off, y: m.y + (dx / n) * off, rot: (Math.atan2(dy, dx) * 180) / Math.PI + 90 };
+    };
+    const nearStation = (x: number, y: number) => stations.some((s) => Math.hypot(s.x - x, s.y - y) < 30);
+    const out: Print[] = [];
+    const STEP = 30;
+    const push = (who: Print['who'], l: number, off: number, at: number, k: number) => {
+      const side = k % 2 === 0 ? -1 : 1;
+      const pp = pose(l, off + side * 4.5);
+      if (!nearStation(pp.x, pp.y)) out.push({ ...pp, left: side < 0, who, at });
+    };
+    let k = 0;
+    for (let l = stationLens[0] + 22; l < stationLens[stations.length - 1] - 18; l += STEP, k++) push('guest', l, -13, l, k);
+    // The host walks out to meet the guest (if they start elsewhere) ...
+    const a = stationLens[route.origin];
+    const b = stationLens[route.meet];
+    if (a !== b) {
+      const n = Math.max(2, Math.floor(Math.abs(a - b) / STEP));
+      for (let i = 0; i <= n; i++) push('host', a + ((b - a) * i) / n, 17, (b * 0.5 * i) / n, i);
+    }
+    // ... then walks beside the guest, on the guest's right, to the seat.
+    k = 0;
+    for (let l = stationLens[route.meet] + 22; l < stationLens[route.to] - 18; l += STEP, k++) push('host', l, 17, l, k + 1);
+    setPrints(out);
+  }, [stationLens, total, stations, variant]);
+
+  const replay = () => {
+    cancelAnimationFrame(animRef.current);
+    const l0 = stationLens[0] ?? 0;
+    lenRef.current = l0;
+    setLen(l0);
+    setIdx(0);
+    setMarker({ x: stations[0].x, y: stations[0].y });
+    if (!reduced) setPlaying(true);
+  };
 
   const moveTo = useCallback(
     (to: number) => {
@@ -213,6 +270,23 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
           <path ref={pathRef} d={d} fill="none" stroke="var(--ink-3)" strokeWidth="5" strokeDasharray="2 12" strokeLinecap="round" opacity="0.55" />
           <path d={d} fill="none" stroke="var(--gold)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${len} ${total + 10}`} />
 
+          {/* أثر الخطوات */}
+          <g aria-hidden="true">
+            {prints.map((f, i) => (
+              <g
+                key={i}
+                transform={`translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) rotate(${f.rot.toFixed(0)}) scale(${f.left ? -1.35 : 1.35} 1.35)`}
+                className="wj-print"
+                data-on={reduced || len >= f.at - 0.1}
+                style={{ ['--print-o' as string]: f.who === 'host' ? 0.85 : 0.9, transitionDelay: reduced ? '0s' : `${(i % 3) * 0.06}s` }}
+                fill={f.who === 'host' ? 'var(--ink-2)' : 'var(--fx-gold-deep)'}
+              >
+                <ellipse rx="3.4" ry="5.4" />
+                <ellipse cy="8.4" rx="2.4" ry="2.7" />
+              </g>
+            ))}
+          </g>
+
           {stations.map((s, i) => {
             const done = i < idx;
             const active = i === idx;
@@ -248,6 +322,20 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
         </svg>
       </div>
 
+      <div className="wj-prints-legend mt-3" role="group" aria-label={tr(locale, 'أثر الخطوات', 'Footprints')}>
+        <span className="v2-kicker">
+          <svg width="16" height="20" viewBox="-6 -8 12 20" aria-hidden="true"><g fill="var(--fx-gold-deep)"><ellipse rx="3.4" ry="5.4" /><ellipse cy="8.4" rx="2.4" ry="2.7" /></g></svg>
+          {tr(locale, 'الضيف', 'Guest')}
+        </span>
+        <span className="v2-kicker">
+          <svg width="16" height="20" viewBox="-6 -8 12 20" aria-hidden="true"><g fill="var(--ink-2)"><ellipse rx="3.4" ry="5.4" /><ellipse cy="8.4" rx="2.4" ry="2.7" /></g></svg>
+          {tr(locale, 'المضيف عن يمين الضيف', 'Host on the guest’s right')}
+        </span>
+        <button type="button" onClick={replay} className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-bold text-[var(--ink)] cursor-pointer ms-auto" data-testid="path-replay">
+          <Repeat className="w-5 h-5" aria-hidden="true" />
+          {tr(locale, 'أعد الأثر', 'Replay')}
+        </button>
+      </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] items-start">
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4" aria-live="polite">
           <div className="flex items-center gap-3">

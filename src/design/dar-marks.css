@@ -1,0 +1,13 @@
+/* Review seal («قيد المراجعة من خبراء المراسم») and the 404 doorway. Tokens only. */
+.wj-reviewseal { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 6px 16px 6px 8px; border-radius: 999px;
+  background: var(--gold-tint); border: 1px solid var(--gold-soft); color: var(--gold-ink); }
+.wj-reviewseal-mark { width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; color: var(--gold-ink);
+  background: var(--surface); box-shadow: 0 0 0 1px var(--gold); }
+.wj-reviewseal-text { display: flex; flex-direction: column; font-size: 13px; line-height: 1.45; }
+.wj-reviewseal-text strong { font-weight: 700; color: var(--gold-ink); }
+.wj-reviewseal-detail { color: var(--ink-2); }
+.wj-doorway { display: block; margin-inline: auto; }
+/* Gold text that keeps AA contrast: the sheen moves between two dark golds (tokens set in index.css). */
+.wj-gold-ink { color: var(--gold-ink); background-image: linear-gradient(100deg, var(--gold-sheen-lo) calc(var(--gold-x) * 100% - 30%), var(--gold-sheen-hi) calc(var(--gold-x) * 100%), var(--gold-sheen-lo) calc(var(--gold-x) * 100% + 30%));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+@media print { .wj-gold-ink { background: none; -webkit-text-fill-color: currentColor; } }

@@ -1,7 +1,13 @@
-import React, { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { fromPercent, planLayout, ROOM, type LayoutKind } from '../../shared/visuals/seating.ts';
-import { anchorFor, Chair, Door, FurnitureView, PersonDisc, Room, svgDir, tr, useSvgIds, VisualDefs, type Tone } from './svg-kit.tsx';
+import { layoutLabels, shortName, type Rect } from '../../shared/visuals/label-layout.ts';
+import { coffeeOrder, compactFurniture, compactPoint, COMPACT_ROOM, type TimeOfDay } from '../../shared/visuals/majlis-geometry.ts';
+import { anchorFor, Chair, Door, FurnitureView, makeMeasure, PersonDisc, Room, svgDir, tr, useSvgIds, VisualDefs, type Tone } from './svg-kit.tsx';
+import { MajlisLightDefs, MajlisLightLayer } from './MajlisLight.tsx';
+import { MajlisThread, type ThreadStop } from './MajlisThread.tsx';
+
+export { shortName };
 
 export interface FloorSeat {
   id: string;
@@ -21,12 +27,6 @@ export function toneOf(seat: FloorSeat): Tone {
   return isAide(seat) ? 'aide' : 'guest';
 }
 
-/** Short label for crowded plans: drops honorifics and keeps the first few characters. */
-export function shortName(name: string, max = 11): string {
-  const bare = name.replace(/^(معالي|سعادة|الدكتور|الدكتورة|المهندس|المهندسة|د\.|م\.|Dr\.?|Eng\.?|H\.E\.|Mr\.?|Mrs\.?|Ms\.?)\s*/i, '').trim() || name;
-  return bare.length > max ? `${bare.slice(0, max - 1)}…` : bare;
-}
-
 export const LAYOUT_NAMES: Record<LayoutKind, { ar: string; en: string }> = {
   majlis: { ar: 'المجلس الخليجي', en: 'Gulf majlis' },
   round: { ar: 'مائدة مستديرة', en: 'Round banquet' },
@@ -34,6 +34,9 @@ export const LAYOUT_NAMES: Record<LayoutKind, { ar: string; en: string }> = {
   u_shape: { ar: 'حرف U', en: 'U-shape' },
   theatre: { ar: 'قاعة مسرح', en: 'Theatre' },
 };
+
+/** Below this rendered width the Gulf majlis is drawn narrower so it fills a phone screen. */
+const COMPACT_BELOW = 560;
 
 interface Props {
   layout: LayoutKind;
@@ -47,14 +50,18 @@ interface Props {
   onSwap?: (fromId: string, toId: string) => void;
   /** Show a short name label under every seat. */
   showNames?: boolean;
-  /** Seats to ring in amber (e.g. precedence warnings). */
+  /** Seats to ring in amber (e.g. precedence warnings). They also stay dark under the room light. */
   warnIds?: string[];
+  /** Room light («ضوء المقام»); omitted = no light. */
+  tod?: TimeOfDay;
+  /** Coffee thread («خيط الفنجان»): `key` changes to replay. */
+  thread?: { on: boolean; key: number };
   className?: string;
   ariaLabel?: string;
 }
 
 export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function SeatingFloorplan(
-  { layout, seats, locale, selectedId, onSelect, animateKey = 0, className, ariaLabel, onSwap, showNames = false, warnIds = [] },
+  { layout, seats, locale, selectedId, onSelect, animateKey = 0, className, ariaLabel, onSwap, showNames = false, warnIds = [], tod, thread },
   ref,
 ) {
   const innerRef = useRef<SVGSVGElement | null>(null);
@@ -67,6 +74,22 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
     dragRef.current = next;
     setDragState(next);
   };
+
+  const [px, setPx] = useState(0);
+  useEffect(() => {
+    const el = innerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setPx(el.getBoundingClientRect().width));
+    ro.observe(el);
+    setPx(el.getBoundingClientRect().width);
+    return () => ro.disconnect();
+  }, []);
+
+  const compact = layout === 'majlis' && px > 0 && px < COMPACT_BELOW;
+  const room: { w: number; h: number } = compact ? COMPACT_ROOM : ROOM;
+  /** SVG units per CSS pixel: how big one screen pixel is inside the drawing. */
+  const unit = room.w / (px || room.w);
+  const fs = Math.max(11.5, Math.min(34, 13.5 * unit));
 
   const toSvg = (e: { clientX: number; clientY: number }) => {
     const svg = innerRef.current;
@@ -81,42 +104,71 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
   const p = useSvgIds();
   const reduced = useReducedMotion();
   const plan = useMemo(() => planLayout(layout, seats.length), [layout, seats.length]);
+  const furniture = useMemo(() => (compact ? compactFurniture(plan.furniture) : plan.furniture), [compact, plan]);
   const ordered = useMemo(() => [...seats].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)), [seats]);
-  // On a phone the names are drawn larger (CSS, .wj-floorplan): every other seat in a row drops its name a line
-  // lower so neighbours never overlap. Exports keep the attribute sizes, so printed plans are unchanged.
-  const lowNames = useMemo(() => {
-    const rows = new Map<number, { id: string; x: number }[]>();
-    for (const s of seats) {
-      const { x, y } = fromPercent(s.x, s.y);
-      const key = Math.round(y / 8);
-      rows.set(key, [...(rows.get(key) ?? []), { id: s.id, x }]);
-    }
-    const low = new Set<string>();
-    for (const row of rows.values()) row.sort((a, b) => a.x - b.x).forEach((r, i) => i % 2 === 1 && low.add(r.id));
-    return low;
-  }, [seats]);
-  const door = plan.door;
+  const posOf = (s: { x: number; y: number }) => {
+    const q = fromPercent(s.x, s.y);
+    return compact ? compactPoint(q.x, q.y) : q;
+  };
+  const door = compact ? { ...plan.door, x: room.w / 2 } : plan.door;
   const host = ordered.find((s) => s.rank === 1);
   const chief = ordered.find((s) => s.rank === 2);
-  const hp = host ? fromPercent(host.x, host.y) : null;
-  const cp = chief ? fromPercent(chief.x, chief.y) : null;
+  const hp = host ? posOf(host) : null;
+  const cp = chief ? posOf(chief) : null;
   const animate = animateKey > 0 && !reduced;
+  const threadOn = !!thread?.on;
 
   const facingFor = (s: FloorSeat): number => {
     const spot = plan.seats.find((x) => x.rank === s.rank);
     if (spot) return spot.facing;
-    const { x, y } = fromPercent(s.x, s.y);
-    return (Math.atan2(255 - y, 400 - x) * 180) / Math.PI;
+    const { x, y } = posOf(s);
+    return (Math.atan2(255 - y, room.w / 2 - x) * 180) / Math.PI;
   };
+
+  // The order the coffee is served (guest of honour first, host last), with the seat each stop belongs to.
+  const stops: ThreadStop[] = useMemo(() => {
+    if (!threadOn) return [];
+    const byRank = new Map(ordered.map((s) => [s.rank ?? 0, s]));
+    return coffeeOrder(layout, ordered.map((s) => s.rank ?? 0))
+      .map((r) => byRank.get(r))
+      .filter((s): s is FloorSeat => !!s)
+      .map((s, i) => ({ ...posOf(s), order: i + 1 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [threadOn, ordered, layout, compact]);
+
+  // Name labels: placed so no label touches another label, a seat, the room captions or a coffee-order badge.
+  const labels = useMemo(() => {
+    if (!showNames) return null;
+    const measure = makeMeasure(`700 ${fs}px Alexandria`);
+    const avoid: Rect[] = [{ x: room.w / 2 - Math.max(70, fs * 4.6), y: 16, w: Math.max(140, fs * 9.2), h: 32 }, { x: door.x - door.w / 2 - 10, y: room.h - 66, w: door.w + 150, h: 56 }];
+    const chosen = layoutLabels(
+      ordered.map((s) => ({ id: s.id, ...posOf(s), text: s.label })),
+      {
+        fontSize: fs,
+        seatRadius: layout === 'majlis' ? 23 : 24,
+        bounds: { x: 14, y: 14, w: room.w - 28, h: room.h - 28 },
+        avoidRects: layout === 'majlis' ? avoid : avoid.slice(1),
+        avoidCircles: threadOn ? ordered.map((s) => ({ ...posOf(s), x: posOf(s).x + 20, y: posOf(s).y + 20, r: fs * 0.8 })) : [],
+        measure,
+      },
+    );
+    return chosen;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showNames, ordered, fs, compact, layout, threadOn, room.w]);
+
+  const discFs = Math.max(15.5, 13.5 * unit);
+  const discR = (base: number) => Math.max(base, discFs * 0.72);
+  const hit = Math.max(26, 23 * unit);
+  const capFs = Math.max(17, 13.5 * unit * 1.15);
 
   return (
     <svg
       ref={innerRef}
-      viewBox={`0 0 ${ROOM.w} ${ROOM.h}`}
+      viewBox={`0 0 ${room.w} ${room.h}`}
       role={onSelect ? 'group' : 'img'}
       aria-label={ariaLabel ?? tr(locale, 'مخطط الجلوس', 'Seating plan')}
       className={className ?? 'w-full h-auto select-none'}
-      style={{ direction: svgDir(locale) }}
+      style={{ direction: svgDir(locale), maxHeight: 'none' }}
       onPointerMove={
         onSwap
           ? (e) => {
@@ -125,10 +177,10 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
               const { x, y } = toSvg(e);
               const moved = cur.moved || Math.hypot(x - cur.x, y - cur.y) > 8;
               let target: string | undefined;
-              let best = 40;
+              let best = Math.max(40, 30 * unit);
               for (const sd of ordered) {
                 if (sd.id === cur.id) continue;
-                const q = fromPercent(sd.x, sd.y);
+                const q = posOf(sd);
                 const d = Math.hypot(q.x - x, q.y - y);
                 if (d < best) {
                   best = d;
@@ -151,34 +203,37 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
       onPointerCancel={onSwap ? () => setDrag(null) : undefined}
     >
       <VisualDefs p={p} />
-      <Room p={p} w={ROOM.w} h={ROOM.h} />
+      {tod && <MajlisLightDefs p={p} />}
+      <Room p={p} w={room.w} h={room.h} />
 
-      {plan.furniture.map((f, i) => (
+      {furniture.map((f, i) => (
         <FurnitureView key={i} f={f} p={p} />
       ))}
 
+      {tod && <MajlisLightLayer p={p} tod={tod} room={room} seats={ordered.map((s) => ({ id: s.id, rank: s.rank ?? 99, lit: !warnIds.includes(s.id), ...posOf(s) }))} />}
+
       {layout === 'majlis' && (
-        <text className="wj-fp-room" x={ROOM.w / 2} y="52" textAnchor="middle" fontSize="17" fontWeight="700" fill="var(--gold-ink, var(--gold))" letterSpacing="1">
+        <text className="wj-mj-room" x={room.w / 2} y={Math.max(40, 24 + capFs * 0.8)} textAnchor="middle" fontSize={capFs} fontWeight="700" fill="var(--gold-ink, var(--gold))" letterSpacing="1">
           {tr(locale, 'صدر المجلس', 'HEAD OF THE MAJLIS')}
         </text>
       )}
       {layout === 'theatre' && (
-        <text className="wj-fp-room" x={ROOM.w / 2} y="138" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-2)">
+        <text x={room.w / 2} y="138" textAnchor="middle" fontSize={capFs} fontWeight="700" fill="var(--ink-2)">
           {tr(locale, 'المنصة', 'Stage')}
         </text>
       )}
       {layout === 'round' && (
-        <text className="wj-fp-room" x="400" y="262" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--fx-cream)">
+        <text x="400" y="262" textAnchor="middle" fontSize={Math.max(15, capFs * 0.9)} fontWeight="700" fill="var(--fx-cream)">
           {tr(locale, 'مائدة رسمية', 'Formal table')}
         </text>
       )}
       {layout === 'rect' && (
-        <text className="wj-fp-room" x="400" y="262" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--fx-cream)">
+        <text x="400" y="262" textAnchor="middle" fontSize={Math.max(15, capFs * 0.9)} fontWeight="700" fill="var(--fx-cream)">
           {tr(locale, 'طاولة المباحثات', 'Negotiation table')}
         </text>
       )}
 
-      <Door x={door.x} y={ROOM.h - 10} w={door.w} label={tr(locale, 'المدخل', 'Entrance')} locale={locale} />
+      <Door x={door.x} y={room.h - 10} w={door.w} label={tr(locale, 'المدخل', 'Entrance')} locale={locale} fontSize={Math.max(15, 13.5 * unit)} />
 
       {/* The host's right hand: a gold arc between rank 1 and rank 2. */}
       {hp && cp && (
@@ -191,17 +246,20 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
             strokeDasharray="2 6"
             strokeLinecap="round"
           />
-           {!showNames && <text x={(hp.x + cp.x) / 2} y={layout === 'majlis' || layout === 'u_shape' ? Math.max(hp.y, cp.y) + 44 : Math.min(hp.y, cp.y) - (layout === 'round' ? 36 : 20)} textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--gold-ink, var(--gold))">
+          {!showNames && <text x={(hp.x + cp.x) / 2} y={layout === 'majlis' || layout === 'u_shape' ? Math.max(hp.y, cp.y) + 44 : Math.min(hp.y, cp.y) - (layout === 'round' ? 36 : 20)} textAnchor="middle" fontSize={Math.max(13, 13.5 * unit)} fontWeight="700" fill="var(--gold-ink, var(--gold))">
             {tr(locale, 'يمين المضيف', "Host's right")}
           </text>}
         </g>
       )}
 
+      {threadOn && <MajlisThread stops={stops} playKey={thread?.key ?? 0} animated={!reduced && (thread?.key ?? 0) > 0} unit={unit} />}
+
       {ordered.map((seat, idx) => {
-        const { x, y } = fromPercent(seat.x, seat.y);
+        const { x, y } = posOf(seat);
         const tone = toneOf(seat);
         const selected = selectedId === seat.id;
         const initial = animate ? { x: door.x - x, y: door.y - y - 10, opacity: 0, scale: 0.6 } : false;
+        const lab = labels?.get(seat.id);
         return (
           <motion.g
             key={`${seat.id}-${animateKey}`}
@@ -226,6 +284,7 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
             style={{ transformBox: 'fill-box', transformOrigin: 'center', touchAction: onSwap ? 'none' : undefined, opacity: drag?.moved && drag.id === seat.id ? 0.35 : undefined }}
           >
             <title>{`${seat.rank ?? ''} · ${seat.label}${seat.role ? ` (${seat.role})` : ''}`}</title>
+            <circle cx={x} cy={y} r={hit} fill="transparent" />
             {layout === 'majlis' ? (
               <rect x={x - 21} y={y - 21} width="42" height="42" rx="12" fill="var(--vz-cushion)" stroke="var(--vz-sofa-line)" strokeWidth="1.2" transform={`rotate(${facingFor(seat) - 90} ${x} ${y})`} />
             ) : (
@@ -233,20 +292,26 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
             )}
             {warnIds.includes(seat.id) && <circle cx={x} cy={y} r="25" fill="none" stroke="var(--fx-gold-deep)" strokeWidth="3" />}
             {drag?.moved && drag.target === seat.id && <circle cx={x} cy={y} r="27" fill="none" stroke="var(--gold)" strokeWidth="3.5" />}
-            <PersonDisc x={x} y={y} rank={seat.rank ?? '•'} tone={tone} selected={selected} p={p} r={layout === 'majlis' ? 16 : 14} />
-            {showNames && (() => {
-              // Majlis side walls: seats sit 62 apart vertically, so a label under the seat ran into the next
-              // seat. Put it beside the seat, towards the room, instead.
-              const side = layout === 'majlis' && (x < 160 || x > 640) ? (x < 160 ? 'left' : 'right') : null;
-              const lx = side === 'left' ? x + 27 : side === 'right' ? x - 27 : x;
-              const ly = side ? y + 4 : y + 38;
-              const anchor = side ? anchorFor(locale, side) : 'middle';
-              return (
-              <text className={side || !lowNames.has(seat.id) ? 'wj-fp-name' : 'wj-fp-name wj-fp-name--low'} x={lx} y={ly} textAnchor={anchor} fontSize="11.5" fontWeight="700" fill="var(--ink)" stroke="var(--bg)" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">
-                {shortName(seat.label, 12)}
+            <PersonDisc x={x} y={y} rank={seat.rank ?? '•'} tone={tone} selected={selected} p={p} r={discR(layout === 'majlis' ? 16 : 14)} fontSize={discFs} />
+            {lab && (
+              <text
+                className="wj-mj-name"
+                x={lab.x}
+                y={lab.y}
+                textAnchor={lab.align === 'center' ? 'middle' : anchorFor(locale, lab.align)}
+                fontSize={fs}
+                fontWeight="700"
+                fill="var(--ink)"
+                stroke="var(--bg)"
+                strokeWidth={fs * 0.28}
+                paintOrder="stroke"
+                strokeLinejoin="round"
+              >
+                {lab.lines.map((line, i) => (
+                  <tspan key={i} x={lab.x} dy={i === 0 ? 0 : lab.lineHeight}>{line}</tspan>
+                ))}
               </text>
-              );
-            })()}
+            )}
           </motion.g>
         );
       })}
@@ -256,7 +321,7 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
         if (!src) return null;
         return (
           <g pointerEvents="none" opacity="0.92">
-            <PersonDisc x={drag.x} y={drag.y} rank={src.rank ?? '•'} tone={toneOf(src)} p={p} r={19} />
+            <PersonDisc x={drag.x} y={drag.y} rank={src.rank ?? '•'} tone={toneOf(src)} p={p} r={discR(19)} fontSize={discFs} />
           </g>
         );
       })()}
@@ -265,15 +330,16 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
         (() => {
           const seat = ordered.find((s) => s.id === selectedId);
           if (!seat) return null;
-          const { x, y } = fromPercent(seat.x, seat.y);
-          const text = seat.label.length > 26 ? `${seat.label.slice(0, 25)}…` : seat.label;
-          const w = Math.max(96, text.length * 8.6 + 24);
-          const bx = Math.max(24, Math.min(ROOM.w - 24 - w, x - w / 2));
-          const by = y > 300 ? y - 62 : y < 200 ? y + 66 : y + 30;
+          const { x, y } = posOf(seat);
+          const text = seat.label;
+          const pf = Math.max(14, 13.5 * unit);
+          const w = Math.max(96, text.length * pf * 0.62 + 24);
+          const bx = Math.max(24, Math.min(room.w - 24 - w, x - w / 2));
+          const by = y > 300 ? y - 62 - pf : y < 200 ? y + 66 : y + 30;
           return (
             <g pointerEvents="none">
-              <rect x={bx} y={by} width={w} height="30" rx="15" fill="var(--primary)" stroke="var(--gold)" strokeWidth="1.4" />
-              <text x={bx + w / 2} y={by + 20} textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--bg)">
+              <rect x={bx} y={by} width={w} height={pf * 2.1} rx={pf} fill="var(--primary)" stroke="var(--gold)" strokeWidth="1.4" />
+              <text x={bx + w / 2} y={by + pf * 1.45} textAnchor="middle" fontSize={pf} fontWeight="700" fill="var(--bg)">
                 {text}
               </text>
             </g>

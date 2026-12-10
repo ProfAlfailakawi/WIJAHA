@@ -5,6 +5,8 @@ import {
 import { Sheet } from '../components/ui/Sheet';
 import { AppShell } from '../components/layout/AppShell';
 import { downloadPng, downloadSvg, shareOrDownloadPng } from '../components/visuals/export.ts';
+import { MistakeArt, MISTAKES } from '../components/visuals/MistakeArt';
+import { TableSetter } from '../components/visuals/TableBuild';
 import { PlaceSetting } from '../components/visuals/PlaceSetting';
 import { PodiumFlags, SCENE_NAMES, type PodiumScene } from '../components/visuals/PodiumFlags';
 import { ReceptionPath, type PathVariant } from '../components/visuals/ReceptionPath';
@@ -153,6 +155,13 @@ const THUMBS: Record<string, React.ReactNode> = {
       {[44, 56, 68].map((y, i) => <path key={y} d={`M66 ${y}H${94 - i * 6}`} stroke="var(--fx-navy)" strokeWidth="1.5" strokeLinecap="round" />)}
     </svg>
   ),
+  mistakes: (
+    <svg viewBox="0 0 160 100" aria-hidden="true">
+      <circle cx="46" cy="56" r="14" {...PEN} strokeDasharray="3 4" />
+      <circle cx="114" cy="56" r="14" {...PEN} fill={DOT} stroke={DOT} />
+      <path d="M62 56h34M90 49l7 7-7 7" fill="none" stroke="var(--fx-navy)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
   timeline: (
     <svg viewBox="0 0 160 100" aria-hidden="true">
       <path d="M24 50H136" stroke="var(--fx-navy)" strokeWidth="1.5" />
@@ -212,6 +221,7 @@ export function VisualsPage() {
     { id: 'podium', cat: 'room', label: ar ? 'المنصة والأعلام' : 'Podium & flags' },
     { id: 'reception', cat: 'host', label: ar ? 'الاستقبال' : 'Reception' },
     { id: 'table', cat: 'host', label: ar ? 'المائدة' : 'Table' },
+    { id: 'mistakes', cat: 'host', label: ar ? 'الخطأ والصواب' : 'Wrong and right' },
     { id: 'card', cat: 'share', label: ar ? 'بطاقة المشاركة' : 'Share card' },
     { id: 'timeline', cat: 'share', label: ar ? 'البرنامج' : 'Programme' },
   ];
@@ -322,7 +332,22 @@ export function VisualsPage() {
           <div className="mt-3">
             <ExportBar getSvg={() => tableRef.current} name="wijaha-place-setting" locale={locale} />
           </div>
+          <TableSetter ar={ar} />
         </Section>
+        </Sheet>
+
+        {/* الخطأ والصواب ----------------------------------------------------------------- */}
+        <Sheet full open={open === 'mistakes'} onClose={close} title={ar ? 'الخطأ والصواب' : 'Wrong and right'} id="vis-mistakes">
+          <Section id="mistakes" desc={ar ? 'المس أي لوحة لتنتقل بين الخطأ والصواب.' : 'Touch any plate to flip between wrong and right.'}>
+            <div className="wj-mistake-grid" data-testid="mistake-grid">
+              {MISTAKES.map((m) => (
+                <figure key={m.kind} className="space-y-2">
+                  <MistakeArt kind={m.kind} locale={locale} />
+                  <figcaption className="text-[15px] text-[var(--ink-2)] leading-snug">{ar ? m.rightAr : m.rightEn}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </Section>
         </Sheet>
 
         {/* 4. Podium ---------------------------------------------------------------------- */}

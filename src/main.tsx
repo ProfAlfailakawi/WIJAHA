@@ -2,12 +2,17 @@ import { MotionConfig } from 'motion/react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import './design/gold.css';
 import './design/signature.css'; // «توقيع وجاهة»: keep last
 import { installDuoMarkers } from './lib/duo-markers';
 import { installDockMotion } from './lib/dockMotion';
+import { installGoldSheen } from './lib/goldSheen';
 
 /* iPhone Duo markers before the first paint (read only by src/styles/duo.css). */
 installDuoMarkers();
+
+/* «الذهب الحي»: --gold-x follows scroll / pointer / tilt (never prompts). */
+installGoldSheen();
 
 /* Duo navigation capsule motion (presentation only): one sliding indicator and an instant press. */
 installDockMotion({ dock: '.wj-duo-bar', link: '.wj-duo-tab', active: '.wj-duo-tab[aria-current="page"]' });

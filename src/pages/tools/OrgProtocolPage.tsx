@@ -3,6 +3,8 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { Search, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { FilePick } from '../../components/ui/Pickers';
+import { StageEmpty } from '../../components/stage/StageEmpty';
+import '../../design/stage.css';
 import { useI18n } from '../../lib/i18n';
 import { chunkManual, MAX_MANUAL_CHARS, searchManual } from '../../shared/tools/org-manual.ts';
 import { btn, btnPrimary, card, input, Page, ToolHero } from './ui';
@@ -82,6 +84,7 @@ export function OrgProtocolPage() {
         <ToolHero title={ar ? 'اسأل دليل مؤسستك' : 'Ask your own manual'} />
 
         <section className={`${card} space-y-4`}>
+          {!manual && <StageEmpty kind="book" />}
           <FilePick accept=".docx,.txt,.md,text/plain" label={ar ? 'ارفع الدليل' : 'Upload the manual'} emptyText=".docx · .txt · .md" fileName={name && name !== 'pasted' ? name : ''} onFile={(f) => void onFile(f)} testId="org-file" />
           <label className="block text-sm font-bold text-[var(--ink)]">
             {ar ? 'أو الصق النص هنا' : 'Or paste the text here'}
@@ -113,7 +116,7 @@ export function OrgProtocolPage() {
           {asked && hits.length === 0 && <p className="text-[var(--ink-2)]" data-testid="org-none">{ar ? 'لم أجد فقرة مطابقة في دليلك. جرّب كلمات أخرى، أو اسأل وجاهة العامة من الصفحة الرئيسية.' : 'No matching passage in your manual. Try other words, or ask general WIJAHA from the home page.'}</p>}
           <ol className="space-y-3" data-testid="org-hits">
             {hits.map((h) => (
-              <li key={h.chunk.id} className="rounded-2xl border border-[var(--line)] p-4">
+              <li key={h.chunk.id} className="wj-hit">
                 {h.chunk.heading && <p className="text-sm font-bold text-[var(--gold-ink)]">{h.chunk.heading}</p>}
                 <p className="text-[var(--ink)] leading-relaxed">{h.chunk.text}</p>
               </li>

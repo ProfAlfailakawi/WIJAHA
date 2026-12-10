@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, Award, BadgeCheck, BookOpen, Camera, Check, Download, FileText, Flag, FolderOpen, Info, MapPin, Printer, Share2, SlidersHorizontal, Sparkles, TriangleAlert, Utensils, X,
@@ -22,6 +22,9 @@ import { useI18n } from '../lib/i18n';
 import { commerceVisible } from '../lib/appleNativeShell';
 import { useAiConsent } from '../lib/ai-consent';
 import type { Action, ResultBlock, WijahaResult } from '../shared/types';
+import { KitReviewSeal, KitRibbon } from '../components/KitBits';
+import { KitPrintButton } from '../components/KitPrintButton';
+import { eventFromResult, hasKitContent } from '../shared/kit/kit-data';
 
 export function ResultPage() {
   const { resultId } = useParams<{ resultId: string }>();
@@ -382,6 +385,7 @@ export function ResultPage() {
   const FollowupIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
   const ar = locale === 'ar';
   const L = (a: string, e: string) => (ar ? a : e);
+  const kitEvent = useMemo(() => (result ? eventFromResult(result.id, result, ar) : null), [result, ar]);
 
   // ---- Dashboard tiles (phase 2): one drawing, one number, two words; details open in a sheet. ----
   const [openSheet, setOpenSheet] = useState<string | null>(null);
@@ -510,6 +514,7 @@ export function ResultPage() {
           <>
             {/* 1. Header: title, one summary line (≤ 20 words), chips in one scrolling row. */}
             <header className="space-y-3">
+              {kitEvent?.iso && <KitRibbon iso={kitEvent.iso} />}
               <h1 className="wj-result-title text-2xl sm:text-3xl leading-snug text-[var(--ink)]">{result.title}</h1>
               <p className="text-base sm:text-lg text-[var(--ink-2)]">{clampWords(result.summary[0] ?? '')}</p>
               <div className="wj-chiprow" role="list">
@@ -617,8 +622,9 @@ export function ResultPage() {
                 </button>
               ))}
               <span className="wj-badge wj-badge-quiet">
-                {refining ? t.result.streaming.generating : state.demoContentActive === false ? t.result.reviewedBadge : t.result.demoRuleBadge}
+                {refining ? t.result.streaming.generating : state.demoContentActive === false ? t.result.reviewedBadge : <KitReviewSeal ar={ar} />}
               </span>
+              {kitEvent && hasKitContent(kitEvent) && <KitPrintButton event={kitEvent} ar={ar} />}
             </div>
 
             {/* 4. Follow-up and feedback: one quiet row. */}
