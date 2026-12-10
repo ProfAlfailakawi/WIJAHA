@@ -1405,6 +1405,7 @@ export async function buildExpressApp() {
   // 2. Transformative Search & Streaming Pipeline (/api/query, /api/results)
   // -------------------------------------------------------------------------
 
+  const queryResultCache = new Map<string, { result: Awaited<ReturnType<typeof executeWijahaPipeline>>; expiresAt: number }>();
   app.post('/api/query', async (req: AuthenticatedRequest, res) => {
     const startMs = Date.now();
     let reservedQuotaBucket: string | null = null;
@@ -1474,6 +1475,19 @@ export async function buildExpressApp() {
         res.flushHeaders();
       }
 
+      // Free speed-up: an identical question (same text, locale, no clarification/override) reuses the
+      // verified answer from this instance's memory for 6 h, with no model call. Each hit gets a fresh id.
+      const cacheKey =
+        !clarificationAnswer && !overrideContext
+          ? `${locale}|${req.actor?.expertSuggestionsEnabled ?? true}|${normalizeArabic(query).replace(/\s+/g, ' ').trim()}`
+          : null;
+      const cached = cacheKey ? queryResultCache.get(cacheKey) : undefined;
+      if (cached && cached.expiresAt > Date.now()) {
+        const finalResult = { ...structuredClone(cached.result), id: `res_${crypto.randomUUID()}` };
+        await emitAndPersistResult(finalResult);
+        return;
+      }
+
       // Stage 1-2: Understanding intent & entities
       sendSse('stage', { stage: 'understanding' });
       const entities = await understandQuery(query, locale);
@@ -1501,6 +1515,14 @@ export async function buildExpressApp() {
         expertSuggestionsEnabled: req.actor?.expertSuggestionsEnabled ?? true,
       });
 
+      if (cacheKey) {
+        if (queryResultCache.size >= 300) queryResultCache.delete(queryResultCache.keys().next().value!);
+        queryResultCache.set(cacheKey, { result: structuredClone(finalResult), expiresAt: Date.now() + 6 * 3600_000 });
+      }
+      await emitAndPersistResult(finalResult);
+      return;
+
+      async function emitAndPersistResult(finalResult: Awaited<ReturnType<typeof executeWijahaPipeline>>) {
       // Stream progressive blocks immediately
       sendSse('context', {
         id: finalResult.id,
@@ -1554,6 +1576,7 @@ export async function buildExpressApp() {
         res.end();
       } else {
         res.json({ result: finalResult });
+      }
       }
     } catch (error) {
       if (reservedQuotaBucket) {
