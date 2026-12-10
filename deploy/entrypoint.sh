@@ -69,14 +69,32 @@ if [ -n "$BUCKET" ]; then
   ) &
   DUMPER_PID=$!
 fi
+DUMPER_PID="${DUMPER_PID:-}"
+
+# Stops the periodic dumper and whatever it is running (pg_dump, a curl upload): killing only the
+# subshell left its curl running and its lock held, so the final snapshot below waited on the lock
+# until Cloud Run's SIGKILL and was never written.
+stop_dumper() {
+  [ -n "${DUMPER_PID:-}" ] || return 0
+  kill -STOP "$DUMPER_PID" 2>/dev/null || true   # freeze it so it starts nothing new while its children are listed
+  kids=""
+  for s in /proc/[0-9]*/stat; do
+    p="${s#/proc/}"; p="${p%/stat}"
+    if [ "$(sed -n 's/.*) [A-Za-z] \([0-9]*\) .*/\1/p' "$s" 2>/dev/null)" = "$DUMPER_PID" ]; then kids="$kids $p"; fi
+  done
+  kill "$DUMPER_PID" $kids 2>/dev/null || true
+  kill -CONT "$DUMPER_PID" 2>/dev/null || true    # a stopped process only acts on SIGTERM once continued
+  return 0
+}
 
 shutdown() {
   if [ -n "$BUCKET" ] && frozen; then
     echo "SIGTERM: deploy freeze active, the freeze snapshot is final (the next revision restored it)"
-    kill "$DUMPER_PID" 2>/dev/null || true
+    stop_dumper
   else
     echo "SIGTERM: final snapshot"
-    [ -n "$BUCKET" ] && { kill "$DUMPER_PID" 2>/dev/null || true; dump_db 1 || true; }
+    # Cloud Run allows 10 s after SIGTERM: short lock wait and upload timeout so a failure is still logged.
+    [ -n "$BUCKET" ] && { stop_dumper; LOCK_WAIT=3 PUT_TIMEOUT=7 dump_db 1 || true; }
   fi
   kill "$SERVER_PID" 2>/dev/null || true
   su postgres -c "$PGBIN/pg_ctl -D $PGDATA -m fast -w stop" >/dev/null 2>&1 || true
