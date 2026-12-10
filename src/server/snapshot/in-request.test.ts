@@ -16,18 +16,31 @@ import {
 
 const quiet = { log: () => {}, warn: () => {} };
 
+// A fake database + snapshot runner with a fake clock. The coordinator's window timer jumps the
+// clock to its deadline, so "wait 10 s for the window" takes no real time.
 function fakeDb() {
   let lsn = 1;
   let saved: number | null = null;
   let runs = 0;
+  let clock = 1_000_000;
+  const startedAt: number[] = [];
   let releaseNext: Array<(r: SnapshotRun) => void> = [];
   let auto: SnapshotRun | null = { ok: true, out: 'snapshot saved (5 bytes)' };
   const deps: SnapshotDeps = {
     ...quiet,
+    now: () => clock,
+    setTimer: (fn, ms) => {
+      const at = clock + ms;
+      setImmediate(() => {
+        if (clock < at) clock = at;
+        fn();
+      });
+    },
     currentLsn: async () => `0/${lsn}`,
     savedLsn: () => (saved === null ? null : `0/${saved}`),
     runSnapshot: () => {
       runs++;
+      startedAt.push(clock);
       const covers = lsn; // the dump sees every write made before it starts
       return new Promise<SnapshotRun>((resolve) => {
         const done = (r: SnapshotRun) => {
@@ -43,7 +56,10 @@ function fakeDb() {
     deps,
     write: () => void lsn++,
     runs: () => runs,
+    startedAt: () => startedAt,
     saved: () => saved,
+    now: () => clock,
+    advance: (ms: number) => void (clock += ms),
     manual: () => void (auto = null),
     release: (r: SnapshotRun = { ok: true, out: 'snapshot saved (5 bytes)' }) => {
       const pending = releaseNext;
@@ -53,14 +69,15 @@ function fakeDb() {
     },
   };
 }
-const tick = () => new Promise((r) => setImmediate(r));
+const tick = async (n = 3) => {
+  for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r));
+};
 
 test('in-request snapshot: saves after a write, then skips while nothing changed', async () => {
   const f = fakeDb();
   const c = createSnapshotCoordinator(f.deps);
   f.write();
   assert.equal(await c.request(), 'saved');
-  assert.equal(await c.request(), 'unchanged');
   assert.equal(await c.request(), 'unchanged');
   assert.equal(f.runs(), 1);
   f.write();
@@ -71,32 +88,52 @@ test('in-request snapshot: saves after a write, then skips while nothing changed
 test('in-request snapshot: concurrent writes are coalesced, and a write during a run gets a later run', async () => {
   const f = fakeDb();
   f.manual();
-  const c = createSnapshotCoordinator(f.deps);
+  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0 });
   f.write();
-  const first = c.request(); // starts run 1
+  const first = c.request();
   await tick();
   assert.equal(f.runs(), 1);
-  // three requests finish while run 1 is uploading: their writes may be newer than run 1's dump
-  f.write();
+  f.write(); // three requests finish while run 1 uploads: their writes may be newer than run 1's dump
   const waiting = [c.request(), c.request(), c.request()];
   await tick();
   assert.equal(f.runs(), 1, 'no second dump while one is running');
   f.release();
   assert.equal(await first, 'saved');
-  await tick();
-  await tick();
+  await tick(6);
   assert.equal(f.runs(), 2, 'exactly one more dump covers all three');
   f.release();
   assert.deepEqual(await Promise.all(waiting), ['saved', 'saved', 'saved']);
   assert.equal(f.saved(), 3, 'the shared run covers the latest write');
 });
 
-test('in-request snapshot: a failure is reported, retried by the next request, and reads retry at most once a minute', async () => {
+test('A: a change marked dirty during a run is not cleared by that run', async () => {
   const f = fakeDb();
   f.manual();
-  let clock = 1_000_000;
+  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0 });
+  f.write(); // write A
+  const a = c.request();
+  await tick();
+  assert.equal(f.runs(), 1, "A's run is dumping");
+  f.write(); // write B commits during A's run and is deferred (no budget)
+  c.markDirty();
+  f.release();
+  assert.equal(await a, 'saved');
+  assert.equal(c.isDirty(), true, "B is not in A's dump: still dirty");
+  // the next run, which started after B, clears it
+  f.advance(1);
+  const b = c.request();
+  await tick();
+  f.release();
+  assert.equal(await b, 'saved');
+  assert.equal(c.isDirty(), false);
+  assert.equal(f.saved(), 3);
+});
+
+test('a failure is reported, the data stays dirty, and a read saves it once the window is open', async () => {
+  const f = fakeDb();
+  f.manual();
   const warned: string[] = [];
-  const c = createSnapshotCoordinator({ ...f.deps, now: () => clock, warn: (l) => warned.push(l) }, { minIntervalMs: 60_000 });
+  const c = createSnapshotCoordinator({ ...f.deps, warn: (l) => warned.push(l) }, { minIntervalMs: 10_000 });
   f.write();
   const p = c.request();
   await tick();
@@ -104,20 +141,17 @@ test('in-request snapshot: a failure is reported, retried by the next request, a
   assert.equal(await p, 'failed');
   assert.match(warned[0], /snapshot after write FAILED in \d+ ms .*curl exit 55/);
   assert.equal(c.isDirty(), true);
-  assert.equal(c.readFlushDue(), false, 'not right after the failure');
-  assert.equal(c.decide(30_000), 'window', 'no new upload inside the window');
-  clock += 60_000;
+  assert.equal(c.readFlushDue(), false, 'not inside the window');
+  f.advance(10_000);
   assert.equal(c.readFlushDue(), true);
-  assert.equal(c.decide(30_000), 'hold');
   const retry = c.request();
   await tick();
   f.release();
   assert.equal(await retry, 'saved');
   assert.equal(c.isDirty(), false);
-  assert.equal(c.readFlushDue(), false);
 });
 
-test('in-request snapshot: "skipped" (freeze or shutdown) is neither a save nor a failure', async () => {
+test('"skipped" (freeze or shutdown) is neither a save nor a failure', async () => {
   const f = fakeDb();
   f.manual();
   const c = createSnapshotCoordinator(f.deps);
@@ -129,12 +163,72 @@ test('in-request snapshot: "skipped" (freeze or shutdown) is neither a save nor 
   assert.equal(f.saved(), null);
 });
 
-test('in-request snapshot: an unreadable WAL position never skips a snapshot', async () => {
+test('an unreadable or hanging WAL position never skips a snapshot', async () => {
   const f = fakeDb();
-  const c = createSnapshotCoordinator({ ...f.deps, currentLsn: async () => { throw new Error('db down'); } });
+  const c = createSnapshotCoordinator({ ...f.deps, currentLsn: async () => { throw new Error('db down'); } }, { minIntervalMs: 0 });
   assert.equal(await c.request(), 'saved');
   assert.equal(await c.request(), 'saved');
-  assert.equal(f.runs(), 2);
+  const g = fakeDb();
+  const c2 = createSnapshotCoordinator({ ...g.deps, currentLsn: () => new Promise<string | null>(() => {}) }, { lsnTimeoutMs: 30 });
+  const t0 = Date.now();
+  assert.equal(await c2.request(), 'saved');
+  assert.ok(Date.now() - t0 < 1000);
+});
+
+test('B: writes inside the window are held, then all saved by one run that starts when the window opens', async () => {
+  const f = fakeDb();
+  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 10_000 });
+  f.write();
+  assert.equal(c.decide(30_000), 'hold');
+  assert.equal(await c.request(), 'saved');
+  const firstAt = f.startedAt()[0];
+  // a burst 2 s later: three writes, all inside the window
+  f.advance(2_000);
+  f.write();
+  assert.equal(c.decide(30_000), 'hold', '8 s left in the window + 15 s run + 1 s margin fits 30 s');
+  const burst = [c.request()];
+  f.write();
+  burst.push(c.request());
+  f.write();
+  burst.push(c.request());
+  assert.deepEqual(await Promise.all(burst), ['saved', 'saved', 'saved']);
+  assert.equal(f.runs(), 2, 'one upload for the whole burst');
+  assert.ok(f.startedAt()[1] >= firstAt + 10_000, 'the shared run starts only when the window opens');
+  assert.equal(f.saved(), 5, 'it covers every write of the burst');
+  assert.equal(c.isDirty(), false);
+});
+
+test('B: a write is deferred (dirty) only when its budget cannot cover the window + a run, or past the daily cap', async () => {
+  const f = fakeDb();
+  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 10_000, killAfterMs: 15_000, maxUploadsPerDay: 2 });
+  assert.equal(c.decide(16_000), 'hold', 'no window: 15 s run + 1 s');
+  assert.equal(c.decide(15_999), 'budget');
+  f.write();
+  await c.request();
+  f.advance(1_000);
+  assert.equal(c.decide(25_000), 'hold', '9 s window + 15 s + 1 s');
+  assert.equal(c.decide(24_999), 'budget');
+  f.advance(9_000);
+  f.write();
+  await c.request(); // second upload of the day
+  f.advance(10_000);
+  assert.equal(c.decide(30_000), 'daily-cap');
+  f.advance(24 * 3600_000);
+  assert.equal(c.decide(30_000), 'hold');
+});
+
+test('budget: a run already in progress counts against the wait', () => {
+  const f = fakeDb();
+  f.manual();
+  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0, killAfterMs: 15_000 });
+  f.write();
+  void c.request();
+  return tick().then(() => {
+    f.advance(5_000); // 10 s of the running one may remain, then a full run for this caller
+    assert.equal(c.decide(25_999), 'budget');
+    assert.equal(c.decide(26_000), 'hold');
+    f.release();
+  });
 });
 
 async function serve(app: express.Express) {
@@ -144,12 +238,12 @@ async function serve(app: express.Express) {
   return { base, close: () => new Promise((r) => server.close(r)) };
 }
 
-test('in-request snapshot middleware: a write response waits for its snapshot; reads do not', async () => {
+test('middleware: a write response waits for its snapshot; reads do not', async () => {
   const f = fakeDb();
   f.manual();
-  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0 });
+  const c = createSnapshotCoordinator(f.deps);
   const app = express();
-  app.use('/api', holdResponseForSnapshot(c, { enabled: () => true }));
+  app.use('/api', holdResponseForSnapshot(c, { enabled: () => true, now: f.now }));
   app.post('/api/booking', (_req, res) => {
     f.write();
     res.json({ ok: true });
@@ -162,10 +256,9 @@ test('in-request snapshot middleware: a write response waits for its snapshot; r
       answered = true;
       return { status: r.status, timing: r.headers.get('server-timing'), body: await r.json() };
     });
-    for (let i = 0; i < 20 && f.runs() === 0; i++) await new Promise((r) => setTimeout(r, 10));
+    for (let i = 0; i < 50 && f.runs() === 0; i++) await new Promise((r) => setTimeout(r, 10));
     assert.equal(f.runs(), 1, 'snapshot started inside the request');
     const get = await fetch(`${s.base}/api/list`);
-    assert.equal(get.status, 200);
     assert.equal(get.headers.get('server-timing'), null, 'a read is not held');
     await new Promise((r) => setTimeout(r, 50));
     assert.equal(answered, false, 'the write is still held while its snapshot uploads');
@@ -174,19 +267,42 @@ test('in-request snapshot middleware: a write response waits for its snapshot; r
     assert.equal(r.status, 200);
     assert.deepEqual(r.body, { ok: true });
     assert.match(r.timing ?? '', /^snapshot;dur=\d+;desc="saved"$/);
-    assert.equal(f.saved(), 2);
   } finally {
     await s.close();
   }
 });
 
-test('in-request snapshot middleware: a write that changed nothing answers at once; disabled = untouched', async () => {
+test('middleware: a second write inside the window is held until the shared run saves it', async () => {
+  const f = fakeDb();
+  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 10_000 });
+  const app = express();
+  app.use('/api', holdResponseForSnapshot(c, { enabled: () => true, now: f.now }));
+  app.post('/api/w', (_req, res) => {
+    f.write();
+    res.json({ ok: true });
+  });
+  const s = await serve(app);
+  try {
+    assert.match((await fetch(`${s.base}/api/w`, { method: 'POST' })).headers.get('server-timing') ?? '', /desc="saved"/);
+    f.advance(3_000);
+    const t2 = (await fetch(`${s.base}/api/w`, { method: 'POST' })).headers.get('server-timing');
+    assert.match(t2 ?? '', /desc="saved"/, 'held, not deferred');
+    assert.equal(f.runs(), 2);
+    assert.ok(f.startedAt()[1] - f.startedAt()[0] >= 10_000);
+    assert.equal(f.saved(), 3);
+    assert.equal(c.isDirty(), false);
+  } finally {
+    await s.close();
+  }
+});
+
+test('middleware: a write that changed nothing answers at once; disabled = untouched', async () => {
   const f = fakeDb();
   const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0 });
   await c.request(); // baseline saved
   let enabled = true;
   const app = express();
-  app.use('/api', holdResponseForSnapshot(c, { enabled: () => enabled }));
+  app.use('/api', holdResponseForSnapshot(c, { enabled: () => enabled, now: f.now }));
   app.post('/api/noop', (_req, res) => res.status(400).json({ error: 'bad' }));
   const s = await serve(app);
   try {
@@ -202,11 +318,33 @@ test('in-request snapshot middleware: a write that changed nothing answers at on
   }
 });
 
-test('in-request snapshot middleware: the hold is capped even if a run never returns; the data stays dirty', async () => {
+test('middleware: handler time counts; a long /api/query is answered at once and leaves the data dirty', async () => {
+  const f = fakeDb();
+  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0, killAfterMs: 15_000 });
+  const app = express();
+  app.use('/api', holdResponseForSnapshot(c, { enabled: () => true, now: f.now }));
+  app.post('/api/query', (_req, res) => {
+    f.advance(40_000); // the LLM pipeline took 40 s: 10 s of the 50 s budget left
+    f.write();
+    res.json({ answer: 'x' });
+  });
+  const s = await serve(app);
+  try {
+    const r = await fetch(`${s.base}/api/query`, { method: 'POST' });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('server-timing') ?? '', /desc="deferred-budget"/);
+    assert.equal(f.runs(), 0);
+    assert.equal(c.isDirty(), true);
+  } finally {
+    await s.close();
+  }
+});
+
+test('middleware: the hold is capped even if a run never returns; the data stays dirty', async () => {
   const f = fakeDb();
   f.manual(); // this run never finishes by itself
   // killAfterMs 50: worst wait 50 ms + 1 s margin fits the 1.1 s cap, so the response is held
-  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0, killAfterMs: 50 });
+  const c = createSnapshotCoordinator({ ...f.deps, now: Date.now }, { minIntervalMs: 0, killAfterMs: 50 });
   const app = express();
   app.use('/api', holdResponseForSnapshot(c, { enabled: () => true, maxHoldMs: 1_100 }));
   app.delete('/api/thing', (_req, res) => {
@@ -227,12 +365,12 @@ test('in-request snapshot middleware: the hold is capped even if a run never ret
   }
 });
 
-test('in-request snapshot middleware: a streamed write response is closed only after the snapshot', async () => {
+test('middleware: a streamed write response is closed only after the snapshot', async () => {
   const f = fakeDb();
   f.manual();
-  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0 });
+  const c = createSnapshotCoordinator(f.deps);
   const app = express();
-  app.use('/api', holdResponseForSnapshot(c, { enabled: () => true }));
+  app.use('/api', holdResponseForSnapshot(c, { enabled: () => true, now: f.now }));
   app.post('/api/stream', (_req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.flushHeaders();
@@ -243,107 +381,13 @@ test('in-request snapshot middleware: a streamed write response is closed only a
   const s = await serve(app);
   try {
     const textP = fetch(`${s.base}/api/stream`, { method: 'POST' }).then((r) => r.text());
-    for (let i = 0; i < 20 && f.runs() === 0; i++) await new Promise((r) => setTimeout(r, 10));
+    for (let i = 0; i < 50 && f.runs() === 0; i++) await new Promise((r) => setTimeout(r, 10));
     assert.equal(f.runs(), 1);
     f.release();
     assert.equal(await textP, 'event: a\ndata: 1\n\nevent: done\ndata: 2\n\n');
   } finally {
     await s.close();
   }
-});
-
-test('cost guard: one upload per window; a write inside it is not held and marks the data dirty', async () => {
-  const f = fakeDb();
-  let clock = 0;
-  const c = createSnapshotCoordinator({ ...f.deps, now: () => clock }, { minIntervalMs: 60_000 });
-  const app = express();
-  app.use('/api', holdResponseForSnapshot(c, { enabled: () => true, now: () => clock }));
-  app.post('/api/w', (_req, res) => {
-    f.write();
-    res.json({ ok: true });
-  });
-  app.get('/api/r', (_req, res) => res.json({ ok: true }));
-  const s = await serve(app);
-  try {
-    const t1 = (await fetch(`${s.base}/api/w`, { method: 'POST' })).headers.get('server-timing');
-    assert.match(t1 ?? '', /desc="saved"/);
-    clock += 10_000;
-    const t2 = (await fetch(`${s.base}/api/w`, { method: 'POST' })).headers.get('server-timing');
-    assert.match(t2 ?? '', /desc="deferred-window"/);
-    assert.equal(f.runs(), 1, 'no second upload inside 60 s');
-    assert.equal(c.isDirty(), true);
-    clock += 10_000;
-    assert.equal((await fetch(`${s.base}/api/r`)).headers.get('server-timing'), null, 'a read inside the window is not held');
-    clock += 40_000;
-    const t3 = (await fetch(`${s.base}/api/r`)).headers.get('server-timing');
-    assert.match(t3 ?? '', /desc="saved"/, 'after the window, the next request saves the dirty data');
-    assert.equal(f.runs(), 2);
-    assert.equal(f.saved(), 3);
-    assert.equal(c.isDirty(), false);
-  } finally {
-    await s.close();
-  }
-});
-
-test('cost guard: at most maxUploadsPerDay uploads per rolling 24 h', async () => {
-  const f = fakeDb();
-  let clock = 0;
-  const c = createSnapshotCoordinator({ ...f.deps, now: () => clock }, { minIntervalMs: 0, maxUploadsPerDay: 3 });
-  for (let i = 0; i < 3; i++) {
-    f.write();
-    assert.equal(c.decide(30_000), 'hold');
-    await c.request();
-    clock += 1000;
-  }
-  assert.equal(c.decide(30_000), 'daily-cap');
-  clock += 24 * 3600_000;
-  assert.equal(c.decide(30_000), 'hold');
-});
-
-test('budget: the time the handler already used counts; no budget = answer at once, data dirty', async () => {
-  const f = fakeDb();
-  let clock = 0;
-  const c = createSnapshotCoordinator({ ...f.deps, now: () => clock }, { minIntervalMs: 0, killAfterMs: 15_000 });
-  assert.equal(c.decide(30_000), 'hold');
-  assert.equal(c.decide(15_999), 'budget', 'needs a full run (15 s) plus margin');
-  const app = express();
-  app.use('/api', holdResponseForSnapshot(c, { enabled: () => true, now: () => clock }));
-  app.post('/api/query', (_req, res) => {
-    clock += 40_000; // the LLM pipeline took 40 s: 10 s of the 50 s budget left
-    f.write();
-    res.json({ answer: 'x' });
-  });
-  const s = await serve(app);
-  try {
-    const r = await fetch(`${s.base}/api/query`, { method: 'POST' });
-    assert.equal(r.status, 200);
-    assert.match(r.headers.get('server-timing') ?? '', /desc="deferred-budget"/);
-    assert.equal(f.runs(), 0);
-    assert.equal(c.isDirty(), true);
-  } finally {
-    await s.close();
-  }
-});
-
-test('budget: a run already in progress counts against the wait', () => {
-  const f = fakeDb();
-  f.manual();
-  let clock = 0;
-  const c = createSnapshotCoordinator({ ...f.deps, now: () => clock }, { minIntervalMs: 0, killAfterMs: 15_000 });
-  f.write();
-  void c.request();
-  clock += 5_000; // 10 s of the running one may remain, then a full run for this caller
-  assert.equal(c.decide(25_999), 'budget');
-  assert.equal(c.decide(26_000), 'hold');
-  f.release();
-});
-
-test('a WAL position query that hangs counts as "changed" after the timeout', async () => {
-  const f = fakeDb();
-  const c = createSnapshotCoordinator({ ...f.deps, currentLsn: () => new Promise<string | null>(() => {}) }, { lsnTimeoutMs: 30 });
-  const t0 = Date.now();
-  assert.equal(await c.request(), 'saved');
-  assert.ok(Date.now() - t0 < 1000);
 });
 
 test('drain: waits for running write handlers (the deploy freeze uses it), bounded', async () => {

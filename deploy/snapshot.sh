@@ -237,7 +237,8 @@ if [ "${1:-}" = dump ] || [ "${1:-}" = final ] || [ "${1:-}" = request ]; then
   [ -n "$BUCKET" ] || { echo "no STATE_BUCKET" >&2; exit 1; }
   case "$1" in
     final)
-      # SIGTERM: Cloud Run sends SIGKILL 10 s later; entrypoint.sh also wraps this in `timeout 9`.
+      # SIGTERM: Cloud Run sends SIGKILL 10 s later; entrypoint.sh waits at most 1.2 s for running
+      # write handlers, then wraps this in `timeout -k 0.3 7` (8.5 s in all, 1.5 s spare).
       # entrypoint.sh has already killed a request snapshot in flight (settle_requests), so its lock is reaped at once.
       # Nothing written since the last saved snapshot: no upload (saves a Class A operation per idle shutdown).
       cur="$(current_lsn)"

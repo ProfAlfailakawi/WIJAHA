@@ -15,11 +15,12 @@
 // - Budget: Firebase Hosting gives a proxied request ~60 s. The hold is at most
 //   min(maxHoldMs, requestBudgetMs - time the handler already used); when that cannot cover a
 //   snapshot (for example a long /api/query), the response is not held and the data is marked dirty.
-// - Zero cost: at most one upload every `minIntervalMs` (default 60 s) and at most
-//   `maxUploadsPerDay` per instance (rolling 24 h). A write inside the window is not held; it
-//   marks the data dirty and the next write after the window (or a read, at most once per
-//   window), the deploy freeze or the SIGTERM snapshot saves it. See docs/snapshots.md for the
-//   Cloud Storage free-tier arithmetic.
+// - Zero cost: at most one upload every `minIntervalMs` (default 10 s) and at most
+//   `maxUploadsPerDay` per instance (rolling 24 h). A write inside the window is held until the
+//   window opens and saved by the next run, which every such write shares (a burst = one upload).
+//   Only when its budget cannot cover that wait, or past the daily cap, is a write answered at once
+//   and the data marked dirty; the next request, the deploy freeze or SIGTERM then saves it. See
+//   docs/snapshots.md for the Cloud Storage free-tier arithmetic.
 // - Skipped when nothing changed: the WAL insert position is compared with the one recorded by
 //   the last saved snapshot (deploy/snapshot.sh writes it to /tmp/wijaha.lsn, whichever path took
 //   it). A position that cannot be read within `lsnTimeoutMs` counts as "changed".
@@ -35,7 +36,7 @@ import { spawn } from 'node:child_process';
 import type { NextFunction, Request, Response } from 'express';
 
 export type SnapshotOutcome = 'saved' | 'unchanged' | 'skipped' | 'failed';
-export type HoldDecision = 'hold' | 'window' | 'budget' | 'daily-cap';
+export type HoldDecision = 'hold' | 'budget' | 'daily-cap';
 
 export interface SnapshotRun {
   ok: boolean;
@@ -50,6 +51,8 @@ export interface SnapshotDeps {
   /** Runs `sh deploy/snapshot.sh request` (dump, validate, upload); must give up by `killAfterMs`. */
   runSnapshot: () => Promise<SnapshotRun>;
   now?: () => number;
+  /** Timer used to wait for the cost window (tests pass one that advances their clock). */
+  setTimer?: (fn: () => void, ms: number) => void;
   log?: (line: string) => void;
   warn?: (line: string) => void;
 }
@@ -80,7 +83,7 @@ export interface SnapshotCoordinator {
 
 export const SNAPSHOT_DEFAULTS = {
   killAfterMs: 15_000,
-  minIntervalMs: 60_000,
+  minIntervalMs: 10_000,
   maxUploadsPerDay: 150,
   lsnTimeoutMs: 2_500,
   maxHoldMs: 30_000,
@@ -111,10 +114,16 @@ export function createSnapshotCoordinator(deps: SnapshotDeps, limits: SnapshotLi
   const minIntervalMs = limits.minIntervalMs ?? SNAPSHOT_DEFAULTS.minIntervalMs;
   const maxUploadsPerDay = limits.maxUploadsPerDay ?? SNAPSHOT_DEFAULTS.maxUploadsPerDay;
   const lsnTimeoutMs = limits.lsnTimeoutMs ?? SNAPSHOT_DEFAULTS.lsnTimeoutMs;
+  const setTimer = deps.setTimer ?? ((fn: () => void, ms: number) => void setTimeout(fn, ms));
+  // A run is "scheduled" (waiting for the cost window to open; it has not read anything yet, so
+  // every caller joining it is covered) and then "running" (dumping/uploading). At most one of each.
+  let scheduled: { at: number; promise: Promise<SnapshotOutcome> } | null = null;
   let running: Promise<SnapshotOutcome> | null = null;
   let runningSince = 0;
-  let queued: Promise<SnapshotOutcome> | null = null;
   let dirty = false;
+  // Bumped by every markDirty(). A run clears `dirty` only if no change was marked after it began
+  // reading: a write marked dirty while an earlier run was dumping is not in that dump.
+  let dirtySeq = 0;
   let lastUploadAt = -Infinity;
   const uploads: number[] = []; // start times of upload attempts in the last 24 h
 
@@ -125,9 +134,13 @@ export function createSnapshotCoordinator(deps: SnapshotDeps, limits: SnapshotLi
   };
 
   const once = async (): Promise<SnapshotOutcome> => {
+    const seq = dirtySeq;
+    const clean = () => {
+      if (dirtySeq === seq) dirty = false;
+    };
     const current = await withTimeout(deps.currentLsn(), lsnTimeoutMs, null);
     if (current && current === deps.savedLsn()) {
-      dirty = false;
+      clean();
       return 'unchanged';
     }
     const started = now();
@@ -147,41 +160,56 @@ export function createSnapshotCoordinator(deps: SnapshotDeps, limits: SnapshotLi
       return 'failed';
     }
     if (/snapshot skipped/.test(run.out)) return 'skipped';
-    dirty = false;
+    clean();
     log(`snapshot after write: saved in ${ms} ms (${detail})`);
     return 'saved';
   };
 
-  const start = (): Promise<SnapshotOutcome> => {
-    runningSince = now();
-    running = once().finally(() => {
-      running = null;
+  // Earliest start of a new run: after the running one and once the cost window is open.
+  const nextStartAt = () => Math.max(now(), lastUploadAt + minIntervalMs);
+
+  const schedule = (): Promise<SnapshotOutcome> => {
+    const at = nextStartAt();
+    const promise = new Promise<SnapshotOutcome>((resolve) => {
+      setTimer(() => {
+        scheduled = null;
+        runningSince = now();
+        running = once().finally(() => {
+          running = null;
+        });
+        running.then(resolve, () => resolve('failed'));
+      }, Math.max(0, at - now()));
     });
-    return running;
+    scheduled = { at, promise };
+    return promise;
   };
 
   const request = (): Promise<SnapshotOutcome> => {
-    if (!running) return start();
-    // One is already running and may have started before this caller's writes: wait for the next
-    // one, which every caller arriving meanwhile shares.
-    if (!queued) {
-      queued = running
-        .catch(() => 'failed' as const)
-        .then(() => {
-          queued = null;
-          return running ?? start();
-        });
-    }
-    return queued;
+    // A run that has not started yet covers this caller's writes: share it.
+    if (scheduled) return scheduled.promise;
+    if (!running) return schedule();
+    // The running one may have started before this caller's writes: schedule the next one after
+    // it (and after the window); every caller arriving meanwhile shares it.
+    const after = running;
+    const promise: Promise<SnapshotOutcome> = after
+      .catch(() => 'failed' as const)
+      .then((): Promise<SnapshotOutcome> => (scheduled && scheduled.promise !== promise ? scheduled.promise : schedule()));
+    scheduled = { at: Math.max(runningSince + killAfterMs, lastUploadAt + minIntervalMs), promise };
+    return promise;
   };
 
-  // Worst-case wait for a caller of request() now: the rest of the running run (if any) plus a full run.
-  const worstWaitMs = () =>
-    (running ? Math.max(0, runningSince + killAfterMs - now()) : 0) + killAfterMs + SNAPSHOT_DEFAULTS.marginMs;
+  // Worst-case wait for a caller of request() now: until the run that will cover it starts, plus a
+  // full run, plus margin.
+  const worstWaitMs = () => {
+    let startAt: number;
+    if (scheduled) startAt = scheduled.at;
+    else if (running) startAt = Math.max(runningSince + killAfterMs, lastUploadAt + minIntervalMs);
+    else startAt = nextStartAt();
+    return Math.max(0, startAt - now()) + killAfterMs + SNAPSHOT_DEFAULTS.marginMs;
+  };
 
   const decide = (budgetMs: number): HoldDecision => {
-    if (now() - lastUploadAt < minIntervalMs) return 'window';
-    if (uploadsToday() >= maxUploadsPerDay) return 'daily-cap';
+    if (!scheduled && uploadsToday() >= maxUploadsPerDay) return 'daily-cap';
     if (budgetMs < worstWaitMs()) return 'budget';
     return 'hold';
   };
@@ -191,9 +219,10 @@ export function createSnapshotCoordinator(deps: SnapshotDeps, limits: SnapshotLi
     decide,
     markDirty: () => {
       dirty = true;
+      dirtySeq++;
     },
     isDirty: () => dirty,
-    readFlushDue: () => dirty && !running && now() - lastUploadAt >= minIntervalMs,
+    readFlushDue: () => dirty && !running && !scheduled && now() - lastUploadAt >= minIntervalMs,
   };
 }
 
@@ -208,9 +237,14 @@ export interface HoldMiddleware {
 }
 
 /**
- * Express middleware. For a mutating request (and, while data is dirty, one read per window) it
- * defers res.end until the coordinator's snapshot is done, when the cost guard and the request's
- * time budget allow; otherwise it marks the data dirty and answers at once.
+ * Express middleware. For a mutating request (and, while data is dirty, a read once the window is
+ * open) it defers res.end until the coordinator's snapshot is done: inside the cost window it waits
+ * for the window to open and shares that run. When the request's time budget cannot cover that, or
+ * the daily cap is reached, it marks the data dirty and answers at once.
+ *
+ * In-handler count: incremented when a mutating request arrives, decremented when its handler
+ * calls res.end or the client disconnects ('close'). An early disconnect therefore drops it before
+ * the handler finishes; the freeze/SIGTERM wait can then miss that handler (see docs/snapshots.md).
  *
  * Contract of the held end:
  * - Only res.end is deferred. Headers a handler already flushed (res.flushHeaders / res.write,

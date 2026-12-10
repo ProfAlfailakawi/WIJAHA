@@ -315,9 +315,9 @@ test('entrypoint: no periodic background dumper; SIGTERM marks the instance as s
   assert.doesNotMatch(ep, /while true/);
   const sigterm = ep.slice(ep.indexOf('SIGTERM: final snapshot'));
   const at = (needle: string) => sigterm.indexOf(needle);
-  assert.ok(at(': > "$STOPPING"') > 0 && at(': > "$STOPPING"') < at('settle_requests 15'), 'stopping marker, then settle');
-  assert.ok(at('settle_requests 15') < at('snapshot.sh" final'), 'settle before the final run');
-  assert.match(sigterm, /timeout -k 0\.5 7\.5 sh/, '1.5 s settle + 7.5 s final + 0.5 s kill fit the 10 s before SIGKILL');
+  assert.ok(at(': > "$STOPPING"') > 0 && at(': > "$STOPPING"') < at('settle_requests 12'), 'stopping marker, then settle');
+  assert.ok(at('settle_requests 12') < at('snapshot.sh" final'), 'settle before the final run');
+  assert.match(sigterm, /timeout -k 0\.3 7 sh/, '1.2 s settle + 7 s final + 0.3 s kill = 8.5 s, 1.5 s before SIGKILL');
 });
 
 test('snapshot: "request" mode caps the 412 copy at 3 s (was 30 s)', () => {
