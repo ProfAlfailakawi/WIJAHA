@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import { ResultBlockSchema } from '../../shared/types.ts';
+import { extractPartialAnswerPure } from './partial-json.ts';
 import { normalizeArabic } from '../../shared/arabic.ts';
 import {
   WijahaResultSchema,
@@ -541,6 +542,8 @@ export async function executeWijahaPipeline(params: {
   overrideContext?: Record<string, string>;
   expertSuggestionsEnabled?: boolean;
   onStage?: (stage: 'understanding' | 'retrieving' | 'generating') => void;
+  /** Early view of the model's answer while it is written: finished summary lines and schema-valid blocks. */
+  onDraft?: (draft: { summary: string[]; blocks: ResultBlock[] }) => void;
 }): Promise<WijahaResult> {
   const { locale, retrievedRules, entities } = params;
   const resultId = `res_${crypto.randomUUID()}`;
@@ -710,8 +713,26 @@ export async function executeWijahaPipeline(params: {
   const llmBlockTypes = (ALLOWED_BLOCKS_BY_INTENT[entities.intent] ?? ['answer']).filter((t) => t in LLM_BLOCK_SPECS);
   if (providerStatus.mode !== 'mock' && llmBlockTypes.length > 0) {
     try {
+      // Drafts are shown only for ordinary requests; sensitive ones wait for the verified answer.
+      const canDraft = Boolean(params.onDraft) && entities.sensitivity !== 'high';
+      let lastDraftKey = '';
       const geminiCandidate = await callGeminiJson<Partial<WijahaResult>>({
         locale,
+        onText: canDraft
+          ? (soFar) => {
+              const partial = extractPartialAnswerPure(soFar);
+              const blocks = partial.blocks
+                .map((b) => ResultBlockSchema.safeParse(b))
+                .filter((p) => p.success && llmBlockTypes.includes(p.data.type))
+                .map((p) => p.data as ResultBlock)
+                .slice(0, 3);
+              const summary = partial.summary.filter((x): x is string => typeof x === 'string').slice(0, 5);
+              const key = `${summary.length}:${blocks.length}`;
+              if (key === lastDraftKey || (summary.length === 0 && blocks.length === 0)) return;
+              lastDraftKey = key;
+              params.onDraft!({ summary, blocks });
+            }
+          : undefined,
         systemInstruction: buildLlmSystemPrompt(locale, llmBlockTypes),
         userPrompt: JSON.stringify({
           query: params.rawQuery,

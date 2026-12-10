@@ -66,6 +66,8 @@ export async function callGeminiJson<T>(params: {
   locale: Locale;
   fast?: boolean;
   timeoutMs?: number;
+  /** Called with the text written so far, when the provider can stream (Claude). */
+  onText?: (soFar: string) => void;
 }): Promise<T | null> {
   if (shouldUseClaude()) {
     return callClaudeJson<T>(params);
@@ -102,6 +104,7 @@ async function callClaudeJson<T>(params: {
   userPrompt: string;
   fast?: boolean;
   timeoutMs?: number;
+  onText?: (soFar: string) => void;
 }): Promise<T | null> {
   const model = params.fast
     ? process.env.CLAUDE_MODEL_FAST || 'claude-haiku-5-5'
@@ -118,18 +121,62 @@ async function callClaudeJson<T>(params: {
       max_tokens: params.fast ? 1024 : 4096,
       system: `${params.systemInstruction}\n\nRespond with a single valid JSON object only: no prose, no markdown fences.`,
       messages: [{ role: 'user', content: params.userPrompt }],
+      ...(params.onText ? { stream: true } : {}),
     }),
     signal: AbortSignal.timeout(params.timeoutMs ?? (params.fast ? 8000 : 40000)),
   });
   if (!res.ok) {
     throw new Error(`Claude API error ${res.status}`);
   }
-  const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
-  const text = (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('').trim();
+  let text: string;
+  if (params.onText && res.body) {
+    text = await readClaudeStream(res.body, params.onText);
+  } else {
+    const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
+    text = (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('').trim();
+  }
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
   if (start < 0 || end <= start) return null;
   return JSON.parse(text.slice(start, end + 1)) as T;
+}
+
+/** Collects the text of a streamed Messages API answer, reporting progress as it arrives. */
+async function readClaudeStream(body: ReadableStream<Uint8Array>, onText: (soFar: string) => void): Promise<string> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let text = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    let grew = false;
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue;
+      try {
+        const evt = JSON.parse(line.slice(5).trim()) as { type?: string; delta?: { type?: string; text?: string }; error?: { message?: string } };
+        if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta' && evt.delta.text) {
+          text += evt.delta.text;
+          grew = true;
+        } else if (evt.type === 'error') {
+          throw new Error(`Claude stream error: ${evt.error?.message ?? 'unknown'}`);
+        }
+      } catch (err) {
+        if ((err as Error).message?.startsWith('Claude stream error')) throw err;
+      }
+    }
+    if (grew) {
+      try {
+        onText(text);
+      } catch {
+        /* a preview failure never breaks the answer */
+      }
+    }
+  }
+  return text.trim();
 }
 
 export const EMBEDDING_DIMENSIONS = 768;
