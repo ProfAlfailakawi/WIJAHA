@@ -20,6 +20,7 @@ import { KitCloth, KitReviewSeal, KitRibbon } from '../components/KitBits';
 import { KitPrintButton } from '../components/KitPrintButton';
 import { eventFromResult, hasKitContent, tentUrl } from '../shared/kit/kit-data';
 import { eventSeed } from '../shared/naqsh';
+import { hapticError, hapticSuccess } from '../lib/nativeHaptics';
 
 interface ProjectRow {
   id: string;
@@ -276,7 +277,12 @@ export function ProjectWorkspacePage() {
       if (res.ok) {
         await loadWorkspace();
         setToast(locale === 'ar' ? 'تم حفظ الإصدار الجديد بنجاح.' : 'New version saved.');
+        hapticSuccess();
       }
+      if (!res.ok) hapticError();
+    } catch (error) {
+      hapticError();
+      throw error;
     } finally {
       setSaving(false);
     }
@@ -305,7 +311,12 @@ export function ProjectWorkspacePage() {
         await loadWorkspace();
         setLatestDiff(data.diffSummary);
         setToast(locale === 'ar' ? 'تم تحديث الخطة وتسجيل الفروقات.' : 'Plan updated with diff log.');
+        hapticSuccess();
       }
+      if (!res.ok) hapticError();
+    } catch (error) {
+      hapticError();
+      throw error;
     } finally {
       setUpdatingSmart(false);
     }
@@ -325,7 +336,9 @@ export function ProjectWorkspacePage() {
       setVersionsDrawerOpen(false);
       await loadWorkspace();
       setToast(locale === 'ar' ? 'تمت استعادة الإصدار المحدد.' : 'Selected version restored.');
+      hapticSuccess();
     }
+    if (!res.ok) hapticError();
   };
 
   const handleShareLink = async () => {
