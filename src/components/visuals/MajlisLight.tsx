@@ -48,7 +48,8 @@ export function MajlisLightLayer({
   return (
     <g pointerEvents="none" aria-hidden="true" clipPath={`url(#${p}-roomclip)`}>
       <clipPath id={`${p}-roomclip`}><rect x="10" y="10" width={room.w - 20} height={room.h - 20} rx="22" /></clipPath>
-      <rect className={`wj-mj-tint is-${tod}`} x="10" y="10" width={room.w - 20} height={room.h - 20} rx="22" />
+      {/* Inline var() styles, not classes: the PNG export has no stylesheet and inlines only these. */}
+      <rect className="wj-mj-tint" x="10" y="10" width={room.w - 20} height={room.h - 20} rx="22" style={{ fill: `var(--mj-${tod})`, fillOpacity: `var(--mj-${tod}-o)` }} />
       <ellipse className="wj-mj-lamp" cx={lx} cy={lampY} rx={room.w * 0.62} ry={room.h * 0.56} fill={`url(#${p}-lamp)`} opacity={t.lamp} />
       {seats.map((s) => {
         const lv = lightLevel(s.rank, count);

@@ -107,7 +107,8 @@ html[lang="en"] .pl-seal b { font-family: "Cormorant Garamond", Georgia, serif; 
 html[lang="en"] .pl-ledger-head h2 { font-family: "Cormorant Garamond", Georgia, serif; }
 .pl-ledger-ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--gold-ink); background: var(--gold-tint); border: 1px solid var(--gold-soft); flex: none; }
 .pl-ledger-aside { margin-inline-start: auto; font-size: 13px; font-weight: 700; color: var(--gold-ink); font-variant-numeric: tabular-nums; }
-.pl-ledger-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pl-ledger > a, .pl-ledger > button { align-self: flex-start; }
+.pl-ledger-row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .pl-ledger-row + .pl-ledger-row { padding-top: 16px; border-top: 1px dotted var(--gold-soft); }
 .pl-ledger-id { display: flex; align-items: center; gap: 16px; }
 .pl-ledger-id .nm { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.4; }

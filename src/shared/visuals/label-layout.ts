@@ -100,6 +100,10 @@ const outside = (r: Rect, b: Rect): number => {
   return dx + dy > 0 ? 400 + (dx + dy) * 4 : 0;
 };
 
+/** Distance from a seat's centre to the nearest point of a label box. */
+export const reach = (r: Rect, s: { x: number; y: number }): number =>
+  Math.hypot(Math.max(r.x - s.x, 0, s.x - r.x - r.w), Math.max(r.y - s.y, 0, s.y - r.y - r.h));
+
 export function layoutLabels(seats: LabelSeat[], opts: LabelOptions): Map<string, LabelPlacement> {
   const { fontSize: f, seatRadius: R, bounds } = opts;
   const gap = opts.gap ?? 5;
@@ -159,7 +163,8 @@ export function layoutLabels(seats: LabelSeat[], opts: LabelOptions): Map<string
             }
           }
         }
-        extra.push(...next);
+        // A name must stay beside its own seat: crossing an edge is better than jumping across the room.
+        extra.push(...next.filter((c) => reach(c.rect, seat) <= R + gap + lh * 1.5));
         frontier = next;
       }
       for (const c of [...cands, ...extra]) {
@@ -169,7 +174,7 @@ export function layoutLabels(seats: LabelSeat[], opts: LabelOptions): Map<string
         if (r.x + r.w > bounds.x + bounds.w) r.x = bounds.x + bounds.w - r.w;
         let score = c.pen + vi * 6 + w * 0.06 + outside(r, bounds);
         score += Math.hypot(r.x + r.w / 2 - seat.x, r.y + r.h / 2 - seat.y) * 0.04;
-        for (const e of edges) if (straddles(r, e)) score += 400 + 40;
+        for (const e of edges) if (straddles(r, e)) score += 250; // cosmetic: always yields to a real collision (400+)
         const hit = (area: number) => (area > 0 ? 400 + area * 2 : 0);
         for (const o of placed) score += hit(overlapArea(r, { x: o.x - 3, y: o.y - 2, w: o.w + 6, h: o.h + 4 }));
         for (const k of seatCircles) if (k.id !== seat.id) score += hit(circleHits(r, k));

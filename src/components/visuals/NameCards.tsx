@@ -45,7 +45,7 @@ function Face({ person, cx, cy, w, h, locale }: { person: CardPerson; cx: number
         </text>
       ))}
       {titles.map((t, i) => (
-        <text key={i} x={cx} y={cy + h * (titles.length > 1 ? 0.07 + i * 0.115 : 0.1)} textAnchor="middle" fontSize={titles.length > 1 ? 13 : 17} fill="var(--fx-navy-2)" style={{ direction: dirOf(t), unicodeBidi: 'plaintext' }}>
+        <text key={i} x={cx} y={cy + h * (titles.length > 1 ? 0.09 + i * 0.11 : names.length > 1 ? 0.15 : 0.1)} textAnchor="middle" fontSize={titles.length > 1 ? 13 : 17} fill="var(--fx-navy-2)" style={{ direction: dirOf(t), unicodeBidi: 'plaintext' }}>
           {t}
         </text>
       ))}

@@ -85,14 +85,16 @@ export function ExpertsListPage() {
   const [experts, setExperts] = useState<ExpertRecord[]>([]);
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     fetch('/api/experts')
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
       .then((d: { experts: ExpertRecord[]; services: ServiceRecord[] }) => {
         setExperts(d.experts || []);
         setServices(d.services || []);
       })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -116,7 +118,7 @@ export function ExpertsListPage() {
           <PolishShimmer count={4} />
         ) : tab === 'experts' ? (
           experts.length === 0 ? (
-            <PolishEmpty kind="experts" title={L('لا خبراء متاحون الآن', 'No experts available right now')} />
+            <PolishEmpty kind="experts" title={failed ? L('تعذّر تحميل الخبراء، أعد المحاولة بعد قليل', 'Could not load the experts, try again shortly') : L('لا خبراء متاحون الآن', 'No experts available right now')} />
           ) : (
           <ul className="pl-plates" aria-label={L('الخبراء', 'Experts')}>
             {experts.map((ex) => {
