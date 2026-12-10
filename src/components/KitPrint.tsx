@@ -1,3 +1,4 @@
+import { trapFocus } from '../lib/focusTrap';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Printer, X } from 'lucide-react';
@@ -169,10 +170,13 @@ export default function KitPrint({ event, ar, onClose }: { event: KitEvent; ar: 
     const fit = () => { const w = stage.current?.clientWidth ?? window.innerWidth; setZoom(Math.min(1, Math.max(0.3, (w - 16) / A4_PX))); };
     fit();
     window.addEventListener('resize', fit);
+    const overlay = document.querySelector<HTMLElement>('.kit-overlay');
+    const release = trapFocus(overlay);
+    overlay?.querySelector<HTMLElement>('button')?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('resize', fit); window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+    return () => { window.removeEventListener('resize', fit); window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; release(); };
   }, [onClose]);
 
   const guests = event.guests.length ? event.guests : [];

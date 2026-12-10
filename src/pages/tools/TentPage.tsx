@@ -16,7 +16,7 @@ function useWakeLock() {
     if (!nav.wakeLock) return;
     let lock: WakeSentinel | null = null;
     let gone = false;
-    const take = async () => { try { const l = await nav.wakeLock!.request('screen'); if (gone) void l.release(); else lock = l; } catch { /* denied: harmless */ } };
+    const take = async () => { try { const l = await nav.wakeLock!.request('screen'); if (gone) { void l.release(); return; } lock = l; (l as unknown as EventTarget).addEventListener?.('release', () => { lock = null; }); } catch { /* denied: harmless */ } };
     void take();
     const onVis = () => { if (document.visibilityState === 'visible' && !lock) void take(); };
     const onRel = () => { lock = null; };

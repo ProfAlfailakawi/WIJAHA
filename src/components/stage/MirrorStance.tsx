@@ -43,7 +43,11 @@ export function MirrorStance({ ar, active = true }: { ar: boolean; active?: bool
     }
     return undefined;
   }, [active, stopCamera]);
-  useEffect(() => () => stopCamera(), [stopCamera]);
+  const camToken = useRef(0);
+  const aliveRef = useRef(true);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; camToken.current++; stopCamera(); }; }, [stopCamera]);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
 
   const startCamera = async () => {
@@ -53,8 +57,12 @@ export function MirrorStance({ ar, active = true }: { ar: boolean; active?: bool
       setMode('denied');
       return;
     }
+    stopCamera();
+    const token = ++camToken.current;
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      // The sheet was closed, the page left, or a newer request started while the prompt was open: never keep this stream.
+      if (!aliveRef.current || token !== camToken.current || !activeRef.current) { s.getTracks().forEach((t) => t.stop()); return; }
       stream.current = s;
       setMode('live');
       requestAnimationFrame(() => {

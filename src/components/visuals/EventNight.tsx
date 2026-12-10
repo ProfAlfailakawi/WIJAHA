@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { trapFocus } from '../../lib/focusTrap';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import '../../design/event.css';
 import { tr } from './svg-kit.tsx';
@@ -18,6 +19,7 @@ export function EventNight({ steps, startIndex = 0, locale, onClose }: { steps: 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     root.current?.focus();
+    const releaseTrap = trapFocus(root.current);
     let lock: WakeSentinel | null = null;
     let alive = true;
     const ask = async () => {
@@ -36,6 +38,7 @@ export function EventNight({ steps, startIndex = 0, locale, onClose }: { steps: 
       alive = false;
       document.removeEventListener('visibilitychange', vis);
       document.body.style.overflow = prevOverflow;
+      releaseTrap();
       void lock?.release();
     };
   }, []);
