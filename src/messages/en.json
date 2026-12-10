@@ -323,7 +323,7 @@
     "whatShort": "Only the text of your question, never your name or email.",
     "whoLabel": "Who receives it",
     "whyLabel": "Why",
-    "why": "Only to understand your request and draft a protocol answer grounded in our reviewed rules. The text is sent directly from the WIJAHA server, and the provider processes it under its commercial API terms, which do not allow using inputs to train its models, with protection equivalent to our privacy policy.",
+    "why": "Only to understand your request and draft a protocol answer. Anything attributed to a rule is shown in its approved wording; what the AI adds beyond the rules is marked as advisory and may contain mistakes. The text is sent directly from the WIJAHA server, and the provider processes it under its commercial API terms, which do not allow using inputs to train its models, with protection equivalent to our privacy policy.",
     "whyShort": "To write an answer grounded in protocol rules.",
     "privacyLink": "Read the privacy policy",
     "accept": "I agree, continue",

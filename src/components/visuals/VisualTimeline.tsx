@@ -6,6 +6,7 @@ import {
 import '../../design/event.css';
 import { isSensitive } from '../../shared/visuals/rehearsal.ts';
 import { inferTimelineKind, type TimelineKind } from '../../shared/visuals/timeline.ts';
+import { RuleLevelTag } from '../ui/Primitives';
 
 type IconType = React.ComponentType<React.SVGProps<SVGSVGElement> & { size?: number | string }>;
 
@@ -31,7 +32,7 @@ export interface VisualDay {
 }
 
 /** Illustrated programme: an animated rail with a coloured icon node per item. */
-export function VisualTimeline({ days, onInspectRule, locale }: { days: VisualDay[]; onInspectRule?: (id: string) => void; locale?: string }) {
+export function VisualTimeline({ days, onInspectRule, locale, unsourcedLabel }: { days: VisualDay[]; onInspectRule?: (id: string) => void; locale?: string; unsourcedLabel?: string }) {
   const reduced = useReducedMotion();
   const rtl = locale === 'ar';
   const flat = days.flatMap((d) => d.items);
@@ -146,8 +147,9 @@ export function VisualTimeline({ days, onInspectRule, locale }: { days: VisualDa
                       <p className="text-base font-bold text-[var(--ink)]">{item.title}</p>
                     </div>
                     {item.detail && <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-2)]">{item.detail}</p>}
-                    {(item.location || item.ruleId) && (
+                    {(item.location || item.ruleId || unsourcedLabel) && (
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
+                        {!item.ruleId && unsourcedLabel && <RuleLevelTag level="advisory" label={unsourcedLabel} />}
                         {item.location && (
                           <span className="inline-flex items-center gap-1">
                             <MapPin className="w-5 h-5" aria-hidden="true" />

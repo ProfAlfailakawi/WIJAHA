@@ -375,6 +375,7 @@ function ChecklistBlockView({
                       )}
 
                       <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
+                        {!item.ruleId && <RuleLevelTag level="advisory" label={t.result.levels.advisory} />}
                         {item.critical && (
                           <span className="text-[var(--danger)] font-bold">
                             {t.result.blocks.criticalTag}
@@ -478,7 +479,8 @@ function TimelineBlockView({
         )}
       </div>
 
-      {visual && <VisualTimeline days={block.days} locale={locale} onInspectRule={onInspectRule} />}
+      {visual && <VisualTimeline
+          unsourcedLabel={t.result.levels.advisory} days={block.days} locale={locale} onInspectRule={onInspectRule} />}
 
       <div className={visual ? 'hidden' : 'space-y-7'}>
         {block.days.map((day, di) => (
@@ -554,6 +556,7 @@ function TimelineBlockView({
                       {item.detail && <p className="text-sm text-[var(--ink-2)]">{item.detail}</p>}
 
                       <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
+                        {!item.ruleId && <RuleLevelTag level="advisory" label={t.result.levels.advisory} />}
                         {item.location && (
                           <span className="inline-flex items-center gap-1">
                             <MapPin className="w-5 h-5" aria-hidden="true" />
@@ -848,6 +851,7 @@ function SeatingBlockView({
           {block.principles.map((pr, idx) => (
             <li key={idx} className="flex flex-wrap items-center gap-2">
               <span>• {pr.text}</span>
+              {!pr.ruleId && <RuleLevelTag level="advisory" label={t.result.levels.advisory} />}
               {pr.ruleId && (
                 <button
                   type="button"
