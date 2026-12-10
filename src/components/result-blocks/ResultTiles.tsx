@@ -122,7 +122,7 @@ export function blockTileLabel(block: ResultBlock, ar: boolean): string {
     case 'checklist': return L('قائمة التجهيز', 'Checklist');
     case 'timeline': return L('البرنامج الزمني', 'Timeline');
     case 'draft': {
-      const k = { invitation: L('مسودة الدعوة', 'Invitation'), letter: L('مسودة الخطاب', 'Letter'), speech: L('مسودة الكلمة', 'Speech'), message: L('مسودة الرسالة', 'Message') };
+      const k = { invitation: L('صياغة الدعوة', 'Invitation'), letter: L('صياغة الخطاب', 'Letter'), speech: L('صياغة الكلمة', 'Speech'), message: L('صياغة الرسالة', 'Message') };
       return k[block.kind];
     }
     case 'seating': return L('مخطط الجلوس', 'Seating');

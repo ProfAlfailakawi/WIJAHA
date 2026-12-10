@@ -16,8 +16,9 @@ export function buildSeatNodes(
     if (layout === 'majlis') {
       if (rank === 1) return { label: ar ? 'المضيف' : 'Host', role: ar ? 'صدر المجلس' : 'Head of the majlis' };
       if (rank === 2) return { label: ar ? 'ضيف الشرف' : 'Guest of honor', role: ar ? 'يمين المضيف' : "Host's right" };
-      if (rank === 3) return { label: ar ? 'الضيف الثاني' : 'Second guest', role: ar ? 'يسار المضيف' : "Host's left" };
-      return { label: ar ? `ضيف بحسب الأسبقية ${rank - 3}` : `Guest by precedence ${rank - 3}`, role: ar ? 'على امتداد جدار المجلس' : 'Along the majlis wall' };
+      // The label carries the same number as the seat, so the plan, the list and the exports always agree.
+      if (rank === 3) return { label: ar ? 'ضيف 3' : 'Guest 3', role: ar ? 'يسار المضيف' : "Host's left" };
+      return { label: ar ? `ضيف ${rank}` : `Guest ${rank}`, role: ar ? 'على امتداد جدار المجلس' : 'Along the majlis wall' };
     }
     if (layout === 'rect') {
       if (rank === 1) return { label: ar ? 'رئيس الوفد المضيف' : 'Host Principal', role: isBilateral ? hostSide : undefined };

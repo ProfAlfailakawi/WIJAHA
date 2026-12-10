@@ -226,7 +226,7 @@ export function OccasionsPage() {
         })()}
       </Sheet>
 
-      <Dialog open={Boolean(draftFor)} onClose={() => setDraftFor(null)} title={draftFor ? `${nameOf(draftFor)} · ${countryOf(draftFor)}` : ''} subtitle={ar ? 'مسودة تهنئة قابلة للتعديل' : 'An editable greeting draft'}>
+      <Dialog open={Boolean(draftFor)} onClose={() => setDraftFor(null)} title={draftFor ? `${nameOf(draftFor)} · ${countryOf(draftFor)}` : ''} subtitle={ar ? 'صياغة مقترحة قابلة للتعديل' : 'A suggested wording you can edit'}>
         <div className="space-y-3">
           <textarea value={draftText} onChange={(e) => setDraftText(e.target.value)} rows={10} aria-label={ar ? 'نص التهنئة' : 'Greeting text'} className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-3 text-sm leading-relaxed" data-testid="draft-text" />
           <p className="text-xs text-[var(--ink-3)]">{ar ? 'املأ الاسم واللقب الدقيق من دليل المراسم قبل الإرسال.' : 'Fill in the exact name and title from the protocol guide before sending.'}</p>

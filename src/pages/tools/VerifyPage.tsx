@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { useI18n } from '../../lib/i18n';
+import { StageEmpty } from '../../components/stage/StageEmpty';
+import '../../design/stage.css';
 import { btnPrimary, card, input, Page, ToolHero } from './ui';
 
 interface Verified {
@@ -41,18 +43,25 @@ export function VerifyPage() {
       <Page narrow>
         <ToolHero title={ar ? 'التحقق من شهادة وجاهة' : 'Verify a WIJAHA certificate'} />
         <section className={`${card} space-y-4`} aria-live="polite">
-          {state === 'loading' && <p className="text-[var(--ink-2)]">{ar ? 'جارٍ التحقق…' : 'Verifying…'}</p>}
+          {state === null && <StageEmpty kind="certificate" />}
+          {state === 'loading' && <p className="text-[var(--ink-2)] text-center">{ar ? 'جارٍ التحقق…' : 'Verifying…'}</p>}
           {state === 'error' && <p role="alert" className="text-[var(--danger)] font-bold">{ar ? 'تعذّر الاتصال بالخادم.' : 'Could not reach the server.'}</p>}
           {state && typeof state === 'object' && state.valid && (
-            <div data-testid="verify-valid" className="space-y-1">
-              <p className="flex items-center gap-2 text-xl font-bold text-[var(--success)]"><BadgeCheck className="w-6 h-6" aria-hidden="true" />{ar ? 'الشهادة صحيحة' : 'Valid certificate'}</p>
-              <p className="text-[var(--ink)]">{ar ? 'الاسم' : 'Name'}: <strong>{state.name}</strong></p>
-              <p className="text-[var(--ink)]">{ar ? 'الدرجة' : 'Score'}: <strong>{state.correct}/{state.total}</strong></p>
-              <p className="text-[var(--ink)]">{ar ? 'تاريخ الإصدار' : 'Issued'}: <strong dir="ltr">{state.issuedOn}</strong></p>
+            <div data-testid="verify-valid" className="wj-cert mt-14">
+              <span className="wj-cert-seal"><BadgeCheck className="w-8 h-8" aria-hidden="true" /></span>
+              <p className="text-sm font-bold text-[var(--success)]">{ar ? 'الشهادة صحيحة' : 'Valid certificate'}</p>
+              <p className="wj-cert-name">{state.name}</p>
+              <div className="wj-cert-facts">
+                <span>{ar ? 'الدرجة' : 'Score'}: <strong>{state.correct}/{state.total}</strong></span>
+                <span>{ar ? 'تاريخ الإصدار' : 'Issued'}: <strong dir="ltr">{state.issuedOn}</strong></span>
+              </div>
             </div>
           )}
           {state && typeof state === 'object' && !state.valid && (
-            <p className="flex items-center gap-2 text-xl font-bold text-[var(--danger)]" data-testid="verify-invalid"><X className="w-6 h-6" aria-hidden="true" />{ar ? 'رمز غير صالح' : 'Invalid code'}</p>
+            <div className="wj-cert mt-14" data-testid="verify-invalid">
+              <span className="wj-cert-seal" data-bad="true"><X className="w-8 h-8" aria-hidden="true" /></span>
+              <p className="text-xl font-bold text-[var(--danger)]">{ar ? 'رمز غير صالح' : 'Invalid code'}</p>
+            </div>
           )}
           <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) nav(`/verify/${encodeURIComponent(typed.trim())}`); }} className="flex flex-wrap gap-2">
             <label className="flex-1 min-w-[220px] text-sm font-bold text-[var(--ink)]">

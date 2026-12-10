@@ -1,8 +1,10 @@
 import React from 'react';
+import { BadgeCheck, Hourglass } from 'lucide-react';
 
 import { AppShell } from '../../components/layout/AppShell';
 import { useI18n } from '../../lib/i18n';
-import { card, Page, ToolHero } from './ui';
+import '../../design/stage.css';
+import { Page, ToolHero } from './ui';
 
 type Status = 'approved' | 'draft';
 const ROWS: Array<{ ar: string; en: string; status: Status; noteAr: string; noteEn: string }> = [
@@ -23,11 +25,12 @@ export function ReviewPage() {
         <ToolHero title={ar ? 'حالة مراجعة المحتوى' : 'Content review status'} />
         <ul className="space-y-3" data-testid="review-list">
           {ROWS.map((r) => (
-            <li key={r.en} className={`${card} flex flex-wrap items-start gap-3`}>
-              <span className={`rounded-full px-3 py-1 text-sm font-bold border ${r.status === 'approved' ? 'border-[var(--success)] text-[var(--success)]' : 'border-[var(--gold-ink)] text-[var(--gold-ink)]'}`}>
-                {r.status === 'approved' ? (ar ? 'معتمد' : 'Approved') : ar ? 'قيد المراجعة' : 'Under review'}
+            <li key={r.en} className="wj-status-row" data-s={r.status}>
+              <span className="wj-status-seal" aria-hidden="true">
+                {r.status === 'approved' ? <BadgeCheck className="w-6 h-6" /> : <Hourglass className="w-6 h-6" />}
               </span>
-              <div className="flex-1 min-w-[220px]">
+              <div className="min-w-0 space-y-1">
+                <span className="wj-status-tag">{r.status === 'approved' ? (ar ? 'معتمد' : 'Approved') : ar ? 'قيد المراجعة' : 'Under review'}</span>
                 <h2 className="font-bold text-[var(--ink)]">{ar ? r.ar : r.en}</h2>
                 <p className="text-[var(--ink-2)]">{ar ? r.noteAr : r.noteEn}</p>
               </div>

@@ -1,0 +1,54 @@
+/* «الدار»: the tools drawn as a top-down Gulf house. Colours from theme tokens and --fx-* only. */
+.wj-dar { position: relative; width: 100%; max-width: 1100px; margin-inline: auto; --dar-wall: color-mix(in srgb, var(--fx-navy-2) 82%, var(--fx-navy)); }
+.dark .wj-dar { --dar-wall: color-mix(in srgb, var(--fx-navy-2) 62%, var(--bg)); --dar-tint: .08; --dar-lamp: .3; --dar-floor-dim: .55; }
+.wj-dar { --dar-tint: .34; --dar-lamp: .16; --dar-floor-dim: 0; }
+.wj-dar-tint { opacity: var(--dar-tint); }
+.wj-dar-dim { fill: var(--fx-navy); opacity: var(--dar-floor-dim); }
+.wj-dar-wall-edge { fill: none; stroke: color-mix(in srgb, var(--gold) 55%, transparent); stroke-width: 1.5; }
+.wj-dar--tall { max-width: 460px; }
+.wj-dar-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.wj-dar-walls { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wj-dar-wall { fill: var(--dar-wall); }
+.wj-dar::before { content: ""; position: absolute; inset: 4px; border-radius: 26px; pointer-events: none; box-shadow: 0 22px 40px -18px color-mix(in srgb, var(--fx-navy) 55%, transparent); }
+.wj-dar-wall-gold { stroke: var(--gold); stroke-width: 1; stroke-dasharray: 3 8; opacity: .6; }
+.wj-dar-list { list-style: none; margin: 0; padding: 0; }
+.wj-dar-cell { position: absolute; }
+
+.wj-dar-room { position: absolute; inset: 0; display: block; border-radius: 9px; color: var(--ink); text-decoration: none; outline: none;
+  -webkit-tap-highlight-color: transparent; transition: box-shadow .28s ease, transform .28s ease; }
+.wj-dar-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 9px; }
+.wj-dar-scene { transform-box: fill-box; transform-origin: center; transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
+
+/* The light that falls on a room you point at. */
+.wj-dar-room::before { content: ""; position: absolute; inset: 0; border-radius: 9px; pointer-events: none; opacity: 0; transition: opacity .28s ease;
+  background: radial-gradient(70% 70% at 50% 42%, color-mix(in srgb, var(--fx-gold) 46%, transparent), transparent 75%); mix-blend-mode: soft-light; }
+.wj-dar-room:hover, .wj-dar-room:focus-visible, .wj-dar-room:active {
+  z-index: 3; box-shadow: 0 0 0 2px var(--gold), 0 0 0 5px color-mix(in srgb, var(--gold) 28%, transparent), 0 0 34px 6px color-mix(in srgb, var(--fx-gold) 52%, transparent); }
+.wj-dar-room:hover::before, .wj-dar-room:focus-visible::before, .wj-dar-room:active::before { opacity: 1; }
+.wj-dar-room:hover .wj-dar-scene, .wj-dar-room:focus-visible .wj-dar-scene { transform: scale(1.06) translateY(-1px); }
+.wj-dar-room:active { transform: scale(.985); }
+.wj-dar-room:focus-visible { outline: 3px solid var(--bg); outline-offset: -3px; }
+
+.wj-dar-label { position: absolute; inset-inline: 6px; bottom: 7px; margin-inline: auto; width: fit-content; max-width: calc(100% - 12px); min-height: 32px;
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px 12px; border-radius: 999px;
+  font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--ink); background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border: 1px solid var(--gold-soft); box-shadow: 0 1px 0 color-mix(in srgb, var(--gold) 30%, transparent), 0 6px 14px -8px color-mix(in srgb, var(--fx-navy) 50%, transparent);
+  transition: background .25s ease, color .25s ease, border-color .25s ease; }
+.wj-dar--wide .wj-dar-label { font-size: 17px; bottom: 10px; min-height: 36px; padding-inline: 16px; }
+.wj-dar-room:hover .wj-dar-label, .wj-dar-room:focus-visible .wj-dar-label, .wj-dar-room:active .wj-dar-label { background: var(--gold); border-color: var(--gold); color: var(--fx-navy); }
+
+.wj-dar-pulse { transform-box: fill-box; transform-origin: center; animation: wj-dar-pulse 2.6s ease-out infinite; }
+@keyframes wj-dar-pulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+
+/* Lighting the rooms one by one (only on the first view of a visit). */
+.wj-dar--intro .wj-dar-room::after { content: ""; position: absolute; inset: 0; border-radius: 9px; pointer-events: none; z-index: 2;
+  background: color-mix(in srgb, var(--fx-navy) 62%, transparent); opacity: 1;
+  animation: wj-dar-light 900ms cubic-bezier(.3,.7,.3,1) both; animation-delay: calc(var(--i) * 120ms + 150ms); }
+@keyframes wj-dar-light { 0% { opacity: 1; } 55% { opacity: .1; box-shadow: inset 0 0 40px 6px color-mix(in srgb, var(--fx-gold) 60%, transparent); } 100% { opacity: 0; box-shadow: inset 0 0 0 0 transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wj-dar--intro .wj-dar-room::after { display: none; }
+  .wj-dar-pulse { animation: none; opacity: .5; }
+  .wj-dar-room, .wj-dar-scene, .wj-dar-label, .wj-dar-room::before { transition: none; }
+  .wj-dar-room:hover .wj-dar-scene, .wj-dar-room:focus-visible .wj-dar-scene { transform: none; }
+}

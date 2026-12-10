@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Camera, Info, ListOrdered,
+  Camera, Hourglass, Info, ListOrdered,
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Sheet } from '../../components/ui/Sheet';
@@ -10,7 +10,8 @@ import { downloadBlob } from '../../components/visuals/export.ts';
 import type { ShowcaseKind } from '../../components/three/showcase.ts';
 import { useI18n } from '../../lib/i18n';
 import { TableBuild } from '../../components/visuals/TableBuild';
-import { btn, card, Page, ToolHero } from './ui';
+import '../../design/stage.css';
+import { btn, btnPrimary, card, Page, ToolHero } from './ui';
 
 const SCENES: Record<ShowcaseKind, { ar: string; en: string; pointsAr: string[]; pointsEn: string[] }> = {
   table: {
@@ -40,18 +41,14 @@ export function ShowcasePage() {
         <ToolHero title={ar ? 'الطاولة والمنصة كما هي في الواقع' : 'The table and the podium, as in real life'} />
         <div className="wj-tool-grid">
           <section className={`${card} space-y-3`}>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={ar ? 'المشهد' : 'Scene'}>
+            <div className="wj-tablist" role="group" aria-label={ar ? 'المشهد' : 'Scene'}>
               {(['table', 'podium'] as ShowcaseKind[]).map((k) => (
-                <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setUnsupported(false); setKind(k); }} data-testid={`scene-${k}`} className={`min-h-[44px] rounded-xl border px-4 text-sm font-bold cursor-pointer ${kind === k ? 'bg-[var(--primary)] text-[var(--bg)] border-[var(--primary)]' : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--line)]'}`}>
+                <button key={k} type="button" aria-pressed={kind === k} aria-selected={kind === k} onClick={() => { setUnsupported(false); setKind(k); }} data-testid={`scene-${k}`} className="wj-tabbtn">
                   {ar ? SCENES[k].ar : SCENES[k].en}
                 </button>
               ))}
             </div>
-            {unsupported ? (
-              <p role="alert" className="rounded-2xl border border-[var(--danger)] p-4 text-[var(--ink)]" data-testid="showcase-fallback">{ar ? 'جهازك لا يدعم العرض ثلاثي الأبعاد؛ استخدم صفحة المرئيات.' : 'Your device does not support 3D; use the Visuals page.'}</p>
-            ) : (
-              <ShowcaseViewer key={kind} ref={ref} kind={kind} ariaLabel={ar ? 'مشهد ثلاثي الأبعاد' : '3D scene'} onUnsupported={() => setUnsupported(true)} />
-            )}
+            <ShowcaseViewer key={kind} ref={ref} kind={kind} ar={ar} ariaLabel={ar ? 'مشهد ثلاثي الأبعاد' : '3D scene'} onUnsupported={() => setUnsupported(true)} />
             <button type="button" className={btn} disabled={unsupported} onClick={() => void ref.current?.snapshot().then((b) => downloadBlob(b, `wijaha-${kind}-3d.png`))} data-testid="showcase-png">
               <Camera className="w-5 h-5" aria-hidden="true" />
               {ar ? 'حفظ لقطة PNG' : 'Save PNG snapshot'}
@@ -59,8 +56,9 @@ export function ShowcasePage() {
           </section>
           <aside className={`${card} space-y-4`} aria-live="polite">
             <h2 className="text-xl font-bold text-[var(--ink)]">{ar ? s.ar : s.en}</h2>
+            <p className="text-[var(--ink-2)] leading-relaxed">{(ar ? s.pointsAr : s.pointsEn)[0]}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={btn} onClick={() => setPanel('points')} data-testid="showcase-points">
+              <button type="button" className={btnPrimary} onClick={() => setPanel('points')} data-testid="showcase-points">
                 <Info className="w-5 h-5" aria-hidden="true" />
                 {ar ? 'القواعد' : 'Rules'}
               </button>
@@ -79,7 +77,7 @@ export function ShowcasePage() {
           <ul className="list-disc ps-5 space-y-2 text-[var(--ink)] leading-relaxed">
             {(ar ? s.pointsAr : s.pointsEn).map((p) => <li key={p}>{p}</li>)}
           </ul>
-          <p className="mt-4 text-sm text-[var(--ink-3)]">{ar ? 'مبسّط للتوضيح؛ مسودة تنتظر مراجعة خبير.' : 'Simplified; a draft awaiting expert review.'}</p>
+          <p className="mt-4"><span className="wj-seal-chip"><Hourglass className="w-4 h-4" aria-hidden="true" />{ar ? 'مبسّط للتوضيح · بانتظار اعتماد الخبير' : 'Simplified · awaiting expert sign-off'}</span></p>
         </Sheet>
         <Sheet open={panel === 'build'} onClose={() => setPanel('none')} title={ar ? 'خطوة بخطوة' : 'Step by step'} id="sc-build">
           <TableBuild ar={ar} />

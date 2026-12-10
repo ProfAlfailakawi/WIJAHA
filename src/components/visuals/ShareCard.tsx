@@ -1,5 +1,7 @@
 import React, { forwardRef, useEffect, useMemo, useState } from 'react';
 import { makeMeasure, svgDir, useSvgIds, wrapText } from './svg-kit.tsx';
+import { naqshRects, NAVY_PALETTE } from '../../shared/kit/naqsh-svg';
+import { eventSeed } from '../../shared/naqsh';
 
 export type CardAccent = 'gold' | 'teal' | 'rose' | 'indigo';
 
@@ -22,6 +24,10 @@ export interface ShareCardProps {
   /** Small line under the points, e.g. "Advisory — confirm with the host's protocol office". */
   note?: string;
   className?: string;
+  /** «نقشة المناسبة»: the card's woven hem. Defaults to a cloth seeded by the title; pass the event seed to match the project. */
+  naqshSeed?: string;
+  /** ISO country code: tints only the selvedge thread of the hem. */
+  country?: string | null;
 }
 
 const FONT = "Alexandria, 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif";
@@ -31,7 +37,7 @@ const FONT = "Alexandria, 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Segoe UI'
  * and the font size steps down until everything fits.
  */
 export const ShareCard = forwardRef<SVGSVGElement, ShareCardProps>(function ShareCard(
-  { locale, kicker, title, points, accent = 'gold', note, className },
+  { locale, kicker, title, points, accent = 'gold', note, className, naqshSeed, country },
   ref,
 ) {
   const p = useSvgIds();
@@ -46,6 +52,8 @@ export const ShareCard = forwardRef<SVGSVGElement, ShareCardProps>(function Shar
     };
   }, []);
   const a = ACCENTS[accent];
+  // Literal colours only (an exported SVG has no stylesheet): top and bottom hems of the card.
+  const hem = useMemo(() => naqshRects(naqshSeed ?? eventSeed({ title }), 181, 4, CARD_W / 181, NAVY_PALETTE(country)), [naqshSeed, title, country]);
   const margin = 84;
   const textLeft = rtl ? margin : margin + 96;
   const textRight = rtl ? CARD_W - margin - 96 : CARD_W - margin;
@@ -116,6 +124,8 @@ export const ShareCard = forwardRef<SVGSVGElement, ShareCardProps>(function Shar
       <rect width={CARD_W} height={CARD_H} fill={`url(#${p}-bg)`} />
       <rect width={CARD_W} height={CARD_H} fill={`url(#${p}-star)`} />
       <rect width={CARD_W} height={CARD_H} fill={`url(#${p}-glow)`} />
+      <g aria-hidden="true" dangerouslySetInnerHTML={{ __html: hem }} />
+      <g aria-hidden="true" transform={`translate(0 ${CARD_H - 24}) `} dangerouslySetInnerHTML={{ __html: hem }} />
       <rect x="30" y="30" width={CARD_W - 60} height={CARD_H - 60} rx="36" fill="none" stroke={a.main} strokeWidth="2" opacity="0.55" />
 
       {/* brand */}

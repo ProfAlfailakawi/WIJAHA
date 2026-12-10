@@ -1,0 +1,156 @@
+/* «طقم المناسبة» + «دفتر الضيوف» + «الهاتف بطاقة اسم»: everything for the occasion kit lives here. */
+
+/* ---------- cloth, ribbon, seal (screen: theme tokens; --kit-tone-l/d come from toneFor) ---------- */
+.kit-cloth { --naqsh-tone-live: var(--kit-tone-l, var(--gold)); position: relative; overflow: hidden; background: var(--surface-2); }
+.dark .kit-cloth { --naqsh-tone-live: var(--kit-tone-d, var(--gold)); }
+.kit-cloth > svg { display: block; width: 100%; height: 100%; }
+.kit-cloth { --kit-tone: var(--kit-tone-l, var(--gold)); background-image: repeating-linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--ink) 5%, transparent) 4px 5px); }
+.dark .kit-cloth { --kit-tone: var(--kit-tone-d, var(--gold)); }
+.kw-a { fill: var(--ink); opacity: .88; } .kw-b { fill: var(--kit-tone); } .kw-g { fill: var(--gold); } .kw-warp { fill: var(--gold-soft); }
+.kit-cloth::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 38%, transparent); border-radius: inherit; }
+.kit-cloth-cover { height: 76px; border-radius: 12px 12px 0 0; }
+.kit-cloth-band { height: 84px; border-radius: 16px; }
+@media (max-width: 640px) { .kit-cloth-band { height: 64px; } }
+.kit-ribbon { height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--kit-tone-l, var(--gold)) 18%, var(--kit-tone-l, var(--gold)) 82%, transparent); opacity: .85; }
+.dark .kit-ribbon { background: linear-gradient(90deg, transparent, var(--kit-tone-d, var(--gold)) 18%, var(--kit-tone-d, var(--gold)) 82%, transparent); }
+.kit-seal { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--gold-ink);
+  background: var(--gold-tint); border: 1px solid var(--gold); box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent); }
+.kit-weave-note { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.kit-cover-link { display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); transition: border-color .15s ease, transform .25s ease; }
+.kit-cover-link:hover { border-color: var(--gold); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .kit-cover-link:hover { transform: translateY(-2px); } }
+.kit-guest-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.kit-guest-row .rank { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--gold-ink); border: 1px solid var(--gold); flex: none; }
+.kit-empty { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 48px 20px; }
+.kit-empty .ico { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--gold); color: var(--gold-ink); background: var(--gold-tint); }
+
+/* ---------- printed kit overlay ---------- */
+.kit-overlay { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: var(--surface-2); color: var(--ink); }
+.kit-chrome { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.kit-chrome h2 { font-size: 17px; font-weight: 700; margin-inline-end: auto; }
+.kit-stage { flex: 1; overflow: auto; padding: 16px 8px 40px; display: grid; justify-items: center; align-content: start; gap: 16px; }
+.kit-sheet { zoom: var(--kit-zoom, 1); width: 210mm; height: 297mm; flex: none; position: relative; overflow: hidden; background: #FFFDF8; color: #0F1B33; box-shadow: 0 6px 24px rgba(15,27,51,.22);
+  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.kit-sheet * { box-sizing: border-box; }
+.kit-sheet .abs { position: absolute; }
+.kit-sheet svg { display: block; }
+.kit-label { position: absolute; top: 5mm; inset-inline: 0; text-align: center; font-size: 8pt; color: #5A6377; letter-spacing: .02em; }
+.kit-foil { background-image: linear-gradient(100deg, #8A6A35 0%, #E2C07A 38%, #F6E3B2 50%, #A8834A 66%, #6E5126 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+.kit-amiri { font-family: "Amiri", "IBM Plex Sans Arabic", serif; font-weight: 700; }
+.kit-en .kit-amiri { font-family: "Cormorant Garamond", Georgia, serif; }
+.kit-gridcards { position: absolute; left: 10mm; top: 16.5mm; width: 190mm; height: 264mm; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, 1fr); }
+.kit-tent { position: relative; display: flex; flex-direction: column; }
+.kit-tent::after { content: ""; position: absolute; inset-inline: 3mm; top: 50%; border-top: .25mm dashed #B9A678; }
+.kit-half { flex: 1 1 50%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 3.5mm 5mm 0; text-align: center; }
+.kit-half.is-back { transform: rotate(180deg); }
+.kit-half .nm { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4mm; width: 100%; }
+.kit-half .nm b { line-height: 1.25; }
+.kit-half .ti { font-size: 9.5pt; color: #6E5126; line-height: 1.4; }
+.kit-half .gem { width: 14mm; height: 1.6mm; background: linear-gradient(90deg, transparent, #A8834A, transparent); }
+.kit-half .strip { width: calc(100% + 10mm); margin-inline: -5mm; }
+.kit-half .strip svg { width: 100%; height: auto; }
+.kit-card { position: absolute; }
+.kit-card .frame { position: absolute; inset: 0; }
+.kit-card .frame svg { width: 100%; height: 100%; }
+.kit-card .body { position: absolute; inset: 15mm 14mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.kit-card .eyebrow { font-size: 9pt; color: #6E5126; letter-spacing: .04em; margin-top: 2mm; }
+.kit-card h3 { font-size: 30pt; line-height: 1.2; margin: 3mm 0 2mm; }
+.kit-card .diamond { display: flex; align-items: center; gap: 3mm; width: 60%; margin: 2mm 0 5mm; }
+.kit-card .diamond i { flex: 1; height: .3mm; background: linear-gradient(90deg, transparent, #A8834A); }
+.kit-card .diamond i:last-child { transform: scaleX(-1); }
+.kit-card .diamond u { width: 2.4mm; height: 2.4mm; transform: rotate(45deg); background: #A8834A; flex: none; }
+.kit-card .items { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.kit-dish { display: flex; flex-direction: column; align-items: center; gap: 1mm; padding: 2.4mm 0; width: 100%; font-size: 12pt; line-height: 1.5; }
+.kit-dish small { font-size: 8.5pt; color: #6E5126; letter-spacing: .06em; }
+.kit-dish .blank { width: 70%; border-bottom: .3mm dotted #A8834A; height: 6mm; }
+.kit-prog { display: grid; grid-template-columns: 22mm 1fr; gap: 2mm 4mm; width: 100%; text-align: start; font-size: 11.5pt; line-height: 1.5; align-items: baseline; }
+.kit-prog time { color: #6E5126; font-weight: 700; font-variant-numeric: tabular-nums; text-align: end; padding-inline-end: 3mm; border-inline-end: .3mm solid #D9C7A3; }
+.kit-card .tone { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 2mm; font-size: 9pt; color: #5A6377; }
+.kit-card .tone i { display: block; width: 36mm; height: 1.1mm; border-radius: 1mm; }
+.kit-welcome .big { font-size: 68pt; line-height: 1.15; margin-top: 18mm; }
+.kit-welcome .ev { font-size: 22pt; line-height: 1.4; margin-top: 10mm; max-width: 120mm; }
+.kit-welcome .wc { font-size: 15pt; color: #39445C; margin-top: 8mm; }
+.kit-welcome .body { inset: 24mm 22mm; justify-content: flex-start; }
+.kit-crop { position: absolute; inset: 0; pointer-events: none; }
+@page { size: A4; margin: 0; }
+@media print {
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body.kit-printing > *:not(.kit-overlay) { display: none !important; }
+  body.kit-printing .kit-overlay { position: static !important; display: block !important; background: #fff !important; overflow: visible !important; }
+  .kit-chrome { display: none !important; }
+  .kit-stage { display: block !important; overflow: visible !important; padding: 0 !important; }
+  .kit-sheet { zoom: 1 !important; box-shadow: none !important; margin: 0 !important; }
+  .kit-sheet:last-child { break-after: auto; page-break-after: auto; }
+}
+
+/* ---------- «دفتر الضيوف» ---------- */
+.gb-paper { position: relative; margin-inline: auto; max-width: 880px; padding: 28px clamp(18px, 5vw, 56px) 0; border-radius: 6px; background: var(--surface);
+  border: 1px solid var(--line); box-shadow: 0 1px 0 var(--line), 0 18px 40px -24px color-mix(in srgb, var(--ink) 40%, transparent);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 35px, color-mix(in srgb, var(--gold-soft) 55%, transparent) 35px 36px); background-origin: content-box; }
+.gb-paper::before, .gb-paper::after { content: ""; position: absolute; inset: 8px; border: 1px solid var(--gold); border-radius: 3px; pointer-events: none; }
+.gb-paper::after { inset: 13px; border-width: 1px; opacity: .55; }
+.gb-inner { position: relative; z-index: 1; padding: 24px 0 8px; background: var(--surface); margin: -1px; padding-inline: 4px; }
+.gb-head { text-align: center; display: grid; gap: 6px; justify-items: center; }
+.gb-title { font-family: "Amiri", "IBM Plex Sans Arabic", serif; font-weight: 700; font-size: 32px; line-height: 1.3; color: var(--ink); }
+.gb-en .gb-title { font-family: "Cormorant Garamond", Georgia, serif; }
+.gb-sub { font-size: 15px; color: var(--ink-2); }
+.gb-rule { display: flex; align-items: center; gap: 10px; width: min(260px, 70%); margin: 4px auto; }
+.gb-rule i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.gb-rule i:last-child { transform: scaleX(-1); }
+.gb-rule u { width: 8px; height: 8px; transform: rotate(45deg); background: var(--gold); }
+.gb-cols { display: grid; gap: 28px; margin-top: 24px; grid-template-columns: 1fr; }
+@media (min-width: 760px) { .gb-cols { grid-template-columns: 1.15fr 1fr; } }
+.gb-h { font-family: "Amiri", "IBM Plex Sans Arabic", serif; font-weight: 700; font-size: 19px; color: var(--gold-ink); display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.gb-en .gb-h { font-family: "Cormorant Garamond", Georgia, serif; }
+.gb-list { display: grid; gap: 0; }
+.gb-list li { display: flex; gap: 12px; align-items: baseline; min-height: 36px; font-size: 15px; color: var(--ink); line-height: 36px; border-bottom: 1px dotted var(--gold-soft); }
+.gb-list li small { color: var(--ink-3); font-size: 13px; margin-inline-start: auto; }
+.gb-list li b { font-family: "Amiri", "IBM Plex Sans Arabic", serif; font-size: 17px; }
+.gb-seat { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+.gb-hand { font-family: "Amiri", "IBM Plex Sans Arabic", serif; font-style: normal; font-size: 19px; color: var(--ink); line-height: 1.7; }
+.gb-foot { margin: 24px -4px 0; height: 44px; position: relative; z-index: 1; }
+.gb-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 18px 0 8px; }
+@media print {
+  body.gb-printing > *:not(#root) { display: none !important; }
+  .no-print { display: none !important; }
+  .gb-paper { box-shadow: none; border: none; max-width: none; }
+}
+
+/* ---------- «الهاتف بطاقة اسم» (/tent) ---------- */
+.tent-root { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); overflow: hidden; --tent-tone: var(--kit-tone-l, var(--gold)); }
+.dark .tent-root { --tent-tone: var(--kit-tone-d, var(--gold)); }
+.tent-stage { position: relative; flex: 1; min-height: 0; perspective: 1400px; }
+.tent-card { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.4, 0, .2, 1); }
+.tent-root[data-face="host"] .tent-card { transform: rotateY(180deg); }
+.tent-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; overflow: hidden; }
+.tent-face.host { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .tent-card { transition: none; } }
+.tent-guest { align-items: center; justify-content: center; text-align: center; padding: clamp(20px, 5vw, 48px); gap: clamp(8px, 2vh, 20px);
+  background: radial-gradient(120% 90% at 50% 38%, var(--surface) 0%, var(--bg) 70%); }
+.tent-guest .sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent calc(var(--gold-x) * 100% - 20%), color-mix(in srgb, var(--gold-hi) 9%, transparent) calc(var(--gold-x) * 100%), transparent calc(var(--gold-x) * 100% + 20%)); }
+.tent-name { font-family: "Amiri", "IBM Plex Sans Arabic", serif; font-weight: 700; line-height: 1.22; color: var(--ink); font-size: clamp(40px, 14vmin, 110px); text-wrap: balance; max-width: 92%; }
+.tent-en .tent-name { font-family: "Cormorant Garamond", Georgia, serif; }
+.tent-title { font-size: 25px; color: var(--gold-ink); line-height: 1.5; }
+@media (min-width: 700px) { .tent-title { font-size: 32px; } }
+.tent-gem { display: flex; align-items: center; gap: 12px; width: min(320px, 60%); }
+.tent-gem i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.tent-gem i:last-child { transform: scaleX(-1); }
+.tent-gem u { width: 9px; height: 9px; transform: rotate(45deg); background: var(--gold); flex: none; }
+.tent-event { font-size: 15px; color: var(--ink-3); }
+.tent-ribbon { position: absolute; inset-inline: 0; bottom: 0; height: clamp(44px, 9vmin, 84px); }
+.tent-ribbon.top { top: 0; bottom: auto; transform: scaleY(-1); }
+.tent-ribbon.kit-cloth { border-radius: 0; background: transparent; }
+.tent-ribbon.kit-cloth::after { display: none; }
+.tent-host { background: var(--surface-2); padding: clamp(16px, 4vw, 32px); gap: 12px; justify-content: center; }
+.tent-host h2 { font-family: "Amiri", "IBM Plex Sans Arabic", serif; font-size: 25px; font-weight: 700; line-height: 1.3; }
+.tent-host dl { display: grid; gap: 10px; max-width: 520px; width: 100%; }
+.tent-host dl > div { padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); border-inline-start: 3px solid var(--tent-tone); }
+.tent-host dt { font-size: 13px; font-weight: 700; color: var(--gold-ink); }
+.tent-host dd { font-size: 15px; color: var(--ink); line-height: 1.6; }
+.tent-bar { position: absolute; z-index: 4; top: calc(clamp(44px, 9vmin, 84px) + 8px); inset-inline: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+.tent-bar > * { pointer-events: auto; }
+.tent-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid var(--line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: pointer; }
+.tent-btn:hover { border-color: var(--gold); }
+.tent-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* the two-halves layout (Duo, or any wide-enough screen the host chose): placed by duo.css under the Duo marker */
+.tent-split { display: none; }

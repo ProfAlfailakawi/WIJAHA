@@ -471,3 +471,24 @@ html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-w
 
 /* Phase 3: the dock carries the five destinations on the iPhone Duo; the header does not repeat them. */
 html[data-device="duo"] .wj-desk-nav { display: none; }
+
+/* ==========================================================================
+   /tent «الهاتف بطاقة اسم» — iPhone Duo inner screen only (both sides >= 500px). The phone stands on the table
+   like a place card: the guest face goes on the half toward the guest, turned 180deg so it reads from the other
+   side of the table; the host face stays upright on the half toward the host. The hinge is the gap between them.
+   Portrait inner screen: stacked halves (guest on top). Landscape: side by side. The rail (.wj-duo-bar) is untouched.
+   ========================================================================== */
+@media (min-width: 500px) and (min-height: 500px) {
+  html[data-device="duo"] .tent-root .tent-flip { display: none; }
+  html[data-device="duo"] .tent-root .tent-bar { top: auto; bottom: max(10px, var(--duo-sa-b)); }
+  html[data-device="duo"] .tent-root .tent-card { transform: none; transition: none; display: grid; grid-template-rows: 1fr 1fr; row-gap: var(--duo-gap); perspective: none; }
+  html[data-device="duo"] .tent-root .tent-card::before { content: ""; position: absolute; inset-inline: 8%; top: calc(50% - .5px); height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  html[data-device="duo"] .tent-root .tent-face { position: relative; inset: auto; backface-visibility: visible; -webkit-backface-visibility: visible; min-height: 0; }
+  html[data-device="duo"] .tent-root .tent-face.guest { transform: rotate(180deg); }
+  html[data-device="duo"] .tent-root .tent-face.host { transform: none; padding-bottom: 72px; overflow: auto; justify-content: flex-start; }
+  html[data-device="duo"] .tent-root .tent-name { font-size: clamp(32px, 9vmin, 72px); }
+}
+@media (min-width: 500px) and (min-height: 500px) and (orientation: landscape) {
+  html[data-device="duo"] .tent-root .tent-card { grid-template-rows: none; grid-template-columns: 1fr 1fr; row-gap: 0; column-gap: var(--duo-gap); }
+  html[data-device="duo"] .tent-root .tent-card::before { inset-inline: auto; left: calc(50% - .5px); top: 8%; bottom: 8%; width: 1px; height: auto; background: linear-gradient(180deg, transparent, var(--gold), transparent); }
+}

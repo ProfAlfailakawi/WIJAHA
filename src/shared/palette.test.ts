@@ -66,7 +66,9 @@ for (const [mode, t, tint] of [['light', light, 0.12], ['dark', dark, 0.16]] as 
 
 test('no colour is written outside the token blocks and the palette file', () => {
   const offenders: string[] = [];
-  const allowed = /(^|\/)(config\/(palette|brand)\.ts|server\/|db\/)|\.test\.ts$/;
+  // Literal colours are unavoidable in three places: print/export (no CSS variables in a PDF or SVG file),
+  // 3D/canvas materials, and the per-country accent table. Each file is named here on purpose.
+  const allowed = /(^|\/)(config\/(palette|brand)\.ts|server\/|db\/|shared\/design\/country-tone\.ts|shared\/kit\/naqsh-svg\.ts|components\/KitPrint\.tsx|components\/three\/(studio|showcase|figure)\.ts|design\/kit\.css)|\.test\.ts$/;
   const walk = (dir: string): void => {
     for (const name of fs.readdirSync(dir)) {
       const p = path.join(dir, name);

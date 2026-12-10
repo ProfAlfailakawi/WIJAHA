@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react';
 import {
-  Check, RotateCcw, X,
+  Check, Disc, GlassWater, IdCard, RotateCcw, Scroll, Utensils, X, type LucideIcon,
 } from 'lucide-react';
+import '../../design/event.css';
 
 /**
  * "The table builds itself": as the visitor scrolls, the place-setting pieces lower onto the table from the
@@ -185,6 +186,7 @@ export function TableBuild({ ar }: { ar: boolean }) {
           </ol>
         </div>
       </div>
+      <TableSetter ar={ar} />
       <SpotTheMistake ar={ar} />
     </section>
   );
@@ -288,6 +290,106 @@ function SpotTheMistake({ ar }: { ar: boolean }) {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------- «المائدة تُفرش» */
+interface SetStep { id: string; pieces: string[]; icon: LucideIcon; ar: string; en: string }
+const SET_STEPS: SetStep[] = [
+  { id: 'plate', pieces: ['charger', 'bread'], icon: Disc, ar: 'الطبق', en: 'Plate' },
+  { id: 'cutlery', pieces: ['fork1', 'fork2', 'knife1', 'knife2', 'soup', 'dSpoon', 'dFork'], icon: Utensils, ar: 'الأدوات', en: 'Cutlery' },
+  { id: 'glasses', pieces: ['water', 'drink'], icon: GlassWater, ar: 'الكؤوس', en: 'Glasses' },
+  { id: 'napkin', pieces: ['napkin'], icon: Scroll, ar: 'المنديل', en: 'Napkin' },
+  { id: 'card', pieces: ['card'], icon: IdCard, ar: 'بطاقة الاسم', en: 'Name card' },
+];
+/** The tray is shuffled on purpose: the order is the lesson. */
+const TRAY_ORDER = [3, 0, 4, 2, 1];
+
+/** Lay the table piece by piece in the right order; a wrong choice is only nudged, never scolded. */
+export function TableSetter({ ar }: { ar: boolean }) {
+  const [placed, setPlaced] = useState(0);
+  const [nudge, setNudge] = useState<number | null>(null);
+  const [hint, setHint] = useState('');
+  const done = placed >= SET_STEPS.length;
+
+  const tryPlace = (i: number) => {
+    if (i < placed || done) return;
+    if (i === placed) {
+      setPlaced(i + 1);
+      setHint('');
+      setNudge(null);
+      return;
+    }
+    const nx = SET_STEPS[placed];
+    setNudge(i);
+    setHint(ar ? `الأجمل أن يُوضع ${nx.ar} أولاً.` : `It is lovelier to lay the ${nx.en.toLowerCase()} first.`);
+    window.setTimeout(() => setNudge((n) => (n === i ? null : n)), 600);
+  };
+  const reset = () => { setPlaced(0); setHint(''); setNudge(null); };
+  const visible = new Set(SET_STEPS.slice(0, placed).flatMap((x) => x.pieces));
+  const stepOf = (id: string) => SET_STEPS.findIndex((x) => x.pieces.includes(id));
+
+  return (
+    <div className="wj-set mt-8" data-testid="table-setter">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-xl text-[var(--ink)]">{ar ? 'افرش المائدة بنفسك' : 'Lay the table yourself'}</h3>
+        {placed > 0 && (
+          <button type="button" onClick={reset} className="wj-spot-btn" data-testid="setter-reset">
+            <RotateCcw className="w-5 h-5" aria-hidden="true" />
+            {ar ? 'من جديد' : 'Again'}
+          </button>
+        )}
+      </div>
+      <div
+        className="mt-2"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          const i = Number(e.dataTransfer.getData('text/plain'));
+          if (Number.isInteger(i)) tryPlace(i);
+        }}
+      >
+        <Table>
+          <circle cx="360" cy="260" r="100" fill="none" stroke="var(--fx-taupe)" strokeWidth="1.2" strokeDasharray="3 7" opacity={placed === 0 ? 0.8 : 0} />
+          {SETTING.filter((d) => visible.has(d.id)).map((d) => (
+            <g key={d.id} transform={`translate(${d.x} ${d.y})`}>
+              <g className="wj-settle" style={{ animationDelay: `${(SET_STEPS[stepOf(d.id)].pieces.indexOf(d.id)) * 0.07}s` }} data-piece={d.id}>
+                <Shape kind={d.kind} />
+              </g>
+            </g>
+          ))}
+          {done && <circle cx="360" cy="236" r="206" pathLength={1} fill="none" stroke="var(--fx-gold-deep)" strokeWidth="4" strokeLinecap="round" className="wj-set-ring" opacity="0.9" />}
+        </Table>
+      </div>
+      <div className="wj-set-hint mt-2" aria-live="polite">
+        {done ? (
+          <span className="wj-set-done"><Check className="w-6 h-6" aria-hidden="true" />{ar ? 'اكتملت المائدة' : 'The table is complete'}</span>
+        ) : hint || (placed === 0 ? (ar ? 'اضغط قطعة أو اسحبها إلى المائدة.' : 'Tap a piece, or drag it onto the table.') : '')}
+      </div>
+      <div className="wj-set-tray" role="group" aria-label={ar ? 'القطع' : 'Pieces'}>
+        {TRAY_ORDER.map((i) => {
+          const st = SET_STEPS[i];
+          const I = st.icon;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              className="wj-set-chip"
+              data-done={i < placed}
+              data-nudge={nudge === i}
+              draggable={i >= placed && !done}
+              onDragStart={(e) => e.dataTransfer.setData('text/plain', String(i))}
+              onClick={() => tryPlace(i)}
+              aria-disabled={i < placed}
+              data-testid={`setter-${st.id}`}
+            >
+              <I className="w-6 h-6" strokeWidth={1.5} aria-hidden="true" />
+              {ar ? st.ar : st.en}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

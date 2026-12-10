@@ -9,6 +9,9 @@ import { NameCardPage, CARDS_PER_PAGE, type CardPerson } from '../components/vis
 import { SeatingFloorplan, LAYOUT_NAMES, type FloorSeat } from '../components/visuals/SeatingFloorplan';
 import { tr } from '../components/visuals/svg-kit.tsx';
 import { LiveMajlis } from '../components/visuals/LiveMajlis';
+import { MajlisBalance } from '../components/visuals/MajlisBalance';
+import { MajlisThreadButton, MajlisTimeOfDay, useTimeOfDay } from '../components/visuals/MajlisControls';
+import { tiltToward } from '../shared/visuals/majlis-geometry.ts';
 import { useI18n } from '../lib/i18n';
 import { MAX_GUESTS, parseGuestFile, parseGuestText } from '../shared/visuals/guest-import.ts';
 import { findViolations, sortByPrecedence, swap, titleTier, type Guest } from '../shared/visuals/precedence.ts';
@@ -25,23 +28,24 @@ interface Saved {
   auto: boolean;
 }
 
+// Sample names carry no digits, so a seat's number is never confused with a name.
 const SAMPLE_AR: Guest[] = [
-  { id: 'g1', name: 'ضيف 1', title: 'مدير إدارة' },
-  { id: 'g2', name: 'ضيف 2', title: 'مستشار' },
-  { id: 'g3', name: 'ضيف 3', title: 'سفير' },
-  { id: 'g4', name: 'ضيف 4', title: 'وزير الصناعة' },
-  { id: 'g5', name: 'ضيف 5', title: 'رئيس جامعة' },
-  { id: 'g6', name: 'ضيف 6', title: 'الرئيس التنفيذي' },
-  { id: 'g7', name: 'ضيف 7', title: 'وكيل وزارة' },
+  { id: 'g1', name: 'ماجد الصباح', title: 'مدير إدارة' },
+  { id: 'g2', name: 'ريم الكندري', title: 'مستشار' },
+  { id: 'g3', name: 'سالم العنزي', title: 'سفير' },
+  { id: 'g4', name: 'نورة السالم', title: 'وزير الصناعة' },
+  { id: 'g5', name: 'يوسف الراشد', title: 'رئيس جامعة' },
+  { id: 'g6', name: 'ليلى الحمد', title: 'الرئيس التنفيذي' },
+  { id: 'g7', name: 'خالد المطيري', title: 'وكيل وزارة' },
 ];
 const SAMPLE_EN: Guest[] = [
-  { id: 'g1', name: 'Guest 1', title: 'Department Manager' },
-  { id: 'g2', name: 'Guest 2', title: 'Advisor' },
-  { id: 'g3', name: 'Guest 3', title: 'Ambassador' },
-  { id: 'g4', name: 'Guest 4', title: 'Minister of Industry' },
-  { id: 'g5', name: 'Guest 5', title: 'University President' },
-  { id: 'g6', name: 'Guest 6', title: 'Chief Executive Officer' },
-  { id: 'g7', name: 'Guest 7', title: 'Undersecretary' },
+  { id: 'g1', name: 'Adam Hart', title: 'Department Manager' },
+  { id: 'g2', name: 'Rima Kandari', title: 'Advisor' },
+  { id: 'g3', name: 'Salem Anazi', title: 'Ambassador' },
+  { id: 'g4', name: 'Noura Salem', title: 'Minister of Industry' },
+  { id: 'g5', name: 'Yusuf Rashid', title: 'University President' },
+  { id: 'g6', name: 'Layla Hamad', title: 'Chief Executive Officer' },
+  { id: 'g7', name: 'Khalid Mutairi', title: 'Undersecretary' },
 ];
 
 function load(): Saved | null {
@@ -73,6 +77,9 @@ export function SeatingStudioPage() {
   const [status, setStatus] = useState('');
   const [selected, setSelected] = useState<string>('');
   const [playKey, setPlayKey] = useState(0);
+  const [tod, setTod] = useTimeOfDay();
+  const [thread, setThread] = useState({ on: false, key: 0 });
+  const [levelled, setLevelled] = useState(false);
   const planRef = useRef<SVGSVGElement>(null);
   const [tools, setTools] = useState<ToolTab | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -118,6 +125,25 @@ export function SeatingStudioPage() {
   const violations = useMemo(() => findViolations(shown), [shown]);
   const warnIds = violations.map((v) => v.lower);
   const nameOf = (id: string) => guests.find((g) => g.id === id);
+
+  // «ميزان المقام»: leans toward the seat that is too high for its guest; levels itself once corrected.
+  const firstViolation = violations[0];
+  const offender = firstViolation ? floorSeats.find((s) => s.id === firstViolation.lower) : undefined;
+  const tilt: -1 | 0 | 1 = offender ? tiltToward(offender.x * 8) : 0;
+  const hadViolation = useRef(false);
+  useEffect(() => {
+    if (violations.length > 0) { hadViolation.current = true; setLevelled(false); return; }
+    if (!hadViolation.current) return;
+    hadViolation.current = false;
+    setLevelled(true);
+    const t = window.setTimeout(() => setLevelled(false), 3200);
+    return () => window.clearTimeout(t);
+  }, [violations.length]);
+  const hiG = firstViolation ? nameOf(firstViolation.higher) : undefined;
+  const loG = firstViolation ? nameOf(firstViolation.lower) : undefined;
+  const balanceMsg = hiG && loG
+    ? (ar ? `${loG.name} يجلس قبل ${hiG.name} الأعلى مقاماً.` : `${loG.name} sits before ${hiG.name}, who ranks higher.`)
+    : levelled ? (ar ? 'تعادل الميزان: كلٌّ في مقامه.' : 'Level again: everyone in their place.') : '';
 
   const commitOrder = (next: Guest[]) => {
     setOrder(next.map((g) => g.id));
@@ -215,11 +241,17 @@ export function SeatingStudioPage() {
                   {ar ? `لم يتّسع المخطط لـ ${hidden} من الضيوف الأخيرين في الترتيب.` : `${hidden} guest(s) at the end of the order do not fit in this room.`}
                 </p>
               )}
-              <div className="wj-floorplan rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-1 sm:p-3 overflow-hidden">
-                <SeatingFloorplan ref={planRef} layout={layout} seats={floorSeats} locale={locale} selectedId={selected} onSelect={setSelected} animateKey={playKey} onSwap={doSwap} showNames warnIds={warnIds} ariaLabel={ar ? 'مخطط الجلوس القابل للسحب' : 'Draggable seating plan'} />
+              <MajlisBalance tilt={tilt} message={balanceMsg} restMessage={ar ? 'الميزان متعادل: المقامات في مواضعها.' : 'The balance is level: ranks are in place.'} />
+              <div className="wj-floorplan -mx-3 sm:mx-0 rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-0 sm:p-3 overflow-hidden">
+                <SeatingFloorplan ref={planRef} layout={layout} seats={floorSeats} locale={locale} selectedId={selected} onSelect={setSelected} animateKey={playKey} onSwap={doSwap} showNames warnIds={warnIds} tod={tod} thread={thread} ariaLabel={ar ? 'مخطط الجلوس القابل للسحب' : 'Draggable seating plan'} />
               </div>
+              <div className="wj-mj-controls" role="group" aria-label={ar ? 'الضوء وخيط الفنجان' : 'Light and coffee thread'}>
+                <MajlisTimeOfDay value={tod} onChange={setTod} ar={ar} />
+                <MajlisThreadButton on={thread.on} ar={ar} onClick={() => setThread((t) => ({ on: !t.on, key: t.key + 1 }))} />
+              </div>
+              <p className="sr-only" role="status" aria-live="polite">{thread.on ? (ar ? 'يمرّ الفنجان بالضيوف بحسب ترتيب تقديم القهوة، من ضيف الشرف إلى المضيف.' : 'The coffee passes by service order, from the guest of honour to the host.') : ''}</p>
               {violations.length > 0 && (
-                <div className="rounded-2xl border border-[var(--fx-gold-deep)]/50 bg-[var(--fx-ivory)] text-[var(--fx-wood)] p-3.5 space-y-2" role="alert" data-testid="studio-warnings">
+                <div className="rounded-2xl border border-[var(--fx-gold-deep)]/50 bg-[var(--fx-ivory)] text-[var(--fx-wood)] p-3.5 space-y-2" data-testid="studio-warnings">
                   <p className="text-sm font-bold flex items-center gap-2">
                     <TriangleAlert className="w-5 h-5" aria-hidden="true" />
                     {ar ? 'تنبيهات الأسبقية' : 'Precedence warnings'}

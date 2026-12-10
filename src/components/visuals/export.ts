@@ -12,10 +12,15 @@ function resolveVar(name: string): string {
 }
 
 function resolveString(value: string): string {
-  return value.replace(/var\((--[a-z0-9-]+)(?:,\s*([^)]+))?\)/gi, (_m, name: string, fallback?: string) => {
-    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    return v || fallback?.trim() || FX['slate'];
-  });
+  // Innermost var() first, so a nested fallback such as var(--a, var(--b)) resolves completely.
+  let out = value;
+  for (let i = 0; i < 4 && out.includes('var('); i++) {
+    out = out.replace(/var\((--[a-z0-9-]+)(?:,\s*([^()]+))?\)/gi, (_m, name: string, fallback?: string) => {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallback?.trim() || FX['slate'];
+    });
+  }
+  return out;
 }
 
 /** Returns a standalone SVG string with CSS variables inlined and a solid background. */

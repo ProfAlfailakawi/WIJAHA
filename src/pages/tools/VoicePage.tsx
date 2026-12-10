@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Mail, Mic, MicOff, Volume2,
+  Mail, Mic, MicOff, UserRound,
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
 import { PERSONAS, scoreAnswer, type Persona, type TurnScore } from '../../shared/tools/voice-sim.ts';
+import '../../design/stage.css';
 import { btn, btnPrimary, card, input, Page, ToolHero } from './ui';
 
 interface RecognitionLike {
@@ -42,25 +43,11 @@ export function VoicePage() {
   const rec = useRef<RecognitionLike | null>(null);
   const canListen = typeof window !== 'undefined' && getRecognition() !== null;
 
-  // Speech only ever happens when the person presses «Hear again»: nothing is spoken by itself.
-  const speak = (text: string) => {
-    if (typeof speechSynthesis === 'undefined') return;
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = ar ? 'ar-SA' : 'en-GB';
-      speechSynthesis.speak(u);
-    } catch {
-      /* speech unavailable */
-    }
-  };
-
   const turn = persona?.turns[idx];
   const guestLine = turn ? tr(locale, turn.guestAr, turn.guestEn) : '';
   useEffect(
     () => () => {
       try {
-        speechSynthesis.cancel();
         rec.current?.stop();
       } catch {
         /* ignore */
@@ -82,11 +69,6 @@ export function VoicePage() {
     if (listening) {
       rec.current?.stop();
       return;
-    }
-    try {
-      speechSynthesis.cancel();
-    } catch {
-      /* ignore */
     }
     const r = new R();
     r.lang = ar ? 'ar-SA' : 'en-GB';
@@ -124,8 +106,9 @@ export function VoicePage() {
         {!persona && (
           <section className="grid sm:grid-cols-3 gap-4" aria-label={ar ? 'اختر الضيف' : 'Choose a guest'}>
             {PERSONAS.map((p) => (
-              <button key={p.id} type="button" onClick={() => start(p)} className={`${card} text-start hover:bg-[var(--surface-2)] cursor-pointer`} data-testid={`persona-${p.id}`}>
-                <h2 className="text-lg font-bold text-[var(--ink)]">{tr(locale, p.nameAr, p.nameEn)}</h2>
+              <button key={p.id} type="button" onClick={() => start(p)} className={`${card} wj-persona text-start cursor-pointer`} data-testid={`persona-${p.id}`}>
+                <span className="wj-persona-seal" aria-hidden="true"><UserRound className="w-6 h-6" /></span>
+                <h2 className="mt-3 text-lg font-bold text-[var(--ink)]">{tr(locale, p.nameAr, p.nameEn)}</h2>
                 <p className="mt-1 text-sm text-[var(--ink-2)]">{tr(locale, p.blurbAr, p.blurbEn)}</p>
               </button>
             ))}
@@ -144,9 +127,9 @@ export function VoicePage() {
             <ol className="space-y-3" aria-label={ar ? 'المحادثة' : 'Conversation'} data-testid="voice-log">
               {log.map((l, i) => (
                 <li key={i} className="space-y-2">
-                  <p className="rounded-2xl bg-[var(--surface-2)] p-3 text-[var(--ink)]"><strong>{ar ? 'الضيف: ' : 'Guest: '}</strong>{l.guest}</p>
-                  <p className="rounded-2xl border border-[var(--line)] p-3 text-[var(--ink)]"><strong>{ar ? 'أنت: ' : 'You: '}</strong>{l.answer}</p>
-                  <p className="rounded-2xl bg-[var(--surface-2)] p-3 text-[var(--ink)]"><strong>{ar ? 'الضيف: ' : 'Guest: '}</strong>{l.reaction}</p>
+                  <p className="wj-bubble" data-who="guest"><strong>{ar ? 'الضيف: ' : 'Guest: '}</strong>{l.guest}</p>
+                  <p className="wj-bubble" data-who="you"><strong>{ar ? 'أنت: ' : 'You: '}</strong>{l.answer}</p>
+                  <p className="wj-bubble" data-who="guest"><strong>{ar ? 'الضيف: ' : 'Guest: '}</strong>{l.reaction}</p>
                   <p className="text-sm text-[var(--ink-2)]">{ar ? 'التقييم' : 'Score'}: <strong className="text-[var(--ink)]">{l.result.score}</strong>/100</p>
                 </li>
               ))}
@@ -154,11 +137,7 @@ export function VoicePage() {
 
             {!finished && turn && (
               <div className="space-y-3">
-                <p className="rounded-2xl bg-[var(--surface-2)] p-3 text-[var(--ink)]" data-testid="voice-guest-line"><strong>{ar ? 'الضيف: ' : 'Guest: '}</strong>{guestLine}</p>
-                <button type="button" className={btn} onClick={() => speak(guestLine)}>
-                  <Volume2 className="w-5 h-5" aria-hidden="true" />
-                  {ar ? 'استمع إلى السطر' : 'Hear this line'}
-                </button>
+                <p className="wj-bubble" data-who="guest" data-testid="voice-guest-line"><strong>{ar ? 'الضيف: ' : 'Guest: '}</strong>{guestLine}</p>
                 <label className="block text-sm font-bold text-[var(--ink)]">
                   {ar ? 'ردّك' : 'Your reply'}
                   <textarea className={`${input} mt-1 min-h-[96px] py-2`} value={answer} onChange={(e) => setAnswer(e.target.value)} data-testid="voice-answer" />
