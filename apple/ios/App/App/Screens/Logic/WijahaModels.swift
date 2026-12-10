@@ -507,6 +507,14 @@ enum WijahaLinks {
 /// guess from the window's shape (which misfires on iPad Split View, Stage Manager, the app on a Mac, the keyboard).
 /// Duo closed = an active occlusion region (the system's clock/battery column) at the top trailing corner, and no hinge.
 enum DuoRail {
+    /// Only the column-shaped occlusions may stand for Duo's clock column. A window (unlike the page's own view) also
+    /// reports the status bar strip on a regular iPhone: {0, 0, 402, 54} in portrait and {820, 0, 54, 402} in one
+    /// landscape, both touching the trailing edge at the top. Passed to isClosed as is, every iPhone looked like Duo
+    /// closed. A side column is under half the width and under half the height (Duo's is 84 x 174 of 466 x 678).
+    static func sideColumns(_ occlusions: [CGRect], in bounds: CGSize) -> [CGRect] {
+        occlusions.filter { $0.size.width > 0 && $0.size.width < bounds.width / 2 && $0.size.height < bounds.height / 2 }
+    }
+
     static func isClosed(occlusions: [CGRect], divisions: [CGRect], bounds: CGSize) -> Bool {
         guard bounds.width > 0, bounds.height > 0, divisions.isEmpty else { return false }
         let trailing: CGFloat = bounds.width - 1

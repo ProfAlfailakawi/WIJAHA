@@ -82,7 +82,8 @@ final class MainViewController: CAPBridgeViewController {
         // No window (the bridge view is being re-parented between shells): keep the last answer, so the bar
         // doesn't flicker off and on again.
         if let window = view.window {
-            let sideRail = DuoRail.isClosed(occlusions: window.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame),
+            let columns = DuoRail.sideColumns(window.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame), in: window.bounds.size)
+            let sideRail = DuoRail.isClosed(occlusions: columns,
                                             divisions: window.reservedRegions(kind: .division).filter(\.isActive).map(\.frame),
                                             bounds: window.bounds.size)
             // Next turn of the main loop: this runs inside a layout pass the SwiftUI shell may be driving.
