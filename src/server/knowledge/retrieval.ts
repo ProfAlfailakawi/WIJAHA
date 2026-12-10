@@ -26,6 +26,7 @@ export interface RetrievedRule {
   reviewedBy?: string | null;
   reviewedAt?: string | null;
   sources: Array<{ sourceId: string; locator?: string }>;
+  exceptions?: string | null;
   references?: Array<{ title: string; publisher?: string; url?: string; reliability?: string }>;
   score: number;
 }
@@ -62,6 +63,7 @@ export function scoreRulesPure(
     contexts: string[];
     sensitivity: string;
     status: string;
+    exceptions?: string | null;
     reviewedBy?: string | null;
     reviewedAt?: string | null;
     sources: Array<{ sourceId: string; locator?: string }>;
@@ -160,6 +162,7 @@ export function scoreRulesPure(
       reviewedBy: rule.reviewedBy,
       reviewedAt: rule.reviewedAt,
       sources: rule.sources,
+      exceptions: rule.exceptions,
       score: Number(score.toFixed(3)),
     };
   });
