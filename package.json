@@ -21,7 +21,7 @@
     "e2e:visuals": "node scripts/e2e/vtest.cjs"
   },
   "dependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@google/genai": "^3.6.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.3",
