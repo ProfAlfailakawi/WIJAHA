@@ -26,9 +26,27 @@ settle_requests() {
   while [ "$(cat "$WRITES" 2>/dev/null || echo 0)" != 0 ] && [ "$t" -lt "${1:-15}" ]; do sleep 0.1; t=$((t + 1)); done
   [ "$(cat "$WRITES" 2>/dev/null || echo 0)" = 0 ] || echo "SIGTERM: $(cat "$WRITES") write(s) still running; final snapshot without them" >&2
   g="$(cat "$REQPGID" 2>/dev/null || true)"
-  if [ -n "$g" ] && kill -0 "-$g" 2>/dev/null; then
-    kill -KILL "-$g" 2>/dev/null && echo "SIGTERM: stopped the request snapshot in flight (process group $g); the final snapshot covers it"
-    rm -f "$REQPGID"
+  case "$g" in ''|*[!0-9]*) return 0 ;; esac
+  members="$(group_members "$g" | tr '\n' ' ')"
+  if [ -n "${members% }" ]; then
+    # Signal the group, and each member by pid: does not depend on how this shell's `kill` builtin
+    # parses a negative pid (dash and bash differ), and catches every process of the group.
+    kill -KILL "-$g" 2>/dev/null || true
+    kill -KILL $members 2>/dev/null || true
+    echo "SIGTERM: stopped the request snapshot in flight (process group $g: $members); the final snapshot covers it"
+  fi
+  rm -f "$REQPGID"
+  return 0
+}
+# Pids whose process group is $1 (from /proc on Linux, from ps elsewhere).
+group_members() {
+  if [ -d /proc/self ]; then
+    for st in /proc/[0-9]*/stat; do
+      p="${st#/proc/}"; p="${p%/stat}"
+      [ "$(sed -n 's/.*) [A-Za-z] [0-9]* \([0-9]*\) .*/\1/p' "$st" 2>/dev/null)" = "$1" ] && echo "$p"
+    done
+  else
+    ps -A -o pid= -o pgid= 2>/dev/null | awk -v g="$1" '$2 == g { print $1 }'
   fi
   return 0
 }
@@ -130,12 +148,20 @@ my_pid() { f="$(mktemp)"; sh -c 'echo $PPID' > "$f"; MY_PID="$(cat "$f")"; rm -f
 # freeze snapshot) is removed only by a contender holding the reap
 # guard (also an `ln -s` lock), which re-reads the holder under the guard first. Takeovers are therefore
 # serialised, and a live lock is never removed: nothing but its holder or a guarded reaper removes it.
+# True if pid $1 runs. A zombie (killed, not yet reaped by its parent: a request snapshot killed on
+# SIGTERM stays one until Node reaps it) answers kill -0 but holds nothing, so it counts as dead.
+alive() {
+  kill -0 "$1" 2>/dev/null || return 1
+  if [ -r "/proc/$1/stat" ]; then st="$(sed -n 's/.*) \([A-Za-z]\) .*/\1/p' "/proc/$1/stat" 2>/dev/null)"
+  else st="$(ps -o stat= -p "$1" 2>/dev/null | cut -c1)"; fi
+  [ "$st" != Z ]
+}
 lock_reap() {
   stale="$1"; me="$2"
   if ! ln -s "$me" "$LOCK.reap" 2>/dev/null; then
     g="$(readlink "$LOCK.reap" 2>/dev/null || true)"
     # A reaper that died holding the guard: drop the guard; the next round takes it.
-    if [ -n "$g" ] && ! kill -0 "$g" 2>/dev/null && mv "$LOCK.reap" "$LOCK.reap.dead.$me" 2>/dev/null; then
+    if [ -n "$g" ] && ! alive "$g" && mv "$LOCK.reap" "$LOCK.reap.dead.$me" 2>/dev/null; then
       [ "$(readlink "$LOCK.reap.dead.$me" 2>/dev/null)" = "$g" ] || ln -s "$(readlink "$LOCK.reap.dead.$me")" "$LOCK.reap" 2>/dev/null || true
       rm -f "$LOCK.reap.dead.$me"
     fi
@@ -150,7 +176,7 @@ lock_take() {
   me="$1"; w=0
   while ! ln -s "$me" "$LOCK" 2>/dev/null; do
     holder="$(readlink "$LOCK" 2>/dev/null || true)"
-    if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+    if [ -n "$holder" ] && ! alive "$holder"; then
       lock_reap "$holder" "$me" || sleep 0.1
       continue
     fi

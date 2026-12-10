@@ -362,22 +362,44 @@ test('snapshot: settle_requests waits for running write handlers, bounded', () =
   assert.match(r.stderr, /2 write\(s\) still running/);
 });
 
-test('snapshot: settle_requests kills a request snapshot in flight, so the final dump reaps its lock at once', () => {
+test('snapshot: settle_requests kills a request snapshot in flight, so the final dump reaps its lock at once', async () => {
   const t = setup('ok');
   const pg = path.join(t.dir, 'pg');
-  // a "request snapshot": its own process group, holding the lock, with a hanging child
-  const r = spawnSync('sh', ['-c', `
-    . "${SCRIPT}"
-    set -m
-    sh -c 'ln -s $$ "${t.env.LOCK}"; sleep 30 & echo $! > "${t.dir}/kid"; wait' &
-    echo $! > "${pg}"; sleep 0.3; set +m
-    settle_requests 1
-    sleep 0.2
-    kill -0 "$(cat "${t.dir}/kid")" 2>/dev/null && echo "kid alive"
-    my_pid; LOCK_WAIT=1 lock_take "$MY_PID" && echo took`], { env: { ...t.env, REQPGID: pg, WRITES: path.join(t.dir, 'w') }, encoding: 'utf8' });
-  assert.match(r.stdout, /stopped the request snapshot in flight/);
-  assert.doesNotMatch(r.stdout, /kid alive/);
-  assert.match(r.stdout, /took/);
-  assert.match(r.stderr, /took over a stale lock/);
+  // A "request snapshot" started exactly as server.ts starts one (spawn detached = its own process
+  // group, runSnapshotScript): it holds the lock and has a hanging child (a stuck curl).
+  const req = spawn('sh', ['-c', `ln -s $$ "${t.env.LOCK}"; sleep 30 & echo $! > "${t.dir}/kid"; wait`], { detached: true, stdio: 'ignore' });
+  fs.writeFileSync(pg, String(req.pid));
+  for (let i = 0; i < 100 && !fs.existsSync(path.join(t.dir, 'kid')); i++) await new Promise((r) => setTimeout(r, 20));
+  const kid = Number(fs.readFileSync(path.join(t.dir, 'kid'), 'utf8'));
+  const exited = new Promise((r) => req.once('exit', r));
+  try {
+    const r = spawnSync('sh', ['-c', `
+      . "${SCRIPT}"
+      settle_requests 1
+      sleep 0.2
+      my_pid; LOCK_WAIT=1 lock_take "$MY_PID" && echo took`], { env: { ...t.env, REQPGID: pg, WRITES: path.join(t.dir, 'w') }, encoding: 'utf8', timeout: 20_000 });
+    assert.match(r.stdout, /stopped the request snapshot in flight \(process group \d+/);
+    await exited;
+    await new Promise((res) => setTimeout(res, 100));
+    assert.throws(() => process.kill(kid, 0), 'the hanging child is gone too');
+    assert.match(r.stdout, /took/);
+    assert.match(r.stderr, /took over a stale lock/);
+    assert.equal(fs.existsSync(pg), false);
+  } finally {
+    try {
+      process.kill(-req.pid!, 'SIGKILL');
+    } catch {
+      /* gone */
+    }
+  }
+});
+
+test('snapshot: settle_requests leaves alone a recorded group that no longer exists', () => {
+  const t = setup('ok');
+  const pg = path.join(t.dir, 'pg');
+  fs.writeFileSync(pg, deadPid());
+  const r = spawnSync('sh', ['-c', `. "${SCRIPT}"; settle_requests 1; echo done`], { env: { ...t.env, REQPGID: pg, WRITES: path.join(t.dir, 'w') }, encoding: 'utf8' });
+  assert.match(r.stdout, /done/);
+  assert.doesNotMatch(r.stdout, /stopped/);
   assert.equal(fs.existsSync(pg), false);
 });
