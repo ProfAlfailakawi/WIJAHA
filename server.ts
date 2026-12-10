@@ -244,12 +244,19 @@ export async function buildExpressApp() {
       return String((r.rows[0] as { lsn?: string } | undefined)?.lsn ?? '') || null;
     },
   });
-  app.use(
-    '/api',
-    holdResponseForSnapshot(snapshotCoordinator, {
-      enabled: () => Boolean(process.env.STATE_BUCKET) && !process.env.DATABASE_URL && !isFrozen(),
-    }),
-  );
+  const snapshotsEnabled = () => Boolean(process.env.STATE_BUCKET) && !process.env.DATABASE_URL;
+  const snapshotHold = holdResponseForSnapshot(snapshotCoordinator, {
+    enabled: () => snapshotsEnabled() && !isFrozen(),
+    // entrypoint.sh reads it on SIGTERM: it waits briefly for running write handlers before the final dump.
+    onInHandlerChange: (n) => {
+      try {
+        fs.writeFileSync('/tmp/wijaha.writes', String(n));
+      } catch {
+        /* best effort */
+      }
+    },
+  });
+  app.use('/api', snapshotHold);
 
   // Signed Billing Webhook MUST read raw bytes BEFORE express.json() (A3)
   app.post(
@@ -409,6 +416,10 @@ export async function buildExpressApp() {
     if (!process.env.STATE_BUCKET) {
       res.json({ ok: true, snapshot: 'none (no STATE_BUCKET)' });
       return;
+    }
+    // New writes now get 503; writes already in a handler finish first, so the dump includes them.
+    if (!(await snapshotHold.drain(20_000))) {
+      console.warn(`deploy freeze: ${snapshotHold.inHandler()} write(s) still running after 20 s; dumping anyway`);
     }
     const snap = await runSnapshot();
     if (!snap.ok) {

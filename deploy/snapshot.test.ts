@@ -278,7 +278,8 @@ test('snapshot: "request" mode saves once with the request limits', () => {
   assert.match(r.stdout, /snapshot saved \( *5 bytes\)/);
   assert.equal(fs.readFileSync(t.env.LSNFILE, 'utf8').trim(), '0/42');
   const calls = fs.readFileSync(path.join(t.dir, 'calls'), 'utf8').trim().split('\n');
-  assert.ok(calls.some((c) => c.startsWith('15 ') && c.includes('/upload/')), `upload capped at 15 s: ${calls.join(' | ')}`);
+  assert.ok(calls.some((c) => c.startsWith('8 ') && c.includes('/upload/')), `upload capped at 8 s: ${calls.join(' | ')}`);
+  assert.ok(calls.some((c) => c.startsWith('3 ') && c.includes('metadata.google.internal')), 'token capped at 3 s');
 });
 
 test('snapshot: "request" mode fails after one attempt without sleeping between retries', () => {
@@ -313,5 +314,70 @@ test('entrypoint: no periodic background dumper; SIGTERM marks the instance as s
   assert.doesNotMatch(ep, /sleep 45/);
   assert.doesNotMatch(ep, /while true/);
   const sigterm = ep.slice(ep.indexOf('SIGTERM: final snapshot'));
-  assert.ok(sigterm.indexOf('/tmp/wijaha.stopping') < sigterm.indexOf('snapshot.sh" final'), 'stopping marker before the final run');
+  const at = (needle: string) => sigterm.indexOf(needle);
+  assert.ok(at(': > "$STOPPING"') > 0 && at(': > "$STOPPING"') < at('settle_requests 15'), 'stopping marker, then settle');
+  assert.ok(at('settle_requests 15') < at('snapshot.sh" final'), 'settle before the final run');
+  assert.match(sigterm, /timeout -k 0\.5 7\.5 sh/, '1.5 s settle + 7.5 s final + 0.5 s kill fit the 10 s before SIGKILL');
+});
+
+test('snapshot: "request" mode caps the 412 copy at 3 s (was 30 s)', () => {
+  const t = setup('e412,ok');
+  t.env.STATE_BUCKET = 'b';
+  const r = spawnSync('sh', [SCRIPT, 'request'], { env: t.env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const calls = fs.readFileSync(path.join(t.dir, 'calls'), 'utf8').trim().split('\n');
+  const copy = calls.find((c) => c.includes('copyTo'));
+  assert.ok(copy?.startsWith('3 '), `copyTo capped at 3 s: ${copy}`);
+});
+
+test('snapshot: the SIGTERM "final" run uploads nothing when nothing changed since the last save', () => {
+  const t = setup('ok');
+  t.env.STATE_BUCKET = 'b';
+  t.env.FAKE_LSN = '0/77';
+  fs.writeFileSync(t.env.LSNFILE, '0/77\n');
+  const r = spawnSync('sh', [SCRIPT, 'final'], { env: t.env, encoding: 'utf8' });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /snapshot skipped: nothing changed/);
+  assert.equal(fs.existsSync(path.join(t.dir, 'uploads')), false);
+  t.env.FAKE_LSN = '0/78';
+  const r2 = spawnSync('sh', [SCRIPT, 'final'], { env: t.env, encoding: 'utf8' });
+  assert.equal(r2.status, 0, r2.stderr);
+  assert.match(r2.stdout, /snapshot saved/);
+});
+
+test('snapshot: settle_requests waits for running write handlers, bounded', () => {
+  const t = setup('ok');
+  const writes = path.join(t.dir, 'writes');
+  fs.writeFileSync(writes, '1');
+  let start = Date.now();
+  let r = spawnSync('sh', ['-c', `. "${SCRIPT}"; ( sleep 0.4; echo 0 > "${writes}" ) & settle_requests 30; echo settled`], { env: { ...t.env, WRITES: writes, REQPGID: path.join(t.dir, 'pg') }, encoding: 'utf8' });
+  assert.match(r.stdout, /settled/);
+  let secs = (Date.now() - start) / 1000;
+  assert.ok(secs >= 0.3 && secs < 2.5, `waited for the handler (${secs} s)`);
+  fs.writeFileSync(writes, '2');
+  start = Date.now();
+  r = spawnSync('sh', ['-c', `. "${SCRIPT}"; settle_requests 3; echo settled`], { env: { ...t.env, WRITES: writes, REQPGID: path.join(t.dir, 'pg') }, encoding: 'utf8' });
+  secs = (Date.now() - start) / 1000;
+  assert.ok(secs < 1.5, `bounded (${secs} s)`);
+  assert.match(r.stderr, /2 write\(s\) still running/);
+});
+
+test('snapshot: settle_requests kills a request snapshot in flight, so the final dump reaps its lock at once', () => {
+  const t = setup('ok');
+  const pg = path.join(t.dir, 'pg');
+  // a "request snapshot": its own process group, holding the lock, with a hanging child
+  const r = spawnSync('sh', ['-c', `
+    . "${SCRIPT}"
+    set -m
+    sh -c 'ln -s $$ "${t.env.LOCK}"; sleep 30 & echo $! > "${t.dir}/kid"; wait' &
+    echo $! > "${pg}"; sleep 0.3; set +m
+    settle_requests 1
+    sleep 0.2
+    kill -0 "$(cat "${t.dir}/kid")" 2>/dev/null && echo "kid alive"
+    my_pid; LOCK_WAIT=1 lock_take "$MY_PID" && echo took`], { env: { ...t.env, REQPGID: pg, WRITES: path.join(t.dir, 'w') }, encoding: 'utf8' });
+  assert.match(r.stdout, /stopped the request snapshot in flight/);
+  assert.doesNotMatch(r.stdout, /kid alive/);
+  assert.match(r.stdout, /took/);
+  assert.match(r.stderr, /took over a stale lock/);
+  assert.equal(fs.existsSync(pg), false);
 });

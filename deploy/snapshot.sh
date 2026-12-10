@@ -9,11 +9,29 @@ SNAP="${SNAP:-/tmp/wijaha.dump}"
 LOCK="${LOCK:-/tmp/wijaha.dumplock}" # symlink whose target is the holder's pid (created atomically by ln -s)
 LOCK_WAIT="${LOCK_WAIT:-90}"         # seconds to wait for another dump to finish
 PUT_TIMEOUT="${PUT_TIMEOUT:-90}"     # curl --max-time for one upload
+COPY_TIMEOUT="${COPY_TIMEOUT:-30}"     # curl --max-time for keeping a superseded copy (412)
 VERIFY_TIMEOUT="${VERIFY_TIMEOUT:-20}" # curl --max-time for the "did it land anyway" metadata check
 TOKEN_TIMEOUT="${TOKEN_TIMEOUT:-15}"; TOKEN_RETRY="${TOKEN_RETRY:-2}"
 FROZEN="${FROZEN:-/tmp/wijaha.frozen}" # written by server.ts during a deploy: holds the epoch second the freeze ends
 STOPPING="${STOPPING:-/tmp/wijaha.stopping}" # written by entrypoint.sh on SIGTERM: the final snapshot takes over
 LSNFILE="${LSNFILE:-/tmp/wijaha.lsn}"         # WAL position the last saved snapshot covers (server.ts skips a snapshot when it has not moved)
+WRITES="${WRITES:-/tmp/wijaha.writes}"        # written by server.ts: write handlers still running
+REQPGID="${REQPGID:-/tmp/wijaha.reqsnap.pgid}" # written by server.ts: process group of a request snapshot in flight
+current_lsn() { $PGBIN/psql -h 127.0.0.1 -U postgres -At -d wijaha -c 'select pg_current_wal_insert_lsn()' 2>/dev/null || true; }
+# SIGTERM, before the final dump: lets running write handlers commit (up to $1 tenths of a second),
+# then kills a request snapshot still in flight (its whole process group). Its lock then has a dead
+# holder, which the final dump reaps at once instead of waiting for it.
+settle_requests() {
+  t=0
+  while [ "$(cat "$WRITES" 2>/dev/null || echo 0)" != 0 ] && [ "$t" -lt "${1:-15}" ]; do sleep 0.1; t=$((t + 1)); done
+  [ "$(cat "$WRITES" 2>/dev/null || echo 0)" = 0 ] || echo "SIGTERM: $(cat "$WRITES") write(s) still running; final snapshot without them" >&2
+  g="$(cat "$REQPGID" 2>/dev/null || true)"
+  if [ -n "$g" ] && kill -0 "-$g" 2>/dev/null; then
+    kill -KILL "-$g" 2>/dev/null && echo "SIGTERM: stopped the request snapshot in flight (process group $g); the final snapshot covers it"
+    rm -f "$REQPGID"
+  fi
+  return 0
+}
 
 # True while a deploy freeze is active: the snapshot taken at the freeze is final for this revision,
 # and the next revision restores it, so this instance must not write another one.
@@ -83,7 +101,7 @@ snap_put() {
   put_once "$tok" "$url${g:+&ifGenerationMatch=$g}"
   if [ "$PUT_CODE" = 412 ]; then
     keep="wijaha.dump.superseded-$(date -u +%Y%m%dT%H%M%SZ)"
-    curl -sf --max-time 30 -X POST -H "Authorization: Bearer $tok" -H "Content-Length: 0" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump/copyTo/b/$BUCKET/o/$keep" >/dev/null \
+    curl -sf --max-time "$COPY_TIMEOUT" -X POST -H "Authorization: Bearer $tok" -H "Content-Length: 0" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump/copyTo/b/$BUCKET/o/$keep" >/dev/null \
       && echo "SNAPSHOT CONFLICT: a newer snapshot from another instance was kept as gs://$BUCKET/$keep" >&2 \
       || { PUT_REASON="SNAPSHOT CONFLICT: could not keep the other snapshot; not overwriting"; return 1; }
     put_once "$tok" "$url"
@@ -159,7 +177,7 @@ dump_db_inner() {
   while [ "$n" -le "$tries" ]; do
     PUT_REASON=""
     # Read before pg_dump starts, so the dump holds at least everything up to this position.
-    lsn="$($PGBIN/psql -h 127.0.0.1 -U postgres -At -d wijaha -c 'select pg_current_wal_insert_lsn()' 2>/dev/null || true)"
+    lsn="$(current_lsn)"
     if ! $PGBIN/pg_dump -h 127.0.0.1 -U postgres -Fc wijaha -f "$tmp" 2>"$err"; then
       reason="pg_dump: $(tail -c 300 "$err" | tr '\n' ' ')"
     elif ! $PGBIN/pg_restore --list "$tmp" >/dev/null 2>"$err"; then
@@ -220,15 +238,19 @@ if [ "${1:-}" = dump ] || [ "${1:-}" = final ] || [ "${1:-}" = request ]; then
   case "$1" in
     final)
       # SIGTERM: Cloud Run sends SIGKILL 10 s later; entrypoint.sh also wraps this in `timeout 9`.
-      # LOCK_WAIT 3: a snapshot started by a request just before SIGTERM usually finishes in ~1-2 s.
-      LOCK_WAIT=3 TOKEN_TIMEOUT=2 TOKEN_RETRY=0 PUT_TIMEOUT=4 VERIFY_TIMEOUT=1
+      # entrypoint.sh has already killed a request snapshot in flight (settle_requests), so its lock is reaped at once.
+      # Nothing written since the last saved snapshot: no upload (saves a Class A operation per idle shutdown).
+      cur="$(current_lsn)"
+      if [ -n "$cur" ] && [ "$cur" = "$(cat "$LSNFILE" 2>/dev/null)" ]; then echo "snapshot skipped: nothing changed since the last saved snapshot ($cur)"; exit 0; fi
+      LOCK_WAIT=2 TOKEN_TIMEOUT=2 TOKEN_RETRY=0 PUT_TIMEOUT=4 COPY_TIMEOUT=1 VERIFY_TIMEOUT=1
       dump_db 1 ;;
     request)
       # Inside a write's request (CPU allocated). One attempt with short limits: the response waits on
-      # it, and a failure is retried by the next request rather than here.
+      # it, and a failure is retried by the next request rather than here. server.ts also kills the
+      # whole process group after 15 s, so it never holds the lock past its response.
       if frozen; then echo "snapshot skipped: deploy freeze active"; exit 0; fi
       if [ -f "$STOPPING" ]; then echo "snapshot skipped: shutting down, the final snapshot covers it"; exit 0; fi
-      LOCK_WAIT="${REQUEST_LOCK_WAIT:-15}" TOKEN_TIMEOUT=5 TOKEN_RETRY=1 PUT_TIMEOUT=15 VERIFY_TIMEOUT=5
+      LOCK_WAIT="${REQUEST_LOCK_WAIT:-4}" TOKEN_TIMEOUT=3 TOKEN_RETRY=0 PUT_TIMEOUT=8 COPY_TIMEOUT=3 VERIFY_TIMEOUT=3
       dump_db 1 ;;
     *)
       dump_db 2 ;;

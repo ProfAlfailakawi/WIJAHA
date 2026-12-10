@@ -55,8 +55,9 @@ $PSQL -d wijaha -c "GRANT ALL ON ALL TABLES IN SCHEMA public TO app_user; GRANT 
 SERVER_PID=$!
 
 if [ -n "$BUCKET" ]; then
-  # A restored database equals the bucket copy; dump only a freshly built one.
-  [ "$RESTORED" = 1 ] || dump_db || true
+  # A restored database equals the bucket copy (plus what migrate/seed recreate on every start): record
+  # its WAL position so an instance that only served reads uploads nothing; dump only a freshly built one.
+  if [ "$RESTORED" = 1 ]; then current_lsn > "$LSNFILE"; else dump_db || true; fi
   (prune_superseded || true) &
   # No periodic dumper. Cloud Run gives CPU only while a request is open, so a background upload
   # between requests was throttled and died (curl exit 16/18/55). Snapshots are taken instead:
@@ -73,15 +74,16 @@ shutdown() {
   else
     echo "SIGTERM: final snapshot"
     if [ -n "$BUCKET" ]; then
-      : > /tmp/wijaha.stopping   # requests arriving from now on leave it to this final snapshot
+      : > "$STOPPING"   # requests arriving from now on leave it to this final snapshot
       stop_dumper "$DUMPER_PID" "$$"
+      settle_requests 15   # up to 1.5 s for write handlers in progress; then stop a request snapshot in flight
       # Cloud Run sends SIGKILL 10 s after SIGTERM. `final` uses short lock/token/upload timeouts, and
-      # `timeout 9` (which signals the whole process group, curl and pg_dump included) bounds it, so the
+      # `timeout 7.5` (which signals the whole process group, curl and pg_dump included) bounds it, so the
       # outcome is always logged before the SIGKILL.
       rc=0
-      STATE_BUCKET="$BUCKET" SNAP="$SNAP" PGBIN="$PGBIN" timeout -k 0.5 9 sh "$(dirname "$0")/snapshot.sh" final || rc=$?
+      STATE_BUCKET="$BUCKET" SNAP="$SNAP" PGBIN="$PGBIN" timeout -k 0.5 7.5 sh "$(dirname "$0")/snapshot.sh" final || rc=$?
       if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then
-        echo "SIGTERM: final snapshot FAILED: still running after 9 s, killed (writes since the last saved snapshot are lost)" >&2
+        echo "SIGTERM: final snapshot FAILED: still running after 7.5 s, killed (writes since the last saved snapshot are lost)" >&2
       elif [ "$rc" != 0 ]; then
         echo "SIGTERM: final snapshot FAILED (exit $rc); writes since the last saved snapshot are lost" >&2
       fi
