@@ -4,10 +4,11 @@ import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import { previewCookieBridge } from './src/server/preview-cookie-bridge.ts';
 import * as dotenv from 'dotenv';
-import { and, count, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import express, { type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import { db } from './src/db/index.ts';
+import { createEmbeddedSnapshotCoordinator, holdResponseForSnapshot } from './src/server/snapshot/in-request.ts';
 import {
   analyticsEvents,
   auditLogs,
@@ -234,6 +235,28 @@ export async function buildExpressApp() {
   if (process.env.COOKIE_BRIDGE === 'true') {
     app.use(previewCookieBridge());
   }
+  // Embedded PostgreSQL + STATE_BUCKET: a write's response waits for the snapshot that saves it,
+  // while Cloud Run still gives the instance CPU (src/server/snapshot/in-request.ts). Registered
+  // before every route, the billing webhook included.
+  const snapshotCoordinator = createEmbeddedSnapshotCoordinator({
+    currentLsn: async () => {
+      const r = await db.execute(sql`select pg_current_wal_insert_lsn()::text as lsn`);
+      return String((r.rows[0] as { lsn?: string } | undefined)?.lsn ?? '') || null;
+    },
+  });
+  const snapshotsEnabled = () => Boolean(process.env.STATE_BUCKET) && !process.env.DATABASE_URL;
+  const snapshotHold = holdResponseForSnapshot(snapshotCoordinator, {
+    enabled: () => snapshotsEnabled() && !isFrozen(),
+    // entrypoint.sh reads it on SIGTERM: it waits briefly for running write handlers before the final dump.
+    onInHandlerChange: (n) => {
+      try {
+        fs.writeFileSync('/tmp/wijaha.writes', String(n));
+      } catch {
+        /* best effort */
+      }
+    },
+  });
+  app.use('/api', snapshotHold);
 
   // Signed Billing Webhook MUST read raw bytes BEFORE express.json() (A3)
   app.post(
@@ -393,6 +416,12 @@ export async function buildExpressApp() {
     if (!process.env.STATE_BUCKET) {
       res.json({ ok: true, snapshot: 'none (no STATE_BUCKET)' });
       return;
+    }
+    // Held write responses go out now: this freeze dump covers them.
+    snapshotHold.releaseHeld();
+    // New writes now get 503; writes already in a handler finish first, so the dump includes them.
+    if (!(await snapshotHold.drain(20_000))) {
+      console.warn(`deploy freeze: ${snapshotHold.inHandler()} write(s) still running after 20 s; dumping anyway`);
     }
     const snap = await runSnapshot();
     if (!snap.ok) {

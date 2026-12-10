@@ -54,7 +54,7 @@ function setup(uploads: string, meta = '{}') {
   fs.writeFileSync(path.join(dir, 'bin', 'curl'), FAKE_CURL, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'wijaha.dump'), 'dump!');
   fs.writeFileSync(path.join(dir, 'gen'), '111\n');
-  const env: NodeJS.ProcessEnv & Record<'SNAP' | 'GENFILE' | 'PUT_OUT' | 'LOCK', string> = {
+  const env: NodeJS.ProcessEnv & Record<'SNAP' | 'GENFILE' | 'PUT_OUT' | 'LOCK' | 'LSNFILE' | 'STOPPING' | 'FROZEN', string> = {
     ...process.env,
     PATH: `${path.join(dir, 'bin')}:${process.env.PATH}`,
     FAKE_DIR: dir,
@@ -66,10 +66,15 @@ function setup(uploads: string, meta = '{}') {
     PUT_OUT: path.join(dir, 'put'),
     LOCK: path.join(dir, 'lock'),
     PGBIN: path.join(dir, 'bin'),
+    LSNFILE: path.join(dir, 'lsn'),
+    STOPPING: path.join(dir, 'stopping'),
+    FROZEN: path.join(dir, 'frozen'),
   };
   // pg_dump writes a dump; pg_restore --list accepts it unless the dump says "corrupt"
   fs.writeFileSync(path.join(dir, 'bin', 'pg_dump'), '#!/bin/sh\nwhile [ $# -gt 1 ]; do shift; done; printf "%s" "${FAKE_DUMP:-dump!}" > "$1"\n', { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'bin', 'pg_restore'), '#!/bin/sh\nwhile [ $# -gt 1 ]; do shift; done; if grep -q corrupt "$1"; then echo "pg_restore: error: input file does not appear to be a valid archive" >&2; exit 1; fi\n', { mode: 0o755 });
+  // psql answers the WAL position query with $FAKE_LSN (fails when it is empty)
+  fs.writeFileSync(path.join(dir, 'bin', 'psql'), '#!/bin/sh\n[ -n "${FAKE_LSN:-}" ] || exit 2\necho "$FAKE_LSN"\n', { mode: 0o755 });
   const run = (body: string) => spawnSync('sh', ['-c', `. "${SCRIPT}"; ${body}`], { env, encoding: 'utf8' });
   const gen = () => fs.readFileSync(path.join(dir, 'gen'), 'utf8').trim();
   const uploadsSeen = () => fs.readFileSync(path.join(dir, 'uploads'), 'utf8').trim().split('\n');
@@ -244,4 +249,157 @@ test('snapshot: the SIGTERM "final" run with a hanging upload stays under 9 s', 
   assert.notEqual(r.status, 0);
   assert.ok(secs < 9, `took ${secs} s`);
   assert.match(r.stderr, /upload HTTP 000, curl exit 28/);
+});
+
+test('snapshot: a saved dump records the WAL position it covers; a failed one does not', () => {
+  const t = setup('ok,timeout', JSON.stringify({ generation: '1', md5Hash: 'other' }));
+  t.env.FAKE_LSN = '0/1A2B3C';
+  assert.match(t.run('dump_db 1; echo "rc=$?"').stdout, /rc=0/);
+  assert.equal(fs.readFileSync(t.env.LSNFILE, 'utf8').trim(), '0/1A2B3C');
+  t.env.FAKE_LSN = '0/FFFFFF';
+  assert.match(t.run('dump_db 1; echo "rc=$?"').stdout, /rc=1/);
+  assert.equal(fs.readFileSync(t.env.LSNFILE, 'utf8').trim(), '0/1A2B3C', 'unchanged after a failed upload');
+});
+
+test('snapshot: with no readable WAL position the recorded one is dropped (the next write snapshots)', () => {
+  const t = setup('ok');
+  fs.writeFileSync(t.env.LSNFILE, '0/1\n');
+  t.env.FAKE_LSN = '';
+  assert.match(t.run('dump_db 1; echo "rc=$?"').stdout, /rc=0/);
+  assert.equal(fs.existsSync(t.env.LSNFILE), false);
+});
+
+test('snapshot: "request" mode saves once with the request limits', () => {
+  const t = setup('ok');
+  t.env.STATE_BUCKET = 'b';
+  t.env.FAKE_LSN = '0/42';
+  const r = spawnSync('sh', [SCRIPT, 'request'], { env: t.env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /snapshot saved \( *5 bytes\)/);
+  assert.equal(fs.readFileSync(t.env.LSNFILE, 'utf8').trim(), '0/42');
+  const calls = fs.readFileSync(path.join(t.dir, 'calls'), 'utf8').trim().split('\n');
+  assert.ok(calls.some((c) => c.startsWith('4 ') && c.includes('/upload/')), `upload capped at 4 s: ${calls.join(' | ')}`);
+  assert.ok(calls.some((c) => c.startsWith('2 ') && c.includes('metadata.google.internal')), 'token capped at 2 s');
+});
+
+test('snapshot: "request" mode fails after one attempt without sleeping between retries', () => {
+  const t = setup('timeout', JSON.stringify({ generation: '1', md5Hash: 'other' }));
+  t.env.STATE_BUCKET = 'b';
+  const start = Date.now();
+  const r = spawnSync('sh', [SCRIPT, 'request'], { env: t.env, encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /snapshot attempt 1\/1 failed: upload HTTP 000, curl exit 28/);
+  assert.ok(Date.now() - start < 3000);
+  assert.deepEqual(t.uploadsSeen().length, 1);
+});
+
+test('snapshot: "request" mode leaves the snapshot to the freeze or to SIGTERM', () => {
+  for (const [file, content, why] of [
+    ['FROZEN', String(Math.floor(Date.now() / 1000) + 600), /deploy freeze active/],
+    ['STOPPING', '', /shutting down/],
+  ] as const) {
+    const t = setup('ok');
+    t.env.STATE_BUCKET = 'b';
+    fs.writeFileSync(t.env[file], content);
+    const r = spawnSync('sh', [SCRIPT, 'request'], { env: t.env, encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /snapshot skipped/);
+    assert.match(r.stdout, why);
+    assert.equal(fs.existsSync(path.join(t.dir, 'uploads')), false, 'nothing uploaded');
+  }
+});
+
+test('entrypoint: no periodic background dumper; SIGTERM marks the instance as stopping first', () => {
+  const ep = fs.readFileSync(path.join(import.meta.dirname, 'entrypoint.sh'), 'utf8');
+  assert.doesNotMatch(ep, /sleep 45/);
+  assert.doesNotMatch(ep, /while true/);
+  const sigterm = ep.slice(ep.indexOf('SIGTERM: final snapshot'));
+  const at = (needle: string) => sigterm.indexOf(needle);
+  assert.ok(at(': > "$STOPPING"') > 0 && at(': > "$STOPPING"') < at('settle_requests 12'), 'stopping marker, then settle');
+  assert.ok(at('settle_requests 12') < at('snapshot.sh" final'), 'settle before the final run');
+  assert.match(sigterm, /timeout -k 0\.3 7 sh/, '1.2 s settle + 7 s final + 0.3 s kill = 8.5 s, 1.5 s before SIGKILL');
+});
+
+test('snapshot: "request" mode caps the 412 copy at 2 s (was 30 s)', () => {
+  const t = setup('e412,ok');
+  t.env.STATE_BUCKET = 'b';
+  const r = spawnSync('sh', [SCRIPT, 'request'], { env: t.env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const calls = fs.readFileSync(path.join(t.dir, 'calls'), 'utf8').trim().split('\n');
+  const copy = calls.find((c) => c.includes('copyTo'));
+  assert.ok(copy?.startsWith('2 '), `copyTo capped at 2 s: ${copy}`);
+});
+
+test('snapshot: the SIGTERM "final" run uploads nothing when nothing changed since the last save', () => {
+  const t = setup('ok');
+  t.env.STATE_BUCKET = 'b';
+  t.env.FAKE_LSN = '0/77';
+  fs.writeFileSync(t.env.LSNFILE, '0/77\n');
+  const r = spawnSync('sh', [SCRIPT, 'final'], { env: t.env, encoding: 'utf8' });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /snapshot skipped: nothing changed/);
+  assert.equal(fs.existsSync(path.join(t.dir, 'uploads')), false);
+  t.env.FAKE_LSN = '0/78';
+  const r2 = spawnSync('sh', [SCRIPT, 'final'], { env: t.env, encoding: 'utf8' });
+  assert.equal(r2.status, 0, r2.stderr);
+  assert.match(r2.stdout, /snapshot saved/);
+});
+
+test('snapshot: settle_requests waits for running write handlers, bounded', () => {
+  const t = setup('ok');
+  const writes = path.join(t.dir, 'writes');
+  fs.writeFileSync(writes, '1');
+  let start = Date.now();
+  let r = spawnSync('sh', ['-c', `. "${SCRIPT}"; ( sleep 0.4; echo 0 > "${writes}" ) & settle_requests 30; echo settled`], { env: { ...t.env, WRITES: writes, REQPGID: path.join(t.dir, 'pg') }, encoding: 'utf8' });
+  assert.match(r.stdout, /settled/);
+  let secs = (Date.now() - start) / 1000;
+  assert.ok(secs >= 0.3 && secs < 2.5, `waited for the handler (${secs} s)`);
+  fs.writeFileSync(writes, '2');
+  start = Date.now();
+  r = spawnSync('sh', ['-c', `. "${SCRIPT}"; settle_requests 3; echo settled`], { env: { ...t.env, WRITES: writes, REQPGID: path.join(t.dir, 'pg') }, encoding: 'utf8' });
+  secs = (Date.now() - start) / 1000;
+  assert.ok(secs < 1.5, `bounded (${secs} s)`);
+  assert.match(r.stderr, /2 write\(s\) still running/);
+});
+
+test('snapshot: settle_requests kills a request snapshot in flight, so the final dump reaps its lock at once', async () => {
+  const t = setup('ok');
+  const pg = path.join(t.dir, 'pg');
+  // A "request snapshot" started exactly as server.ts starts one (spawn detached = its own process
+  // group, runSnapshotScript): it holds the lock and has a hanging child (a stuck curl).
+  const req = spawn('sh', ['-c', `ln -s $$ "${t.env.LOCK}"; sleep 30 & echo $! > "${t.dir}/kid"; wait`], { detached: true, stdio: 'ignore' });
+  fs.writeFileSync(pg, String(req.pid));
+  for (let i = 0; i < 100 && !fs.existsSync(path.join(t.dir, 'kid')); i++) await new Promise((r) => setTimeout(r, 20));
+  const kid = Number(fs.readFileSync(path.join(t.dir, 'kid'), 'utf8'));
+  const exited = new Promise((r) => req.once('exit', r));
+  try {
+    const r = spawnSync('sh', ['-c', `
+      . "${SCRIPT}"
+      settle_requests 1
+      sleep 0.2
+      my_pid; LOCK_WAIT=1 lock_take "$MY_PID" && echo took`], { env: { ...t.env, REQPGID: pg, WRITES: path.join(t.dir, 'w') }, encoding: 'utf8', timeout: 20_000 });
+    assert.match(r.stdout, /stopped the request snapshot in flight \(process group \d+/);
+    await exited;
+    await new Promise((res) => setTimeout(res, 100));
+    assert.throws(() => process.kill(kid, 0), 'the hanging child is gone too');
+    assert.match(r.stdout, /took/);
+    assert.match(r.stderr, /took over a stale lock/);
+    assert.equal(fs.existsSync(pg), false);
+  } finally {
+    try {
+      process.kill(-req.pid!, 'SIGKILL');
+    } catch {
+      /* gone */
+    }
+  }
+});
+
+test('snapshot: settle_requests leaves alone a recorded group that no longer exists', () => {
+  const t = setup('ok');
+  const pg = path.join(t.dir, 'pg');
+  fs.writeFileSync(pg, deadPid());
+  const r = spawnSync('sh', ['-c', `. "${SCRIPT}"; settle_requests 1; echo done`], { env: { ...t.env, REQPGID: pg, WRITES: path.join(t.dir, 'w') }, encoding: 'utf8' });
+  assert.match(r.stdout, /done/);
+  assert.doesNotMatch(r.stdout, /stopped/);
+  assert.equal(fs.existsSync(pg), false);
 });
