@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { autoTimeOfDay, coffeeOrder, compactPoint, lightLevel, pathFractions, smoothPath, tiltToward } from './majlis-geometry.ts';
-import { layoutLabels } from './label-layout.ts';
+import { autoTimeOfDay, coffeeOrder, compactFurniture, compactPoint, lightLevel, pathFractions, smoothPath, tiltToward } from './majlis-geometry.ts';
+import { layoutLabels, reach, straddles } from './label-layout.ts';
 import { planLayout, fromPercent, toPercent } from './seating.ts';
 
 test('light is brightest at rank 2 and falls off smoothly', () => {
@@ -65,6 +65,35 @@ test('labels never overlap each other or other seats, at phone font sizes, with 
       }
     }
   }
+});
+
+test('furniture edges and coffee badges: names stay beside their seats and edge-awareness only helps', () => {
+  const sets = [
+    ['المضيف', 'ريم الكندري', 'سالم العنزي', 'نورة السالم', 'يوسف الراشد', 'خالد المطيري', 'ماجد الصباح', 'ليلى الحمد'],
+    ['المضيف', 'عبدالرحمن بن محمد المطيري', 'مشاري عبدالعزيز الحمدان', 'نورة السالم', 'سلطان بن خالد القاسمي', 'ليلى الحمد', 'فيصل بن تركي العنزي', 'ريم الكندري'],
+  ];
+  for (const names of sets) for (const f of [19, 21]) {
+    const plan = planLayout('majlis', names.length);
+    const edgeRects = compactFurniture(plan.furniture).flatMap((x) => (x.kind === 'rrect' ? [{ x: x.x, y: x.y, w: x.w, h: x.h }] : []));
+    const pts = plan.seats.map((s, i) => ({ id: String(s.rank), ...compactPoint(s.x, s.y), text: names[i] }));
+    const avoidCircles = pts.map((p) => ({ x: p.x + 20, y: p.y + 20, r: f * 0.78 * 0.7 + 6 }));
+    const base = { fontSize: f, seatRadius: 23, bounds: { x: 14, y: 14, w: 512, h: 492 }, avoidCircles };
+    const crossings = (m: ReturnType<typeof layoutLabels>) => [...m.values()].reduce((n, l) => n + edgeRects.filter((e) => straddles(l.box, e)).length, 0);
+    const aware = layoutLabels(pts, { ...base, edgeRects });
+    assert.ok(crossings(aware) <= crossings(layoutLabels(pts, base)), `edge crossings got worse (f=${f})`);
+    for (const l of aware.values()) {
+      const i = plan.seats.findIndex((s) => String(s.rank) === l.id);
+      assert.ok(reach(l.box, pts[i]) <= 23 + 5 + f * 1.18 * 1.5 + 1, `label ${l.id} drifted from its seat (f=${f})`);
+      assert.equal(l.lines.join(' ').replace(/\s+/g, ' '), names[i], 'name is never shortened');
+    }
+  }
+});
+
+test('straddles: wholly inside or wholly outside is fine, crossing the edge is not', () => {
+  const e = { x: 100, y: 100, w: 100, h: 100 };
+  assert.equal(straddles({ x: 110, y: 110, w: 40, h: 20 }, e), false);
+  assert.equal(straddles({ x: 10, y: 110, w: 40, h: 20 }, e), false);
+  assert.equal(straddles({ x: 80, y: 110, w: 40, h: 20 }, e), true);
 });
 
 test('percent helpers stay consistent', () => {

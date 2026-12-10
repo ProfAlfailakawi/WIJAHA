@@ -31,6 +31,11 @@ export interface LabelOptions {
   bounds: Rect;
   avoidRects?: Rect[];
   avoidCircles?: Circle[];
+  /**
+   * Furniture whose edge a label must never straddle: a label sits wholly on a piece or wholly off it.
+   * When the natural spot crosses an edge, spots just beyond that edge are tried.
+   */
+  edgeRects?: Rect[];
   measure?: (s: string) => number;
   gap?: number;
 }
@@ -95,6 +100,10 @@ const outside = (r: Rect, b: Rect): number => {
   return dx + dy > 0 ? 400 + (dx + dy) * 4 : 0;
 };
 
+/** Distance from a seat's centre to the nearest point of a label box. */
+export const reach = (r: Rect, s: { x: number; y: number }): number =>
+  Math.hypot(Math.max(r.x - s.x, 0, s.x - r.x - r.w), Math.max(r.y - s.y, 0, s.y - r.y - r.h));
+
 export function layoutLabels(seats: LabelSeat[], opts: LabelOptions): Map<string, LabelPlacement> {
   const { fontSize: f, seatRadius: R, bounds } = opts;
   const gap = opts.gap ?? 5;
@@ -126,12 +135,46 @@ export function layoutLabels(seats: LabelSeat[], opts: LabelOptions): Map<string
         { align: 'right', rect: { x: seat.x - R - gap - w, y: seat.y - h / 2, w, h }, pen: 2 },
         { align: 'center', rect: { x: seat.x - w / 2, y: seat.y - R - gap - h, w, h }, pen: 4 },
       ];
-      for (const c of cands) {
+      // Where a spot crosses a piece of furniture, also try the spots just beyond (or snug inside) each side of it,
+      // two rounds deep so a spot that clears one piece but lands on the next is moved again.
+      const edges = opts.edgeRects ?? [];
+      const extra: typeof cands = [];
+      let frontier = cands;
+      for (let round = 0; round < 2 && edges.length > 0; round++) {
+        const next: typeof cands = [];
+        for (const c of frontier) {
+          for (const e of edges) {
+            if (!straddles(c.rect, e)) continue;
+            const em = 4;
+            const pen = c.pen + 3;
+            const cx = seat.x - w / 2;
+            next.push(
+              { align: 'left', rect: { ...c.rect, x: e.x + e.w + em }, pen },
+              { align: 'right', rect: { ...c.rect, x: e.x - em - w }, pen },
+              { align: 'center', rect: { x: cx, y: e.y + e.h + em, w, h }, pen },
+              { align: 'center', rect: { x: cx, y: e.y - em - h, w, h }, pen },
+            );
+            if (w <= e.w - 2 * em) {
+              next.push(
+                { align: 'left', rect: { ...c.rect, x: e.x + em }, pen: pen + 1 },
+                { align: 'right', rect: { ...c.rect, x: e.x + e.w - em - w }, pen: pen + 1 },
+                { align: 'center', rect: { ...c.rect, x: Math.max(e.x + em, Math.min(cx, e.x + e.w - em - w)) }, pen: pen + 1 },
+              );
+            }
+          }
+        }
+        // A name must stay beside its own seat: crossing an edge is better than jumping across the room.
+        extra.push(...next.filter((c) => reach(c.rect, seat) <= R + gap + lh * 1.5));
+        frontier = next;
+      }
+      for (const c of [...cands, ...extra]) {
         // Keep inside the room: slide sideways before giving up.
         const r = { ...c.rect };
         if (r.x < bounds.x) r.x = bounds.x;
         if (r.x + r.w > bounds.x + bounds.w) r.x = bounds.x + bounds.w - r.w;
         let score = c.pen + vi * 6 + w * 0.06 + outside(r, bounds);
+        score += Math.hypot(r.x + r.w / 2 - seat.x, r.y + r.h / 2 - seat.y) * 0.04;
+        for (const e of edges) if (straddles(r, e)) score += 250; // cosmetic: always yields to a real collision (400+)
         const hit = (area: number) => (area > 0 ? 400 + area * 2 : 0);
         for (const o of placed) score += hit(overlapArea(r, { x: o.x - 3, y: o.y - 2, w: o.w + 6, h: o.h + 4 }));
         for (const k of seatCircles) if (k.id !== seat.id) score += hit(circleHits(r, k));
@@ -153,6 +196,14 @@ export function layoutLabels(seats: LabelSeat[], opts: LabelOptions): Map<string
     }
   }
   return out;
+}
+
+/** True when the label box crosses the outline of `e` (partly on it, partly off it). */
+export function straddles(r: Rect, e: Rect, m = 2): boolean {
+  const touch = overlapArea(r, { x: e.x - m, y: e.y - m, w: e.w + 2 * m, h: e.h + 2 * m }) > 0;
+  if (!touch) return false;
+  const inside = r.x >= e.x + m && r.y >= e.y + m && r.x + r.w <= e.x + e.w - m && r.y + r.h <= e.y + e.h - m;
+  return !inside;
 }
 
 /** Honorifics removed, nothing truncated (kept for the few callers that want a compact form). */

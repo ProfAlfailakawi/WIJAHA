@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Award, BarChart3, BookOpen, Check, Clock, Gift, Handshake, MapPin, Mic, Plane, Play, Users, Utensils, type LucideIcon,
+  Award, BarChart3, BookOpen, Check, Clock, MapPin, Play,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { ExpertBridgeCard } from '../components/result-blocks/ResultBlocks';
@@ -10,13 +10,11 @@ import {
   Button,
   DemoContentNotice,
   ErrorBanner,
-  Skeleton,
 } from '../components/ui/Primitives';
+import { LevelStars, PolishEmpty, PolishShimmer, RankSeal, ScenarioScene, sceneFor } from '../components/ui/PolishArt';
 import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import type { CompetencyCode, ScenarioNode, SimulationReport } from '../shared/types';
-
-const SCENARIO_ICONS: LucideIcon[] = [Handshake, Utensils, Mic, Plane, Gift, Users];
 
 interface ScenarioSummary {
   id: string;
@@ -52,33 +50,34 @@ export function PracticeListPage() {
 
   return (
     <AppShell>
-      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <header className="wj-page-head justify-between flex-wrap">
           <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{t.practice.title}</h1>
           <DemoContentNotice text={t.practice.demoTag} compact />
         </header>
 
         {loading ? (
-          <div className="wj-itemgrid">
-            <Skeleton className="h-32" />
-            <Skeleton className="h-32" />
-          </div>
+          <PolishShimmer count={3} tall />
+        ) : scenarios.length === 0 ? (
+          <PolishEmpty kind="scenarios" title={locale === 'ar' ? 'لا مواقف متاحة الآن' : 'No scenarios right now'} />
         ) : (
-          <ul className="wj-itemgrid">
+          <ul className="pl-gallery">
             {scenarios.map((sc, i) => {
-              const Icon = SCENARIO_ICONS[i % SCENARIO_ICONS.length];
+              const title = locale === 'ar' ? sc.titleAr : sc.titleEn;
               return (
                 <li key={sc.id}>
-                  <Link to={`/practice/${sc.id}`} className="wj-item" data-testid={`scenario-${sc.id}`}>
-                    <span className="wj-item-icon"><Icon className="w-6 h-6" aria-hidden="true" /></span>
-                    <span className="wj-item-body">
-                      <span className="wj-item-title">{locale === 'ar' ? sc.titleAr : sc.titleEn}</span>
-                      <span className="wj-item-badges">
-                        <span className="wj-tag">{levelLabel(sc.level)}</span>
-                        <span className="wj-tag tabular-nums"><Clock className="w-5 h-5" aria-hidden="true" />{sc.estimatedMinutes} {t.practice.minutes}</span>
+                  <Link to={`/practice/${sc.id}`} className="pl-sc pl-paper" data-testid={`scenario-${sc.id}`}>
+                    <span className="pl-sc-art">
+                      <ScenarioScene kind={sceneFor(`${sc.titleAr} ${sc.titleEn}`, i)} />
+                      <span className="pl-sc-no tabular-nums" aria-hidden="true">{i + 1}</span>
+                    </span>
+                    <span className="pl-sc-body">
+                      <span className="pl-sc-title pl-serif">{title}</span>
+                      <span className="pl-sc-meta">
+                        <LevelStars level={Math.min(3, Math.max(1, sc.level))} label={levelLabel(sc.level)} />
+                        <span className="pl-dur"><Clock className="w-5 h-5" aria-hidden="true" />{sc.estimatedMinutes} {t.practice.minutes}</span>
                       </span>
                     </span>
-                    <Play className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" aria-hidden="true" />
                   </Link>
                 </li>
               );
@@ -207,7 +206,7 @@ export function SimulationRunnerPage() {
       <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         {errorMsg && <ErrorBanner message={errorMsg} />}
 
-        {!scenario && !errorMsg && <Skeleton className="h-64 w-full" />}
+        {!scenario && !errorMsg && <PolishShimmer count={1} tall />}
 
         {scenario && currentNode && (
           <>
@@ -218,20 +217,20 @@ export function SimulationRunnerPage() {
                   {t.practice.progress}: {currentIndex + 1} / {playableNodes.length}
                 </span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
-                {locale === 'ar' ? scenario.titleAr : scenario.titleEn}
-              </h1>
-              <div className="h-1.5 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
-                <div
-                  className="h-full bg-[var(--gold)] transition-all duration-200"
-                  style={{ width: `${progressPct}%` }}
-                />
+              <div className="pl-run-head">
+                <ScenarioScene kind={sceneFor(`${scenario.titleAr} ${scenario.titleEn}`, 0)} />
+                <h1 className="pl-serif text-2xl font-bold text-[var(--ink)]">
+                  {locale === 'ar' ? scenario.titleAr : scenario.titleEn}
+                </h1>
+              </div>
+              <div className="pl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPct}>
+                <i style={{ width: `${progressPct}%` }} />
               </div>
             </header>
 
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-5">
+            <section className="pl-paper pl-pad space-y-5">
               {currentNode.persona && (
-                <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 text-xs space-y-0.5">
+                <div className="pl-persona flex-col !items-start !gap-0.5 text-xs">
                   <p className="font-bold text-[var(--ink)]">
                     {locale === 'ar' ? currentNode.persona.nameAr : currentNode.persona.nameEn} ·{' '}
                     <span className="text-[var(--gold-ink)]">
@@ -258,12 +257,9 @@ export function SimulationRunnerPage() {
                           <button
                             key={opt.id}
                             type="button"
+                            aria-pressed={active}
                             onClick={() => setSelectedOptionId(opt.id)}
-                            className={`w-full text-start p-4 rounded-xl border transition-colors text-sm leading-relaxed cursor-pointer ${
-                              active
-                                ? 'border-[var(--gold)] bg-[var(--surface-2)] text-[var(--ink)] font-normal'
-                                : 'border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] hover:bg-[var(--surface-2)]/60'
-                            }`}
+                            className="pl-opt"
                           >
                             {locale === 'ar' ? opt.textAr : opt.textEn}
                           </button>
@@ -304,7 +300,7 @@ export function SimulationRunnerPage() {
                   </Button>
                 </form>
               ) : (
-                <div className="rounded-xl border border-[var(--gold)]/55 bg-[var(--surface-2)] p-5 space-y-4">
+                <div className="pl-feedback space-y-4">
                   <div className="flex items-start gap-2.5">
                     <BookOpen className="w-5 h-5 text-[var(--gold-ink)] shrink-0 mt-1" />
                     <div className="space-y-1.5">
@@ -357,18 +353,24 @@ export function SimulationReportPage() {
     <AppShell>
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-7">
         {error && <ErrorBanner message={error} />}
-        {!report && !error && <Skeleton className="h-72 w-full" />}
+        {!report && !error && <PolishShimmer count={1} tall />}
 
         {report && (
           <>
-            <header className="space-y-2">
-              <DemoContentNotice text={t.practice.demoTag} compact />
-              <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">
-                {t.practice.reportTitle}
-              </h1>
-              <p className="text-sm text-[var(--ink-2)]">
-                {locale === 'ar' ? report.scenarioTitleAr : report.scenarioTitleEn}
-              </p>
+            <header className="pl-report-head pl-paper pl-pad">
+              <RankSeal
+                value={`${report.competencyBreakdown.length}/7`}
+                caption={locale === 'ar' ? 'كفايات' : 'assessed'}
+              />
+              <div className="space-y-2">
+                <DemoContentNotice text={t.practice.demoTag} compact />
+                <h1 className="pl-serif text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+                  {t.practice.reportTitle}
+                </h1>
+                <p className="text-sm text-[var(--ink-2)]">
+                  {locale === 'ar' ? report.scenarioTitleAr : report.scenarioTitleEn}
+                </p>
+              </div>
             </header>
 
             {/* Mandatory Methodology Disclaimer (Section 14.3) */}
@@ -396,7 +398,7 @@ export function SimulationReportPage() {
             />
 
             {/* Competency Infographic Breakdown (No single aggregate score headline!) */}
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <section className="pl-paper pl-pad grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               {/* SVG Radar Polygon Infographic */}
               <div className="md:col-span-5 flex justify-center">
                 <CompetencyRadarSvg items={report.competencyBreakdown} />
@@ -414,7 +416,7 @@ export function SimulationReportPage() {
                         {cb.score} / {cb.maxScore} ({cb.pct}%)
                       </span>
                     </div>
-                    <div className="h-2.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
+                    <div className="pl-bar">
                       <div
                         className={`h-full rounded-full ${
                           cb.pct >= 75
@@ -433,7 +435,7 @@ export function SimulationReportPage() {
 
             {/* Longitudinal Trend SVG Chart (if multiple runs recorded) */}
             {report.historyPoints && report.historyPoints.length > 1 && (
-              <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-3">
+              <section className="pl-paper pl-pad space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]">
                   <BarChart3 className="w-5 h-5 text-[var(--gold-ink)]" />
                   <span>{t.practice.progressOverTime}</span>
@@ -461,7 +463,7 @@ export function SimulationReportPage() {
 
             {/* Strengths & Improvement Gaps */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
+              <section className="pl-paper pl-pad space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold text-[var(--success)]">
                   <Award className="w-5 h-5" />
                   <span>{t.practice.strengthsTitle}</span>
@@ -476,7 +478,7 @@ export function SimulationReportPage() {
                 </ul>
               </section>
 
-              <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
+              <section className="pl-paper pl-pad space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold text-[var(--gold-ink)]">
                   <MapPin className="w-5 h-5" />
                   <span>{t.practice.gapsTitle}</span>
@@ -503,7 +505,7 @@ export function SimulationReportPage() {
             </div>
 
             {/* Step-by-Step Protocol Explanations */}
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4">
+            <section className="pl-paper pl-pad space-y-4">
               <h2 className="text-base font-bold text-[var(--ink)]">
                 {t.practice.whyCorrectTitle}
               </h2>

@@ -14,22 +14,42 @@ export const PAGE_H = 1123;
 const isArabic = (s: string) => /[؀-ۿ]/.test(s);
 const FONT = "Alexandria, 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif";
 
+/** At most two balanced lines, broken between words; only an extreme name is ellipsised. */
+export function cardLines(text: string, perLine: number): string[] {
+  const t = text.trim().replace(/\s+/g, ' ');
+  if (t.length <= perLine) return t ? [t] : [];
+  const words = t.split(' ');
+  let first = t;
+  let second = '';
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(' ');
+    const b = words.slice(i).join(' ');
+    if (Math.max(a.length, b.length) < Math.max(first.length, second.length)) { first = a; second = b; }
+  }
+  const max = Math.round(perLine * 1.35);
+  const clip = (s: string) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
+  return second ? [clip(first), clip(second)] : [clip(first)];
+}
+
 function Face({ person, cx, cy, w, h, locale }: { person: CardPerson; cx: number; cy: number; w: number; h: number; locale: string }) {
-  const name = person.name.length > 26 ? `${person.name.slice(0, 25)}…` : person.name;
-  const title = person.title.length > 40 ? `${person.title.slice(0, 39)}…` : person.title;
-  const dirName = isArabic(name) ? 'rtl' : 'ltr';
-  const dirTitle = isArabic(title) ? 'rtl' : 'ltr';
+  const names = cardLines(person.name, 24);
+  const titles = cardLines(person.title, 40);
+  const longest = Math.max(...names.map((n) => n.length), 0);
+  const nameSize = names.length > 1 ? (longest > 24 ? 17 : 19) : longest > 18 ? 25 : 31;
+  const dirOf = (s: string) => (isArabic(s) ? 'rtl' : 'ltr');
   return (
     <g>
-      <text x={cx} y={cy - h * 0.08} textAnchor="middle" fontSize={name.length > 18 ? 25 : 31} fontWeight="700" fill="var(--fx-navy)" style={{ direction: dirName, unicodeBidi: 'plaintext' }}>
-        {name}
-      </text>
-      {title && (
-        <text x={cx} y={cy + h * 0.1} textAnchor="middle" fontSize="17" fill="var(--fx-navy-2)" style={{ direction: dirTitle, unicodeBidi: 'plaintext' }}>
-          {title}
+      {names.map((n, i) => (
+        <text key={i} x={cx} y={names.length > 1 ? cy - h * 0.23 + i * h * 0.19 : cy - h * 0.08} textAnchor="middle" fontSize={nameSize} fontWeight="700" fill="var(--fx-navy)" style={{ direction: dirOf(n), unicodeBidi: 'plaintext' }}>
+          {n}
         </text>
-      )}
-      <line x1={cx - w * 0.22} y1={cy + h * 0.2} x2={cx + w * 0.22} y2={cy + h * 0.2} stroke="var(--fx-gold)" strokeWidth="1.6" />
+      ))}
+      {titles.map((t, i) => (
+        <text key={i} x={cx} y={cy + h * (titles.length > 1 ? 0.09 + i * 0.11 : names.length > 1 ? 0.15 : 0.1)} textAnchor="middle" fontSize={titles.length > 1 ? 13 : 17} fill="var(--fx-navy-2)" style={{ direction: dirOf(t), unicodeBidi: 'plaintext' }}>
+          {t}
+        </text>
+      ))}
+      <line x1={cx - w * 0.22} y1={cy + h * 0.23} x2={cx + w * 0.22} y2={cy + h * 0.23} stroke="var(--fx-gold)" strokeWidth="1.6" />
       <text x={cx} y={cy + h * 0.36} textAnchor="middle" fontSize="12" letterSpacing="3" fill="var(--fx-gold-deep)" style={{ direction: 'ltr' }}>
         {tr(locale, 'وجاهة', 'WIJAHA')} · {person.rank}
       </text>
