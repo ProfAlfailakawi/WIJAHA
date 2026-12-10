@@ -151,18 +151,18 @@ test('snapshot: a live lock holder is waited for, then the attempt gives up with
 });
 
 test('snapshot: contenders racing to take over a stale lock never hold it at the same time', async () => {
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < 4; round++) {
     const t = setup('ok');
     fs.symlinkSync(deadPid(), t.env.LOCK);
     const log = path.join(t.dir, 'held');
-    const body = `my_pid; me="$MY_PID"; lock_take "$me" || exit 1; echo "in $me" >> "${log}"; sleep 0.3; echo "out $me" >> "${log}"; lock_release "$me"`;
+    const body = `my_pid; me="$MY_PID"; lock_take "$me" || exit 1; echo "in $me" >> "${log}"; sleep 0.1; echo "out $me" >> "${log}"; lock_release "$me"`;
     const runOne = () => new Promise<number>((resolve) => {
       spawn('sh', ['-c', `. "${SCRIPT}"; LOCK_WAIT=10; ${body}`], { env: t.env, stdio: 'ignore' }).on('exit', (c) => resolve(c ?? 1));
     });
-    const codes = await Promise.all([runOne(), runOne(), runOne(), runOne()]);
-    assert.deepEqual(codes, [0, 0, 0, 0]);
+    const codes = await Promise.all([runOne(), runOne(), runOne(), runOne(), runOne(), runOne()]);
+    assert.deepEqual(codes, [0, 0, 0, 0, 0, 0]);
     const lines = fs.readFileSync(log, 'utf8').trim().split('\n');
-    assert.equal(lines.length, 8);
+    assert.equal(lines.length, 12);
     for (let i = 0; i < lines.length; i += 2) {
       const [a, pa] = lines[i].split(' '), [b, pb] = lines[i + 1].split(' ');
       assert.deepEqual([a, b, pa], ['in', 'out', pb], `overlap in ${lines.join(', ')}`);

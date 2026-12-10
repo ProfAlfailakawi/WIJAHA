@@ -106,23 +106,31 @@ my_pid() { f="$(mktemp)"; sh -c 'echo $PPID' > "$f"; MY_PID="$(cat "$f")"; rm -f
 # One dump at a time (the dumper loop, the SIGTERM handler and the deploy freeze can overlap).
 # The lock is a symlink created with `ln -s <pid>`: creation and the holder pid are one atomic step, so
 # there is never a lock without a pid. A lock whose holder died (the SIGTERM handler kills the periodic
-# dumper mid-upload; execFile kills a timed-out freeze) is taken over with a rename, which only one
-# contender can win; the winner checks it renamed the lock it judged stale, and puts back a live one.
+# dumper mid-upload; execFile kills a timed-out freeze) is removed only by a contender holding the reap
+# guard (also an `ln -s` lock), which re-reads the holder under the guard first. Takeovers are therefore
+# serialised, and a live lock is never removed: nothing but its holder or a guarded reaper removes it.
+lock_reap() {
+  stale="$1"; me="$2"
+  if ! ln -s "$me" "$LOCK.reap" 2>/dev/null; then
+    g="$(readlink "$LOCK.reap" 2>/dev/null || true)"
+    # A reaper that died holding the guard: drop the guard; the next round takes it.
+    if [ -n "$g" ] && ! kill -0 "$g" 2>/dev/null && mv "$LOCK.reap" "$LOCK.reap.dead.$me" 2>/dev/null; then
+      [ "$(readlink "$LOCK.reap.dead.$me" 2>/dev/null)" = "$g" ] || ln -s "$(readlink "$LOCK.reap.dead.$me")" "$LOCK.reap" 2>/dev/null || true
+      rm -f "$LOCK.reap.dead.$me"
+    fi
+    return 1
+  fi
+  if [ "$(readlink "$LOCK" 2>/dev/null || true)" = "$stale" ]; then
+    rm -f "$LOCK" && echo "snapshot: took over a stale lock from dead pid $stale" >&2
+  fi
+  rm -f "$LOCK.reap"
+}
 lock_take() {
   me="$1"; w=0
   while ! ln -s "$me" "$LOCK" 2>/dev/null; do
     holder="$(readlink "$LOCK" 2>/dev/null || true)"
     if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
-      if mv "$LOCK" "$LOCK.stale.$me" 2>/dev/null; then
-        got="$(readlink "$LOCK.stale.$me" 2>/dev/null || true)"
-        rm -f "$LOCK.stale.$me"
-        if [ "$got" = "$holder" ]; then
-          echo "snapshot: took over a stale lock from dead pid $holder" >&2
-        elif [ -n "$got" ]; then
-          # Lost a race: another contender replaced the stale lock first and this rename moved its live lock.
-          ln -s "$got" "$LOCK" 2>/dev/null || echo "snapshot: WARNING could not restore the live lock of pid $got" >&2
-        fi
-      fi
+      lock_reap "$holder" "$me" || sleep 0.1
       continue
     fi
     w=$((w + 1)); [ "$w" -le "$LOCK_WAIT" ] || { echo "snapshot FAILED: another dump (pid ${holder:-?}) held the lock for $LOCK_WAIT s" >&2; return 1; }
