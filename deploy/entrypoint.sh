@@ -69,14 +69,27 @@ if [ -n "$BUCKET" ]; then
   ) &
   DUMPER_PID=$!
 fi
+DUMPER_PID="${DUMPER_PID:-}"
 
 shutdown() {
   if [ -n "$BUCKET" ] && frozen; then
     echo "SIGTERM: deploy freeze active, the freeze snapshot is final (the next revision restored it)"
-    kill "$DUMPER_PID" 2>/dev/null || true
+    stop_dumper "$DUMPER_PID" "$$"
   else
     echo "SIGTERM: final snapshot"
-    [ -n "$BUCKET" ] && { kill "$DUMPER_PID" 2>/dev/null || true; dump_db 1 || true; }
+    if [ -n "$BUCKET" ]; then
+      stop_dumper "$DUMPER_PID" "$$"
+      # Cloud Run sends SIGKILL 10 s after SIGTERM. `final` uses short lock/token/upload timeouts, and
+      # `timeout 9` (which signals the whole process group, curl and pg_dump included) bounds it, so the
+      # outcome is always logged before the SIGKILL.
+      rc=0
+      STATE_BUCKET="$BUCKET" SNAP="$SNAP" PGBIN="$PGBIN" timeout -k 0.5 9 sh "$(dirname "$0")/snapshot.sh" final || rc=$?
+      if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then
+        echo "SIGTERM: final snapshot FAILED: still running after 9 s, killed (writes since the last saved snapshot are lost)" >&2
+      elif [ "$rc" != 0 ]; then
+        echo "SIGTERM: final snapshot FAILED (exit $rc); writes since the last saved snapshot are lost" >&2
+      fi
+    fi
   fi
   kill "$SERVER_PID" 2>/dev/null || true
   su postgres -c "$PGBIN/pg_ctl -D $PGDATA -m fast -w stop" >/dev/null 2>&1 || true

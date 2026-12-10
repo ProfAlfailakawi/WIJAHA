@@ -1,0 +1,247 @@
+// Snapshot upload status handling (deploy/snapshot.sh) against a fake curl on PATH.
+// Regression for "snapshot attempt N/3 failed: upload HTTP 000 {storage#object ...}": the logged body was
+// the previous good upload's answer left in /tmp/wijaha.put, and timed-out uploads were never verified.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const SCRIPT = path.join(import.meta.dirname, 'snapshot.sh');
+
+// Fake curl: the metadata token, the media upload (behaviour per call from $FAKE_UPLOADS) and the
+// object metadata GET (from $FAKE_META). Upload modes: ok | timeout | timeout-after-body | e412 | ok-empty.
+const FAKE_CURL = `#!/bin/sh
+out=""; w=""; url=""; mt=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out="$2"; shift ;;
+    -w) w="$2"; shift ;;
+    --max-time) mt="$2"; shift ;;
+    -H|-X|--retry|--data-binary) shift ;;
+    http*) url="$1" ;;
+  esac
+  shift
+done
+echo "$mt $url" >> "$FAKE_DIR/calls"
+if [ -n "\${FAKE_HANG:-}" ]; then sleep "\${mt:-30}"; echo "curl: (28) Operation timed out after \${mt}000 milliseconds" >&2; [ -n "$w" ] && printf 000; exit 28; fi
+case "$url" in
+  *metadata.google.internal*) echo '{"access_token":"tok","expires_in":3599}'; exit 0 ;;
+  */upload/*)
+    n=$(( $(cat "$FAKE_DIR/n" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_DIR/n"
+    echo "$url" >> "$FAKE_DIR/uploads"
+    mode="$(echo "$FAKE_UPLOADS" | cut -d, -f"$n")"
+    obj='{ "kind": "storage#object", "name": "wijaha.dump", "generation": "222", "size": "5" }'
+    case "$mode" in
+      ok) printf '%s\\n' "$obj" > "$out"; printf 200 ;;
+      ok-empty) : > "$out"; printf 200 ;;
+      timeout-after-body) printf '%s\\n' "$obj" > "$out"; printf 000; echo "curl: (28) Operation timed out after 90001 milliseconds" >&2; exit 28 ;;
+      e412) printf '{"error":{"code":412}}' > "$out"; printf 412 ;;
+      *) printf 000; echo "curl: (28) Operation timed out after 90001 milliseconds with 1000 out of 5 bytes sent" >&2; exit 28 ;;
+    esac
+    exit 0 ;;
+  *copyTo*) exit 0 ;;
+  *fields=generation,md5Hash*) printf '%s' "$FAKE_META"; exit 0 ;;
+esac
+exit 7
+`;
+
+function setup(uploads: string, meta = '{}') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wijaha-snap-'));
+  fs.mkdirSync(path.join(dir, 'bin'));
+  fs.writeFileSync(path.join(dir, 'bin', 'curl'), FAKE_CURL, { mode: 0o755 });
+  fs.writeFileSync(path.join(dir, 'wijaha.dump'), 'dump!');
+  fs.writeFileSync(path.join(dir, 'gen'), '111\n');
+  const env: NodeJS.ProcessEnv & Record<'SNAP' | 'GENFILE' | 'PUT_OUT' | 'LOCK', string> = {
+    ...process.env,
+    PATH: `${path.join(dir, 'bin')}:${process.env.PATH}`,
+    FAKE_DIR: dir,
+    FAKE_UPLOADS: uploads,
+    FAKE_META: meta,
+    BUCKET: 'b',
+    SNAP: path.join(dir, 'wijaha.dump'),
+    GENFILE: path.join(dir, 'gen'),
+    PUT_OUT: path.join(dir, 'put'),
+    LOCK: path.join(dir, 'lock'),
+    PGBIN: path.join(dir, 'bin'),
+  };
+  // pg_dump writes a dump; pg_restore --list accepts it unless the dump says "corrupt"
+  fs.writeFileSync(path.join(dir, 'bin', 'pg_dump'), '#!/bin/sh\nwhile [ $# -gt 1 ]; do shift; done; printf "%s" "${FAKE_DUMP:-dump!}" > "$1"\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(dir, 'bin', 'pg_restore'), '#!/bin/sh\nwhile [ $# -gt 1 ]; do shift; done; if grep -q corrupt "$1"; then echo "pg_restore: error: input file does not appear to be a valid archive" >&2; exit 1; fi\n', { mode: 0o755 });
+  const run = (body: string) => spawnSync('sh', ['-c', `. "${SCRIPT}"; ${body}`], { env, encoding: 'utf8' });
+  const gen = () => fs.readFileSync(path.join(dir, 'gen'), 'utf8').trim();
+  const uploadsSeen = () => fs.readFileSync(path.join(dir, 'uploads'), 'utf8').trim().split('\n');
+  return { dir, env, run, gen, uploadsSeen };
+}
+const md5 = (s: string) => createHash('md5').update(s).digest('base64');
+
+test('snapshot: 200 with the storage#object body is success and records the new generation', () => {
+  const t = setup('ok');
+  const r = t.run('snap_put; echo "rc=$?"');
+  assert.match(r.stdout, /rc=0/);
+  assert.equal(t.gen(), '222');
+  assert.match(t.uploadsSeen()[0], /ifGenerationMatch=111$/);
+});
+
+test('snapshot: a timeout never reads the previous upload body and logs the curl exit code', () => {
+  const t = setup('timeout', JSON.stringify({ generation: '111', md5Hash: 'other' }));
+  // the answer of the last good upload is still on disk, exactly as in production
+  fs.writeFileSync(t.env.PUT_OUT, '{ "kind": "storage#object", "name": "wijaha.dump", "generation": "111" }');
+  const r = t.run('snap_put; echo "rc=$? reason=$PUT_REASON"');
+  assert.match(r.stdout, /rc=1/);
+  assert.match(r.stdout, /upload HTTP 000, curl exit 28 \(curl: \(28\) Operation timed out/);
+  assert.doesNotMatch(r.stdout, /storage#object/);
+  assert.equal(t.gen(), '111');
+});
+
+test('snapshot: no answer, but GCS holds exactly this dump = saved, with its generation', () => {
+  const t = setup('timeout', JSON.stringify({ generation: '333', md5Hash: md5('dump!') }));
+  const r = t.run('snap_put; echo "rc=$?"');
+  assert.match(r.stdout, /rc=0/);
+  assert.match(r.stderr, /counted as saved/);
+  assert.equal(t.gen(), '333');
+});
+
+test('snapshot: curl failing after the object answer arrived is still success', () => {
+  const t = setup('timeout-after-body');
+  const r = t.run('snap_put; echo "rc=$?"');
+  assert.match(r.stdout, /rc=0/);
+  assert.equal(t.gen(), '222');
+});
+
+test('snapshot: 2xx without an object body is not trusted unless GCS confirms it', () => {
+  const t = setup('ok-empty', JSON.stringify({ generation: '111', md5Hash: 'other' }));
+  const r = t.run('snap_put; echo "rc=$? reason=$PUT_REASON"');
+  assert.match(r.stdout, /rc=1 reason=upload HTTP 200, curl exit 0/);
+});
+
+test('snapshot: 412 keeps the other snapshot, then writes without the precondition', () => {
+  const t = setup('e412,ok');
+  const r = t.run('snap_put; echo "rc=$?"');
+  assert.match(r.stdout, /rc=0/);
+  assert.match(r.stderr, /SNAPSHOT CONFLICT: a newer snapshot/);
+  assert.doesNotMatch(t.uploadsSeen()[1], /ifGenerationMatch/);
+  assert.equal(t.gen(), '222');
+});
+
+const deadPid = () => execFileSync('sh', ['-c', 'sh -c "echo \\$\\$"'], { encoding: 'utf8' }).trim(); // already exited
+
+test('snapshot: a lock left by a dead dumper is taken over at once', () => {
+  const t = setup('ok');
+  const dead = deadPid();
+  fs.symlinkSync(dead, t.env.LOCK);
+  const start = Date.now();
+  const r = t.run('LOCK_WAIT=3 dump_db 1; echo "rc=$?"');
+  assert.match(r.stdout, /snapshot saved/);
+  assert.match(r.stdout, /rc=0/);
+  assert.match(r.stderr, new RegExp(`stale lock from dead pid ${dead}`));
+  assert.ok(Date.now() - start < 2500, 'did not wait for the lock');
+  assert.equal(fs.existsSync(t.env.LOCK) || fs.lstatSync(t.env.LOCK, { throwIfNoEntry: false }) !== undefined, false);
+});
+
+test('snapshot: a live lock holder is waited for, then the attempt gives up with its pid', () => {
+  const t = setup('ok');
+  fs.symlinkSync(String(process.pid), t.env.LOCK);
+  const r = t.run('LOCK_WAIT=1 dump_db 1; echo "rc=$?"');
+  assert.match(r.stdout, /rc=1/);
+  assert.match(r.stderr, new RegExp(`another dump \\(pid ${process.pid}\\) held the lock`));
+  assert.equal(fs.readlinkSync(t.env.LOCK), String(process.pid), 'a live lock is left alone');
+});
+
+test('snapshot: contenders racing to take over a stale lock never hold it at the same time', async () => {
+  for (let round = 0; round < 4; round++) {
+    const t = setup('ok');
+    fs.symlinkSync(deadPid(), t.env.LOCK);
+    const log = path.join(t.dir, 'held');
+    const body = `my_pid; me="$MY_PID"; lock_take "$me" || exit 1; echo "in $me" >> "${log}"; sleep 0.1; echo "out $me" >> "${log}"; lock_release "$me"`;
+    const runOne = () => new Promise<number>((resolve) => {
+      spawn('sh', ['-c', `. "${SCRIPT}"; LOCK_WAIT=10; ${body}`], { env: t.env, stdio: 'ignore' }).on('exit', (c) => resolve(c ?? 1));
+    });
+    const codes = await Promise.all([runOne(), runOne(), runOne(), runOne(), runOne(), runOne()]);
+    assert.deepEqual(codes, [0, 0, 0, 0, 0, 0]);
+    const lines = fs.readFileSync(log, 'utf8').trim().split('\n');
+    assert.equal(lines.length, 12);
+    for (let i = 0; i < lines.length; i += 2) {
+      const [a, pa] = lines[i].split(' '), [b, pb] = lines[i + 1].split(' ');
+      assert.deepEqual([a, b, pa], ['in', 'out', pb], `overlap in ${lines.join(', ')}`);
+    }
+    assert.equal(fs.lstatSync(t.env.LOCK, { throwIfNoEntry: false }), undefined, 'lock released');
+  }
+});
+
+test('snapshot: a dump pg_restore cannot read is never moved into place or uploaded', () => {
+  const t = setup('ok');
+  t.env.FAKE_DUMP = 'corrupt';
+  const r = t.run('dump_db 1; echo "rc=$?"');
+  assert.match(r.stdout, /rc=1/);
+  assert.match(r.stderr, /dump failed validation \(pg_restore --list: pg_restore: error/);
+  assert.equal(fs.readFileSync(t.env.SNAP, 'utf8'), 'dump!', 'previous good dump untouched');
+  assert.equal(fs.existsSync(path.join(t.dir, 'uploads')), false, 'nothing uploaded');
+  assert.deepEqual(fs.readdirSync(t.dir).filter((f) => f.startsWith('wijaha.dump.tmp')), [], 'temp dump removed');
+});
+
+test('snapshot: each run dumps to its own temp file', () => {
+  const t = setup('ok');
+  // an orphan of a killed run is still "writing" the shared name used before
+  fs.writeFileSync(`${t.env.SNAP}.tmp`, 'corrupt partial');
+  const r = t.run('dump_db 1; echo "rc=$?"');
+  assert.match(r.stdout, /rc=0/);
+  assert.equal(fs.readFileSync(`${t.env.SNAP}.tmp`, 'utf8'), 'corrupt partial', "the orphan's file is not touched");
+});
+
+test('snapshot: stop_dumper kills the dumper and its running children', () => {
+  const t = setup('ok');
+  const r = t.run(`
+    ( sleep 30 & echo $! > "${t.dir}/k1"; sleep 31 & echo $! > "${t.dir}/k2"; wait ) &
+    D=$!; sleep 0.5
+    stop_dumper "$D" "$$"; sleep 0.5
+    for p in $(cat "${t.dir}/k1" "${t.dir}/k2"); do kill -0 "$p" 2>/dev/null && echo "alive $p"; done
+    wait "$D" 2>/dev/null; echo done`);
+  assert.match(r.stdout, /done/);
+  assert.doesNotMatch(r.stdout, /alive/);
+});
+
+test('snapshot: stop_dumper leaves alone a pid that is not its child (pid reuse)', () => {
+  const t = setup('ok');
+  const other = spawn('sleep', ['30'], { stdio: 'ignore' });
+  try {
+    const r = t.run(`stop_dumper ${other.pid} "$$"`);
+    assert.match(r.stderr, /no longer a child/);
+    assert.equal(other.exitCode, null);
+    const state = execFileSync('ps', ['-o', 'stat=', '-p', String(other.pid)], { encoding: 'utf8' }).trim();
+    assert.doesNotMatch(state, /^T/, 'not stopped');
+  } finally {
+    other.kill('SIGKILL');
+  }
+});
+
+test('snapshot: the SIGTERM "final" run fits the 10 s budget and logs why it failed', () => {
+  const t = setup('ok');
+  t.env.FAKE_HANG = '1'; // the metadata server and GCS never answer
+  t.env.STATE_BUCKET = 'b';
+  const start = Date.now();
+  const r = spawnSync('sh', [SCRIPT, 'final'], { env: t.env, encoding: 'utf8' });
+  const secs = (Date.now() - start) / 1000;
+  assert.notEqual(r.status, 0);
+  assert.ok(secs < 9, `took ${secs} s`);
+  assert.match(r.stderr, /snapshot attempt 1\/1 failed: no access token/);
+  const calls = fs.readFileSync(path.join(t.dir, 'calls'), 'utf8').trim().split('\n');
+  assert.deepEqual(calls.map((c) => c.split(' ')[0]), ['2'], 'one token call, 2 s cap, no retry');
+});
+
+test('snapshot: the SIGTERM "final" run with a hanging upload stays under 9 s', () => {
+  const t = setup('ok');
+  t.env.STATE_BUCKET = 'b';
+  // token answers; upload and verification hang until their --max-time
+  fs.writeFileSync(path.join(t.dir, 'bin', 'curl.real'), fs.readFileSync(path.join(t.dir, 'bin', 'curl')));
+  fs.chmodSync(path.join(t.dir, 'bin', 'curl.real'), 0o755);
+  fs.writeFileSync(path.join(t.dir, 'bin', 'curl'), `#!/bin/sh\ncase "$*" in *metadata.google.internal*) ;; *) FAKE_HANG=1; export FAKE_HANG ;; esac\nexec "${path.join(t.dir, 'bin', 'curl.real')}" "$@"\n`, { mode: 0o755 });
+  const start = Date.now();
+  const r = spawnSync('sh', [SCRIPT, 'final'], { env: t.env, encoding: 'utf8' });
+  const secs = (Date.now() - start) / 1000;
+  assert.notEqual(r.status, 0);
+  assert.ok(secs < 9, `took ${secs} s`);
+  assert.match(r.stderr, /upload HTTP 000, curl exit 28/);
+});
