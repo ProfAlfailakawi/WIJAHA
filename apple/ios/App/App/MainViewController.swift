@@ -79,12 +79,15 @@ final class MainViewController: CAPBridgeViewController {
         // The native shell's one Duo-closed signal (the rail's top capsule on web tabs). Asked of the window, not of
         // this view: with the tabs down the side the system already sets the page beside the clock column, so this
         // view's own reserved regions are empty on Duo closed and the capsule never showed over a web tab.
-        let host: UIView = view.window ?? view
-        let sideRail = DuoRail.isClosed(occlusions: host.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame),
-                                        divisions: host.reservedRegions(kind: .division).filter(\.isActive).map(\.frame),
-                                        bounds: host.bounds.size)
-        // Next turn of the main loop: this runs inside a layout pass the SwiftUI shell may be driving.
-        DispatchQueue.main.async { if ShellModel.shared.duoSideRail != sideRail { ShellModel.shared.duoSideRail = sideRail } }
+        // No window (the bridge view is being re-parented between shells): keep the last answer, so the bar
+        // doesn't flicker off and on again.
+        if let window = view.window {
+            let sideRail = DuoRail.isClosed(occlusions: window.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame),
+                                            divisions: window.reservedRegions(kind: .division).filter(\.isActive).map(\.frame),
+                                            bounds: window.bounds.size)
+            // Next turn of the main loop: this runs inside a layout pass the SwiftUI shell may be driving.
+            DispatchQueue.main.async { if ShellModel.shared.duoSideRail != sideRail { ShellModel.shared.duoSideRail = sideRail } }
+        }
         guard let webView else { return }
 
         func dictionary(_ region: UIView.ReservedRegion) -> [String: Any] {
