@@ -54,7 +54,7 @@ function setup(uploads: string, meta = '{}') {
   fs.writeFileSync(path.join(dir, 'bin', 'curl'), FAKE_CURL, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'wijaha.dump'), 'dump!');
   fs.writeFileSync(path.join(dir, 'gen'), '111\n');
-  const env = {
+  const env: NodeJS.ProcessEnv & Record<'SNAP' | 'GENFILE' | 'PUT_OUT' | 'LOCK', string> = {
     ...process.env,
     PATH: `${path.join(dir, 'bin')}:${process.env.PATH}`,
     FAKE_DIR: dir,
