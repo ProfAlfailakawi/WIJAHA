@@ -25,7 +25,7 @@ import type { Action, ResultBlock, WijahaResult } from '../shared/types';
 import { KitReviewSeal, KitRibbon } from '../components/KitBits';
 import { KitPrintButton } from '../components/KitPrintButton';
 import { eventFromResult, hasKitContent } from '../shared/kit/kit-data';
-import { hapticSuccess } from '../lib/nativeHaptics';
+import { hapticError, hapticSuccess } from '../lib/nativeHaptics';
 
 export function ResultPage() {
   const { resultId } = useParams<{ resultId: string }>();
@@ -360,7 +360,7 @@ export function ResultPage() {
 
   const submitFeedback = async (rating: 'up' | 'down', reportedError = false, comment?: string) => {
     if (!result) return;
-    await fetch('/api/feedback', {
+    const res = await fetch('/api/feedback', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...getBearerHeaders() },
@@ -376,7 +376,7 @@ export function ResultPage() {
     setReportModalOpen(false);
     setReportText('');
     setToast(t.result.trust.feedbackSaved);
-    hapticSuccess();
+    if (res.ok) hapticSuccess(); else hapticError();
   };
 
   const inspectRule = (ruleId: string) => {
