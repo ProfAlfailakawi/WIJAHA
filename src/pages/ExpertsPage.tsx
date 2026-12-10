@@ -8,8 +8,8 @@ import {
   Button,
   ErrorBanner,
   ResilientImage,
-  Skeleton,
 } from '../components/ui/Primitives';
+import { Monogram, PolishEmpty, PolishShimmer } from '../components/ui/PolishArt';
 import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import { commerceVisible, followCheckoutUrl } from '../lib/appleNativeShell';
@@ -59,6 +59,22 @@ function getExpertInitials(nameAr: string, nameEn: string, locale: 'ar' | 'en'):
   return (raw.slice(0, 2) || (locale === 'ar' ? 'خب' : 'EX')).toUpperCase();
 }
 
+/** First part is the designation, the rest become specialty chips. */
+function splitSpecialties(title: string): { lead: string; chips: string[] } {
+  const parts = title.split(/\s+و(?=ال)|\s+&\s+|\s+and\s+/i).map((p) => p.trim()).filter(Boolean);
+  return { lead: parts[0] || title, chips: parts.slice(1, 4) };
+}
+
+function ExpertPhoto({ ex, locale, size }: { ex: ExpertRecord; locale: 'ar' | 'en'; size?: 'lg' }) {
+  const initials = getExpertInitials(ex.nameAr, ex.nameEn, locale);
+  if (!ex.avatarUrl) return <Monogram text={initials} size={size === 'lg' ? 'lg' : 'md'} />;
+  return (
+    <span className="pl-photo">
+      <ResilientImage src={ex.avatarUrl} alt="" fallbackInitials={initials} className="w-full h-full" />
+    </span>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // 1. Experts & Advisory Directory (/experts)
 // ---------------------------------------------------------------------------
@@ -97,54 +113,52 @@ export function ExpertsListPage() {
         </div>
 
         {loading ? (
-          <div className="wj-itemgrid">
-            <Skeleton className="h-24" />
-            <Skeleton className="h-24" />
-          </div>
+          <PolishShimmer count={4} />
         ) : tab === 'experts' ? (
-          <ul className="wj-itemgrid" aria-label={L('الخبراء', 'Experts')}>
-            {experts.map((ex) => (
-              <li key={ex.id}>
-                <Link to={`/experts/${ex.slug}`} className="wj-item" data-testid={`expert-${ex.slug}`}>
-                  <span className="wj-item-icon">
-                    <ResilientImage
-                      src={ex.avatarUrl || ''}
-                      alt=""
-                      fallbackInitials={getExpertInitials(ex.nameAr, ex.nameEn, locale)}
-                      className="w-14 h-14"
-                    />
-                  </span>
-                  <span className="wj-item-body">
-                    <span className="wj-item-title">{locale === 'ar' ? ex.nameAr : ex.nameEn}</span>
-                    <span className="wj-item-badges">
-                      <span className="wj-tag wj-tag-clamp">{locale === 'ar' ? ex.titleAr : ex.titleEn}</span>
+          experts.length === 0 ? (
+            <PolishEmpty kind="experts" title={L('لا خبراء متاحون الآن', 'No experts available right now')} />
+          ) : (
+          <ul className="pl-plates" aria-label={L('الخبراء', 'Experts')}>
+            {experts.map((ex) => {
+              const { lead, chips } = splitSpecialties(locale === 'ar' ? ex.titleAr : ex.titleEn);
+              return (
+                <li key={ex.id}>
+                  <Link to={`/experts/${ex.slug}`} className="pl-plate pl-paper" data-testid={`expert-${ex.slug}`}>
+                    <ExpertPhoto ex={ex} locale={locale} />
+                    <span className="pl-plate-body">
+                      <span className="pl-plate-name pl-serif">{locale === 'ar' ? ex.nameAr : ex.nameEn}</span>
+                      <span className="pl-plate-role">{lead}</span>
+                      {chips.length > 0 && (
+                        <span className="pl-chips">{chips.map((c) => <span key={c} className="pl-chip">{c}</span>)}</span>
+                      )}
+                      <span className="pl-plate-more">{L('الملف والخدمات', 'Profile & services')}<Share2 className="w-5 h-5 wj-flip-rtl" aria-hidden="true" /></span>
                     </span>
-                  </span>
-                  <Share2 className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
+          )
         ) : (
-          <ul className="wj-itemgrid" aria-label={L('الخدمات', 'Services')}>
+          <ul className="pl-plates" aria-label={L('الخدمات', 'Services')}>
+            {services.length === 0 && <li><PolishEmpty kind="scenarios" title={L('لا خدمات متاحة الآن', 'No services available right now')} /></li>}
             {services.map((srv) => {
               const time = locale === 'ar' ? srv.turnaroundAr || srv.durationAr : srv.turnaroundEn || srv.durationEn;
               return (
                 <li key={srv.id}>
-                  <Link to={`/request/${srv.id}`} className="wj-item" data-testid={`service-${srv.id}`}>
-                    <span className="wj-item-icon"><Sparkles className="w-6 h-6" aria-hidden="true" /></span>
-                    <span className="wj-item-body">
-                      <span className="wj-item-title">{locale === 'ar' ? srv.titleAr : srv.titleEn}</span>
-                      <span className="wj-item-badges">
+                  <Link to={`/request/${srv.id}`} className="pl-plate pl-paper" data-testid={`service-${srv.id}`}>
+                    <span className="pl-ledger-ico" aria-hidden="true"><Sparkles className="w-5 h-5" /></span>
+                    <span className="pl-plate-body">
+                      <span className="pl-plate-name pl-serif">{locale === 'ar' ? srv.titleAr : srv.titleEn}</span>
+                      <span className="pl-chips">
                         {commerceVisible() && (
-                          <span className="wj-tag tabular-nums">
+                          <span className="pl-chip tabular-nums">
                             {srv.pricingType === 'fixed' && srv.priceAmountKwd ? L(`${srv.priceAmountKwd} د.ك`, `${srv.priceAmountKwd} KWD`) : t.pricing.quote}
                           </span>
                         )}
-                        {time && <span className="wj-tag wj-tag-clamp"><Clock className="w-5 h-5" aria-hidden="true" />{time}</span>}
+                        {time && <span className="pl-chip"><Clock className="w-5 h-5" aria-hidden="true" />{time}</span>}
                       </span>
                     </span>
-                    <Share2 className="w-5 h-5 text-[var(--gold-ink)] shrink-0 wj-flip-rtl" aria-hidden="true" />
                   </Link>
                 </li>
               );
@@ -187,20 +201,15 @@ export function ExpertDetailPage() {
     <AppShell>
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
         {error && <ErrorBanner message={error} />}
-        {!expert && !error && <Skeleton className="h-64 w-full" />}
+        {!expert && !error && <PolishShimmer count={1} tall />}
 
         {expert && (
           <>
-            <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-8 flex flex-col sm:flex-row items-start gap-6">
-              <ResilientImage
-                src={expert.avatarUrl || ''}
-                alt={locale === 'ar' ? expert.nameAr : expert.nameEn}
-                fallbackInitials={getExpertInitials(expert.nameAr, expert.nameEn, locale)}
-                className="w-28 h-28 rounded-2xl border border-[var(--line)] shrink-0"
-              />
-              <div className="space-y-3">
+            <section className="pl-profile pl-paper">
+              <ExpertPhoto ex={expert} locale={locale} size="lg" />
+              <div className="space-y-3 min-w-0">
                 <div>
-                  <h1 className="text-2xl font-bold text-[var(--ink)]">
+                  <h1 className="pl-serif text-2xl font-bold text-[var(--ink)]">
                     {locale === 'ar' ? expert.nameAr : expert.nameEn}
                   </h1>
                   <p className="text-sm font-normal text-[var(--gold-ink)] mt-0.5">
@@ -214,14 +223,14 @@ export function ExpertDetailPage() {
             </section>
 
             <section className="space-y-4">
-              <h2 className="text-lg font-bold text-[var(--ink)]">
+              <h2 className="pl-serif text-lg font-bold text-[var(--ink)]">
                 {locale === 'ar' ? 'الخدمات المتاحة مع الخبير' : 'Available Services'}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {services.map((srv) => (
                   <div
                     key={srv.id}
-                    className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-col justify-between gap-4"
+                    className="pl-svc pl-paper"
                   >
                     <div className="space-y-2">
                       {commerceVisible() && (
@@ -248,6 +257,7 @@ export function ExpertDetailPage() {
                   </div>
                 ))}
               </div>
+              {services.length === 0 && <PolishEmpty kind="scenarios" title={locale === 'ar' ? 'لا خدمات معروضة لهذا الخبير' : 'No services listed for this expert'} />}
             </section>
           </>
         )}

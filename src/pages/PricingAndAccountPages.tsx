@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { AppShell, canOpenAdmin } from '../components/layout/AppShell';
 import { Sheet } from '../components/ui/Sheet';
+import { Monogram, PolishEmpty, PolishShimmer, RankSeal } from '../components/ui/PolishArt';
 import {
   Button,
   EmptyState,
@@ -402,7 +403,7 @@ export function AccountPage() {
         </div>
 
         {/* Preferences: Language, Theme, Expert Toggle */}
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-5">
+        <section className="pl-ledger">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm font-normal text-[var(--ink)]">{t.account.language}</span>
             <div className="inline-flex rounded-lg border border-[var(--line)] p-0.5 bg-[var(--surface-2)]">
@@ -475,12 +476,15 @@ export function AccountPage() {
         ) : (
           <>
             {/* Profile & Org Quick Link */}
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <p className="text-base font-bold text-[var(--ink)]">{state.actor?.name}</p>
-                <p className="text-xs text-[var(--ink-3)]" dir="ltr">
-                  {state.actor?.email}
-                </p>
+            <section className="pl-ledger pl-ledger-row">
+              <div className="pl-ledger-id">
+                <Monogram text={(state.actor?.name || '').trim().slice(0, 1).toUpperCase() || 'W'} />
+                <div>
+                  <p className="nm pl-serif">{state.actor?.name}</p>
+                  <p className="sub" dir="ltr">
+                    {state.actor?.email}
+                  </p>
+                </div>
               </div>
               <Link to="/org">
                 <Button variant="secondary" size="sm">
@@ -491,18 +495,18 @@ export function AccountPage() {
             </section>
 
             {/* Monthly Usage Meter & Subscription Control */}
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
+            <section className="pl-ledger">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-bold text-[var(--ink)]">{t.account.usageTitle}</span>
+                <span className="pl-serif text-lg font-bold text-[var(--ink)]">{t.account.usageTitle}</span>
                 <span className="font-mono tabular-nums text-xs text-[var(--gold-ink)]">
                   {commerceVisible() && <>{state.entitlements?.planId.toUpperCase()} · </>}{used} / {limit}
                 </span>
               </div>
-              <div className="h-2.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
-                <div
-                  className="h-full bg-[var(--primary)] rounded-full"
-                  style={{ width: `${pct}%` }}
-                />
+              <div className="pl-tier">
+                <RankSeal value={`${pct}%`} />
+                <div className="pl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                  <i style={{ width: `${pct}%` }} />
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {commerceVisible() && (
@@ -527,8 +531,8 @@ export function AccountPage() {
 
             {/* Invoices (web only: amounts are prices) */}
             {commerceVisible() && (
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[var(--ink)]">{t.account.invoicesTitle}</h2>
+            <section className="pl-ledger">
+              <h2 className="pl-serif text-lg font-bold text-[var(--ink)]">{t.account.invoicesTitle}</h2>
               {invoices.length === 0 ? (
                 <p className="text-xs text-[var(--ink-3)]">
                   {locale === 'ar' ? 'لا توجد فواتير مسجلة بعد.' : 'No invoices issued yet.'}
@@ -554,7 +558,7 @@ export function AccountPage() {
             )}
 
             {/* Data Portability & 14-Day Soft Delete (Section 21.5) */}
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-wrap items-center justify-between gap-3">
+            <section className="pl-ledger pl-ledger-row">
               <a href="/api/account/export" download>
                 <Button variant="secondary" size="sm">
                   <Download className="w-5 h-5" />
@@ -694,7 +698,7 @@ export function OrgPage() {
   return (
     <AppShell>
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.org.title}</h1>
+        <h1 className="wj-title pl-serif text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.org.title}</h1>
 
         {!state.authenticated ? (
           <EmptyState
@@ -708,12 +712,15 @@ export function OrgPage() {
           />
         ) : orgData ? (
           <>
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-bold text-[var(--ink)]">{orgData.org?.name}</h2>
-                <p className="text-xs text-[var(--gold-ink)] uppercase font-bold">
-                  {commerceVisible() ? orgData.org?.planId : ''}
-                </p>
+            <section className="pl-ledger pl-ledger-row">
+              <div className="pl-ledger-id">
+                <Monogram text={(orgData.org?.name || '').trim().slice(0, 1).toUpperCase() || 'W'} />
+                <div>
+                  <h2 className="nm pl-serif">{orgData.org?.name}</h2>
+                  <p className="sub !text-[var(--gold-ink)] uppercase font-bold">
+                    {commerceVisible() ? orgData.org?.planId : ''}
+                  </p>
+                </div>
               </div>
               <div className="text-sm tabular-nums text-[var(--ink-2)]">
                 {t.org.seatsUsed}:{' '}
@@ -725,9 +732,9 @@ export function OrgPage() {
 
             <form
               onSubmit={(e) => void handleInvite(e)}
-              className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3"
+              className="pl-ledger"
             >
-              <h3 className="text-sm font-bold text-[var(--ink)] flex items-center gap-2">
+              <h3 className="pl-serif text-lg font-bold text-[var(--ink)] flex items-center gap-2">
                 <User className="w-5 h-5 text-[var(--gold-ink)]" />
                 <span>{t.org.inviteTitle}</span>
               </h3>
@@ -756,19 +763,23 @@ export function OrgPage() {
               </div>
             </form>
 
-            <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[var(--ink)]">{t.org.membersTitle}</h3>
-              <div className="divide-y divide-[var(--line)] text-sm">
+            <section className="pl-ledger">
+              <h3 className="pl-serif text-lg font-bold text-[var(--ink)]">{t.org.membersTitle}</h3>
+              <div className="text-sm">
+                {orgData.members.length === 0 && <PolishEmpty kind="members" title={t.org.membersTitle} />}
                 {orgData.members.map((m) => (
-                  <div key={m.id} className="py-3 flex items-center justify-between gap-2">
-                    <div>
-                      <p className="font-normal text-[var(--ink)]">{m.name}</p>
-                      <p className="text-xs text-[var(--ink-3)]" dir="ltr">
-                        {m.email}
-                      </p>
+                  <div key={m.id} className="pl-member">
+                    <div className="pl-ledger-id min-w-0">
+                      <Monogram text={(m.name || '').trim().slice(0, 1).toUpperCase() || 'W'} />
+                      <div className="min-w-0">
+                        <p className="font-normal text-[var(--ink)]">{m.name}</p>
+                        <p className="text-xs text-[var(--ink-3)]" dir="ltr">
+                          {m.email}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono px-2.5 py-1 rounded bg-[var(--surface-2)] text-[var(--ink-2)]">
+                      <span className="pl-role">
                         {m.role}
                       </span>
                       {m.userUid !== state.actor?.uid &&
@@ -794,7 +805,7 @@ export function OrgPage() {
             </section>
           </>
         ) : (
-          <Skeleton className="h-48 w-full" />
+          <PolishShimmer count={2} />
         )}
       </div>
       <ToastNotice message={toast} onDismiss={() => setToast(null)} />
@@ -855,15 +866,18 @@ export function InviteAcceptPage() {
     <AppShell>
       <div className="max-w-xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
         <h1 className="wj-title text-2xl font-bold text-[var(--ink)]">{t.org.title}</h1>
-        {loading && <Skeleton className="h-32 w-full" />}
+        {loading && <PolishShimmer count={1} />}
         {errorMsg && <EmptyState title={errorMsg} />}
         {meta && !errorMsg && (
-          <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4">
-            <div className="space-y-1">
-              <p className="text-base font-bold text-[var(--ink)]">{meta.orgName}</p>
+          <section className="pl-ledger">
+            <div className="pl-ledger-id">
+              <Monogram text={(meta.orgName || '').trim().slice(0, 1).toUpperCase() || 'W'} size="lg" />
+              <div className="space-y-1">
+              <p className="nm pl-serif">{meta.orgName}</p>
               <p className="text-xs text-[var(--ink-3)]" dir="ltr">
                 {meta.emailHint} · {meta.role}
               </p>
+              </div>
             </div>
             {!state.authenticated ? (
               <Button variant="primary" onClick={() => openSignInModal()}>
@@ -890,9 +904,9 @@ function AiConsentSection() {
   return (
     <section
       data-testid="ai-consent-account"
-      className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3"
+      className="pl-ledger"
     >
-      <h2 className="text-base font-bold text-[var(--ink)]">{c.accountTitle}</h2>
+      <h2 className="pl-serif text-lg font-bold text-[var(--ink)]">{c.accountTitle}</h2>
       {stored ? (
         <>
           <p className="text-sm text-[var(--ink-2)]">

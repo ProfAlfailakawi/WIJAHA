@@ -3,6 +3,15 @@
 /* ---- Light: soft pools, no filters (cheap on phones). ---- */
 .wj-mj-lamp, .wj-mj-halo, .wj-mj-tint { pointer-events: none; transition: opacity .6s ease; }
 .wj-mj-halo.is-lit { animation: wj-mj-breathe 5.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+/* Time of day: warm washes over the floor, never grey. Light theme = sunlit ivory; dark theme = candle-lit navy. */
+:root { --mj-core: var(--fx-gold); --mj-glow: var(--fx-gold-deep); }
+.dark { --mj-core: var(--fx-cream); --mj-glow: var(--fx-gold); }
+.wj-mj-tint.is-morning { fill: var(--fx-cream); opacity: .5; }
+.wj-mj-tint.is-asr { fill: var(--fx-gold); opacity: .3; }
+.wj-mj-tint.is-night { fill: var(--fx-wood); opacity: .24; }
+.dark .wj-mj-tint.is-morning { fill: var(--fx-gold); opacity: .08; }
+.dark .wj-mj-tint.is-asr { fill: var(--fx-gold); opacity: .15; }
+.dark .wj-mj-tint.is-night { fill: var(--fx-wood); opacity: .34; }
 @keyframes wj-mj-breathe { 50% { opacity: .78; } }
 
 /* ---- Coffee thread ---- */

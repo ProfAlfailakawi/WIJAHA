@@ -5,26 +5,27 @@ import '../../design/majlis.css';
 /** «ضوء المقام»: a lantern glow above the head of the majlis, brightest on the host's right, falling off with rank. */
 
 export function MajlisLightDefs({ p }: { p: string }) {
+  // Pool colours come from majlis.css (--mj-core / --mj-glow) so the same lantern reads gold on ivory and candle-warm on navy.
   return (
     <defs>
       <radialGradient id={`${p}-lamp`} cx="0.5" cy="0" r="1">
-        <stop offset="0" stopColor="var(--fx-cream)" stopOpacity="0.95" />
-        <stop offset="0.35" stopColor="var(--fx-gold)" stopOpacity="0.42" />
-        <stop offset="1" stopColor="var(--fx-gold)" stopOpacity="0" />
+        <stop offset="0" style={{ stopColor: 'var(--mj-core)', stopOpacity: 0.9 }} />
+        <stop offset="0.38" style={{ stopColor: 'var(--mj-glow)', stopOpacity: 0.5 }} />
+        <stop offset="1" style={{ stopColor: 'var(--mj-glow)', stopOpacity: 0 }} />
       </radialGradient>
       <radialGradient id={`${p}-halo`} cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0" stopColor="var(--fx-cream)" stopOpacity="0.95" />
-        <stop offset="0.5" stopColor="var(--fx-gold)" stopOpacity="0.5" />
-        <stop offset="1" stopColor="var(--fx-gold)" stopOpacity="0" />
+        <stop offset="0" style={{ stopColor: 'var(--mj-core)', stopOpacity: 0.95 }} />
+        <stop offset="0.45" style={{ stopColor: 'var(--mj-glow)', stopOpacity: 0.6 }} />
+        <stop offset="1" style={{ stopColor: 'var(--mj-glow)', stopOpacity: 0 }} />
       </radialGradient>
     </defs>
   );
 }
 
-const TINT: Record<TimeOfDay, { fill: string; opacity: number; lamp: number; halo: number }> = {
-  morning: { fill: 'var(--fx-slate)', opacity: 0.07, lamp: 0.3, halo: 0.55 },
-  asr: { fill: 'var(--fx-gold)', opacity: 0.16, lamp: 0.75, halo: 0.8 },
-  night: { fill: 'var(--fx-navy)', opacity: 0.3, lamp: 1, halo: 1 },
+const TINT: Record<TimeOfDay, { lamp: number; halo: number }> = {
+  morning: { lamp: 0.5, halo: 0.7 },
+  asr: { lamp: 0.85, halo: 0.9 },
+  night: { lamp: 1, halo: 1 },
 };
 
 export interface LightSeat { id: string; x: number; y: number; rank: number; lit: boolean }
@@ -47,7 +48,7 @@ export function MajlisLightLayer({
   return (
     <g pointerEvents="none" aria-hidden="true" clipPath={`url(#${p}-roomclip)`}>
       <clipPath id={`${p}-roomclip`}><rect x="10" y="10" width={room.w - 20} height={room.h - 20} rx="22" /></clipPath>
-      <rect className="wj-mj-tint" x="10" y="10" width={room.w - 20} height={room.h - 20} rx="22" fill={t.fill} opacity={t.opacity} />
+      <rect className={`wj-mj-tint is-${tod}`} x="10" y="10" width={room.w - 20} height={room.h - 20} rx="22" />
       <ellipse className="wj-mj-lamp" cx={lx} cy={lampY} rx={room.w * 0.62} ry={room.h * 0.56} fill={`url(#${p}-lamp)`} opacity={t.lamp} />
       {seats.map((s) => {
         const lv = lightLevel(s.rank, count);

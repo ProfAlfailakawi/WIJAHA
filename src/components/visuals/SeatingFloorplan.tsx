@@ -148,13 +148,14 @@ export const SeatingFloorplan = forwardRef<SVGSVGElement, Props>(function Seatin
         seatRadius: layout === 'majlis' ? 23 : 24,
         bounds: { x: 14, y: 14, w: room.w - 28, h: room.h - 28 },
         avoidRects: layout === 'majlis' ? avoid : avoid.slice(1),
-        avoidCircles: threadOn ? ordered.map((s) => ({ ...posOf(s), x: posOf(s).x + 20, y: posOf(s).y + 20, r: fs * 0.8 })) : [],
+        avoidCircles: threadOn ? ordered.map((s) => ({ ...posOf(s), x: posOf(s).x + 20, y: posOf(s).y + 20, r: Math.max(11, 13.5 * unit) * 0.78 + 6 })) : [],
+        edgeRects: furniture.flatMap((f) => (f.kind === 'rrect' ? [{ x: f.x, y: f.y, w: f.w, h: f.h }] : [])),
         measure,
       },
     );
     return chosen;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showNames, ordered, fs, compact, layout, threadOn, room.w]);
+  }, [showNames, ordered, fs, compact, layout, threadOn, room.w, furniture, unit]);
 
   const discFs = Math.max(15.5, 13.5 * unit);
   const discR = (base: number) => Math.max(base, discFs * 0.72);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { autoTimeOfDay, coffeeOrder, compactPoint, lightLevel, pathFractions, smoothPath, tiltToward } from './majlis-geometry.ts';
-import { layoutLabels } from './label-layout.ts';
+import { autoTimeOfDay, coffeeOrder, compactFurniture, compactPoint, lightLevel, pathFractions, smoothPath, tiltToward } from './majlis-geometry.ts';
+import { layoutLabels, straddles } from './label-layout.ts';
 import { planLayout, fromPercent, toPercent } from './seating.ts';
 
 test('light is brightest at rank 2 and falls off smoothly', () => {
@@ -65,6 +65,37 @@ test('labels never overlap each other or other seats, at phone font sizes, with 
       }
     }
   }
+});
+
+test('labels never straddle a furniture edge nor a coffee-order badge, long Arabic names included', () => {
+  const sets = [
+    ['المضيف', 'ريم الكندري', 'سالم العنزي', 'نورة السالم', 'يوسف الراشد', 'خالد المطيري', 'ماجد الصباح', 'ليلى الحمد'],
+    ['المضيف', 'عبدالرحمن بن محمد المطيري', 'مشاري عبدالعزيز الحمدان', 'نورة السالم', 'سلطان بن خالد القاسمي', 'ليلى الحمد', 'فيصل بن تركي العنزي', 'ريم الكندري'],
+  ];
+  for (const names of sets) for (const f of [19, 21]) {
+    const plan = planLayout('majlis', names.length);
+    const edgeRects = compactFurniture(plan.furniture).flatMap((x) => (x.kind === 'rrect' ? [{ x: x.x, y: x.y, w: x.w, h: x.h }] : []));
+    const pts = plan.seats.map((s, i) => ({ id: String(s.rank), ...compactPoint(s.x, s.y), text: names[i] }));
+    const avoidCircles = pts.map((p) => ({ x: p.x + 20, y: p.y + 20, r: f * 0.78 * 0.7 + 6 }));
+    const res = layoutLabels(pts, { fontSize: f, seatRadius: 23, bounds: { x: 14, y: 14, w: 512, h: 492 }, edgeRects, avoidCircles });
+    const all = [...res.values()];
+    for (const l of all) {
+      for (const e of edgeRects) assert.ok(!straddles(l.box, e), `label ${l.id} crosses a furniture edge (f=${f})`);
+      for (const c of avoidCircles) {
+        const nx = Math.max(l.box.x, Math.min(c.x, l.box.x + l.box.w));
+        const ny = Math.max(l.box.y, Math.min(c.y, l.box.y + l.box.h));
+        assert.ok(Math.hypot(nx - c.x, ny - c.y) >= c.r - 0.5, `label ${l.id} hits a badge (f=${f})`);
+      }
+      assert.equal(l.lines.join(' ').replace(/\s+/g, ' '), names[plan.seats.findIndex((s) => String(s.rank) === l.id)], 'name is never shortened');
+    }
+  }
+});
+
+test('straddles: wholly inside or wholly outside is fine, crossing the edge is not', () => {
+  const e = { x: 100, y: 100, w: 100, h: 100 };
+  assert.equal(straddles({ x: 110, y: 110, w: 40, h: 20 }, e), false);
+  assert.equal(straddles({ x: 10, y: 110, w: 40, h: 20 }, e), false);
+  assert.equal(straddles({ x: 80, y: 110, w: 40, h: 20 }, e), true);
 });
 
 test('percent helpers stay consistent', () => {

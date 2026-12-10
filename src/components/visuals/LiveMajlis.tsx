@@ -200,6 +200,7 @@ export function LiveMajlis({
       seatRadius: 25,
       bounds: { x: 54, y: 46, w: 650, h: 456 },
       avoidRects: [{ x: ROOM.w / 2 - Math.max(80, fs * 4.6), y: 40, w: Math.max(160, fs * 9.2), h: 28 }],
+      edgeRects: plan.furniture.flatMap((f) => (f.kind === 'rrect' ? [{ x: f.x, y: f.y, w: f.w, h: f.h }] : [])),
       measure: makeMeasure(`700 ${fs}px Alexandria`),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
