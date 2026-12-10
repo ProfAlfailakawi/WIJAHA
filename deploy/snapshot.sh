@@ -1,13 +1,15 @@
 #!/bin/sh
 # Snapshot helpers for the embedded PostgreSQL (sourced by entrypoint.sh).
-# Also runnable on its own: `sh deploy/snapshot.sh dump` (used by the deploy freeze in server.ts).
+# Also runnable on its own: `sh deploy/snapshot.sh dump` (the deploy freeze in server.ts) and
+# `sh deploy/snapshot.sh final` (the SIGTERM handler in entrypoint.sh, under `timeout`).
 PGBIN="${PGBIN:-/usr/lib/postgresql/16/bin}"
 BUCKET="${BUCKET:-${STATE_BUCKET:-}}"
 SNAP="${SNAP:-/tmp/wijaha.dump}"
-LOCKDIR="${LOCKDIR:-/tmp/wijaha.dumplock}"
-LOCK_WAIT="${LOCK_WAIT:-90}"     # seconds to wait for another dump to finish (SIGTERM uses less: 10 s budget)
-PUT_TIMEOUT="${PUT_TIMEOUT:-90}" # curl --max-time for one upload
-PUT_OUT="${PUT_OUT:-/tmp/wijaha.put}"
+LOCK="${LOCK:-/tmp/wijaha.dumplock}" # symlink whose target is the holder's pid (created atomically by ln -s)
+LOCK_WAIT="${LOCK_WAIT:-90}"         # seconds to wait for another dump to finish
+PUT_TIMEOUT="${PUT_TIMEOUT:-90}"     # curl --max-time for one upload
+VERIFY_TIMEOUT="${VERIFY_TIMEOUT:-20}" # curl --max-time for the "did it land anyway" metadata check
+TOKEN_TIMEOUT="${TOKEN_TIMEOUT:-15}"; TOKEN_RETRY="${TOKEN_RETRY:-2}"
 FROZEN=/tmp/wijaha.frozen   # written by server.ts during a deploy: holds the epoch second the freeze ends
 
 # True while a deploy freeze is active: the snapshot taken at the freeze is final for this revision,
@@ -29,7 +31,7 @@ prune_superseded() {
   return 0
 }
 
-token() { curl -sf --max-time 15 --retry 2 -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'; }
+token() { curl -sf --max-time "$TOKEN_TIMEOUT" --retry "$TOKEN_RETRY" -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'; }
 GENFILE="${GENFILE:-/tmp/wijaha.gen}"   # generation of the snapshot this instance restored or last wrote (shared by the dumper and SIGTERM handler)
 gen_of() { sed -n 's/.*"generation": *"\([0-9]*\)".*/\1/p' | head -n 1; }
 snap_get() {
@@ -40,6 +42,7 @@ snap_get() {
 # and PUT_ERR (curl's own error text). The body goes to a fresh $PUT_OUT: an earlier attempt's body
 # (for example the storage#object of the last good upload) must never be read as this attempt's answer.
 put_once() {
+  PUT_OUT="${PUT_OUT:-/tmp/wijaha.put.${DUMP_ME:-$$}}"
   rm -f "$PUT_OUT" "$PUT_OUT.err"
   PUT_EXIT=0
   PUT_CODE="$(curl -sS --max-time "$PUT_TIMEOUT" -o "$PUT_OUT" -w '%{http_code}' -X POST -H "Authorization: Bearer $1" \
@@ -58,7 +61,7 @@ md5_b64() { node -e "process.stdout.write(require('crypto').createHash('md5').up
 # this dump. If it does, the upload landed; its generation is recorded so the next write's
 # ifGenerationMatch is right (otherwise it would 412 against our own write and keep a bogus superseded copy).
 put_landed_anyway() {
-  meta="$(curl -sS --max-time 20 -H "Authorization: Bearer $1" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?fields=generation,md5Hash" 2>/dev/null)" || return 1
+  meta="$(curl -sS --max-time "$VERIFY_TIMEOUT" -H "Authorization: Bearer $1" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?fields=generation,md5Hash" 2>/dev/null)" || return 1
   remote_md5="$(printf '%s' "$meta" | sed -n 's/.*"md5Hash": *"\([^"]*\)".*/\1/p' | head -n 1)"
   remote_gen="$(printf '%s' "$meta" | gen_of)"
   [ -n "$remote_md5" ] && [ -n "$remote_gen" ] && [ "$remote_md5" = "$(md5_b64 "$SNAP")" ] || return 1
@@ -95,53 +98,116 @@ snap_put() {
   PUT_REASON="upload HTTP $PUT_CODE, curl exit $PUT_EXIT${PUT_ERR:+ ($PUT_ERR)}${g:+, ifGenerationMatch=$g}: $(head -c 200 "$PUT_OUT" 2>/dev/null | tr '\n' ' ')"
   return 1
 }
-# Returns non-zero on failure (the dumper then keeps the change pending and tries again on its next
-# check) and logs the reason of every failed attempt. $1 = attempts (the SIGTERM path uses 1: 10 s budget).
-dump_db() {
-  tries="${1:-3}"; n=1; reason=""
-  # One dump at a time (the dumper loop, the SIGTERM handler and the deploy freeze can overlap).
-  # The lock records its holder's pid: a holder that died (the SIGTERM handler kills the periodic dumper
-  # mid-upload) leaves a stale lock, which is taken over at once instead of waiting out the 10 s SIGTERM budget.
-  w=0
-  until mkdir "$LOCKDIR" 2>/dev/null; do
-    holder="$(cat "$LOCKDIR/pid" 2>/dev/null || true)"
+# This shell's own pid ($$ is the parent's inside a subshell): `sh -c` forked straight from this shell
+# reports it as $PPID.
+# Sets MY_PID; call it directly, never inside $(...), which would report the substitution's own subshell.
+my_pid() { f="$(mktemp)"; sh -c 'echo $PPID' > "$f"; MY_PID="$(cat "$f")"; rm -f "$f"; }
+
+# One dump at a time (the dumper loop, the SIGTERM handler and the deploy freeze can overlap).
+# The lock is a symlink created with `ln -s <pid>`: creation and the holder pid are one atomic step, so
+# there is never a lock without a pid. A lock whose holder died (the SIGTERM handler kills the periodic
+# dumper mid-upload; execFile kills a timed-out freeze) is taken over with a rename, which only one
+# contender can win; the winner checks it renamed the lock it judged stale, and puts back a live one.
+lock_take() {
+  me="$1"; w=0
+  while ! ln -s "$me" "$LOCK" 2>/dev/null; do
+    holder="$(readlink "$LOCK" 2>/dev/null || true)"
     if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
-      echo "snapshot: taking over a stale lock from dead pid $holder" >&2
-      rm -rf "$LOCKDIR"; continue
+      if mv "$LOCK" "$LOCK.stale.$me" 2>/dev/null; then
+        got="$(readlink "$LOCK.stale.$me" 2>/dev/null || true)"
+        rm -f "$LOCK.stale.$me"
+        if [ "$got" = "$holder" ]; then
+          echo "snapshot: took over a stale lock from dead pid $holder" >&2
+        elif [ -n "$got" ]; then
+          # Lost a race: another contender replaced the stale lock first and this rename moved its live lock.
+          ln -s "$got" "$LOCK" 2>/dev/null || echo "snapshot: WARNING could not restore the live lock of pid $got" >&2
+        fi
+      fi
+      continue
     fi
     w=$((w + 1)); [ "$w" -le "$LOCK_WAIT" ] || { echo "snapshot FAILED: another dump (pid ${holder:-?}) held the lock for $LOCK_WAIT s" >&2; return 1; }
     sleep 1
   done
-  sh -c 'echo $PPID' > "$LOCKDIR/pid"   # this shell's own pid ($$ is the parent's inside a subshell)
+}
+lock_release() { [ "$(readlink "$LOCK" 2>/dev/null)" = "$1" ] && rm -f "$LOCK"; return 0; }
+
+# Returns non-zero on failure (the dumper then keeps the change pending and tries again on its next
+# check) and logs the reason of every failed attempt. $1 = attempts (the SIGTERM path uses 1).
+dump_db() {
+  my_pid; me="$MY_PID"; DUMP_ME="$me"
+  lock_take "$me" || return 1
   rc=1
-  dump_db_inner "$tries" && rc=0
-  rm -rf "$LOCKDIR" 2>/dev/null || true
+  dump_db_inner "${1:-3}" "$me" && rc=0
+  lock_release "$me"
   return $rc
 }
+# Each run dumps to its own file (an orphan pg_dump of a killed run may still be writing its own), and a
+# dump reaches $SNAP, and so the bucket, only after pg_restore can read its table of contents.
 dump_db_inner() {
-  tries="$1"; n=1; reason=""
+  tries="$1"; tmp="$SNAP.tmp.$2"; err="/tmp/wijaha.pgdump.err.$2"; n=1; reason=""
   while [ "$n" -le "$tries" ]; do
     PUT_REASON=""
-    if ! $PGBIN/pg_dump -h 127.0.0.1 -U postgres -Fc wijaha -f "$SNAP.tmp" 2>/tmp/wijaha.pgdump.err; then
-      reason="pg_dump: $(tail -c 300 /tmp/wijaha.pgdump.err | tr '\n' ' ')"
-    elif ! mv "$SNAP.tmp" "$SNAP"; then
+    if ! $PGBIN/pg_dump -h 127.0.0.1 -U postgres -Fc wijaha -f "$tmp" 2>"$err"; then
+      reason="pg_dump: $(tail -c 300 "$err" | tr '\n' ' ')"
+    elif ! $PGBIN/pg_restore --list "$tmp" >/dev/null 2>"$err"; then
+      reason="dump failed validation (pg_restore --list: $(tail -c 200 "$err" | tr '\n' ' ')); not uploaded"
+    elif ! mv "$tmp" "$SNAP"; then
       reason="could not move the dump into place"
     elif ! snap_put; then
       reason="${PUT_REASON:-upload failed}"
     else
       echo "snapshot saved ($(wc -c < "$SNAP") bytes)"
+      rm -f "$err"
       return 0
     fi
+    rm -f "$tmp"
     echo "snapshot attempt $n/$tries failed: $reason" >&2
     n=$((n + 1))
     [ "$n" -le "$tries" ] && sleep $((n * 5))
   done
+  rm -f "$err"
   echo "snapshot FAILED after $tries attempt(s): $reason (will retry on the next check)" >&2
   return 1
 }
 
+# Parent pid of $1 (from /proc on Linux, from ps elsewhere).
+ppid_of() {
+  if [ -r "/proc/$1/stat" ]; then sed -n 's/.*) [A-Za-z] \([0-9]*\) .*/\1/p' "/proc/$1/stat"
+  else ps -o ppid= -p "$1" 2>/dev/null | tr -d ' '; fi
+}
+children_of() {
+  if [ -d /proc/self ]; then
+    for st in /proc/[0-9]*/stat; do
+      c="${st#/proc/}"; c="${c%/stat}"
+      if [ "$(sed -n 's/.*) [A-Za-z] \([0-9]*\) .*/\1/p' "$st" 2>/dev/null)" = "$1" ]; then echo "$c"; fi
+    done
+  else
+    ps -A -o pid= -o ppid= 2>/dev/null | awk -v p="$1" '$2 == p { print $1 }'
+  fi
+}
+# Stops the periodic dumper (a child of this shell) and what it runs (pg_dump, a curl upload). Killing
+# only the subshell left its curl running and its lock held, so the final snapshot waited on the lock
+# until Cloud Run's SIGKILL. $1 = dumper pid, $2 = the shell that started it (pid-reuse guard).
+stop_dumper() {
+  [ -n "${1:-}" ] || return 0
+  if [ "$(ppid_of "$1")" != "$2" ]; then
+    echo "snapshot: dumper pid $1 is no longer a child of $2; not signalling it" >&2
+    return 0
+  fi
+  kill -STOP "$1" 2>/dev/null || true   # frozen, it starts nothing new while its children are listed
+  kids="$(children_of "$1" | tr '\n' ' ')"
+  kill "$1" $kids 2>/dev/null || true
+  kill -CONT "$1" 2>/dev/null || true   # a stopped process only acts on SIGTERM once continued
+  return 0
+}
 
-if [ "${1:-}" = dump ]; then
+if [ "${1:-}" = dump ] || [ "${1:-}" = final ]; then
   [ -n "$BUCKET" ] || { echo "no STATE_BUCKET" >&2; exit 1; }
-  dump_db 2
+  if [ "$1" = final ]; then
+    # SIGTERM: Cloud Run sends SIGKILL 10 s later; entrypoint.sh also wraps this in `timeout 9`.
+    LOCK_WAIT=2 TOKEN_TIMEOUT=2 TOKEN_RETRY=0 PUT_TIMEOUT=4 VERIFY_TIMEOUT=1
+    dump_db 1
+  else
+    dump_db 2
+  fi
 fi
