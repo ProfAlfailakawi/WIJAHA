@@ -185,7 +185,7 @@ test('B: writes inside the window are held, then all saved by one run that start
   // a burst 2 s later: three writes, all inside the window
   f.advance(2_000);
   f.write();
-  assert.equal(c.decide(30_000), 'hold', '8 s left in the window + 15 s run + 1 s margin fits 30 s');
+  assert.equal(c.decide(30_000), 'hold', '8 s left in the window + 13 s run (2.5 s WAL query + 10.5 s kill) + 1 s margin fits 30 s');
   const burst = [c.request()];
   f.write();
   burst.push(c.request());
@@ -200,14 +200,14 @@ test('B: writes inside the window are held, then all saved by one run that start
 
 test('B: a write is deferred (dirty) only when its budget cannot cover the window + a run, or past the daily cap', async () => {
   const f = fakeDb();
-  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 10_000, killAfterMs: 15_000, maxUploadsPerDay: 2 });
-  assert.equal(c.decide(16_000), 'hold', 'no window: 15 s run + 1 s');
-  assert.equal(c.decide(15_999), 'budget');
+  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 10_000, maxUploadsPerDay: 2 });
+  assert.equal(c.decide(14_000), 'hold', 'no window: 13 s run (2.5 s WAL query + 10.5 s kill) + 1 s');
+  assert.equal(c.decide(13_999), 'budget');
   f.write();
   await c.request();
   f.advance(1_000);
-  assert.equal(c.decide(25_000), 'hold', '9 s window + 15 s + 1 s');
-  assert.equal(c.decide(24_999), 'budget');
+  assert.equal(c.decide(23_000), 'hold', '9 s window + 13 s + 1 s');
+  assert.equal(c.decide(22_999), 'budget');
   f.advance(9_000);
   f.write();
   await c.request(); // second upload of the day
@@ -220,13 +220,13 @@ test('B: a write is deferred (dirty) only when its budget cannot cover the windo
 test('budget: a run already in progress counts against the wait', () => {
   const f = fakeDb();
   f.manual();
-  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0, killAfterMs: 15_000 });
+  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0 });
   f.write();
   void c.request();
   return tick().then(() => {
-    f.advance(5_000); // 10 s of the running one may remain, then a full run for this caller
-    assert.equal(c.decide(25_999), 'budget');
-    assert.equal(c.decide(26_000), 'hold');
+    f.advance(5_000); // 8 s of the running one (13 s bound) may remain, then a full 13 s run, + 1 s
+    assert.equal(c.decide(21_999), 'budget');
+    assert.equal(c.decide(22_000), 'hold');
     f.release();
   });
 });
@@ -320,7 +320,7 @@ test('middleware: a write that changed nothing answers at once; disabled = untou
 
 test('middleware: handler time counts; a long /api/query is answered at once and leaves the data dirty', async () => {
   const f = fakeDb();
-  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0, killAfterMs: 15_000 });
+  const c = createSnapshotCoordinator(f.deps, { minIntervalMs: 0 });
   const app = express();
   app.use('/api', holdResponseForSnapshot(c, { enabled: () => true, now: f.now }));
   app.post('/api/query', (_req, res) => {
@@ -343,8 +343,8 @@ test('middleware: handler time counts; a long /api/query is answered at once and
 test('middleware: the hold is capped even if a run never returns; the data stays dirty', async () => {
   const f = fakeDb();
   f.manual(); // this run never finishes by itself
-  // killAfterMs 50: worst wait 50 ms + 1 s margin fits the 1.1 s cap, so the response is held
-  const c = createSnapshotCoordinator({ ...f.deps, now: Date.now }, { minIntervalMs: 0, killAfterMs: 50 });
+  // run bound 10 + 50 ms, + 1 s margin, fits the 1.1 s cap, so the response is held
+  const c = createSnapshotCoordinator({ ...f.deps, now: Date.now }, { minIntervalMs: 0, killAfterMs: 50, lsnTimeoutMs: 10 });
   const app = express();
   app.use('/api', holdResponseForSnapshot(c, { enabled: () => true, maxHoldMs: 1_100 }));
   app.delete('/api/thing', (_req, res) => {
@@ -441,4 +441,63 @@ test('runSnapshotScript: a stuck run is killed with its whole process group, and
   });
   assert.match(taken.stdout, /took/);
   assert.match(taken.stderr, /took over a stale lock/);
+});
+
+test('G1: with the default limits, a write arriving 200 ms into a run is held, not deferred', async () => {
+  const f = fakeDb();
+  f.manual();
+  const c = createSnapshotCoordinator(f.deps); // 10 s window, 10.5 s kill, 2.5 s WAL query
+  const app = express();
+  app.use('/api', holdResponseForSnapshot(c, { enabled: () => true, now: f.now }));
+  app.post('/api/w', (_req, res) => {
+    f.write();
+    res.json({ ok: true });
+  });
+  const s = await serve(app);
+  try {
+    const first = fetch(`${s.base}/api/w`, { method: 'POST' });
+    for (let i = 0; i < 50 && f.runs() === 0; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(f.runs(), 1);
+    f.advance(200);
+    assert.equal(c.decide(30_000), 'hold', '12.8 s left of the running run + 13 s + 1 s = 26.8 s < 30 s');
+    const second = fetch(`${s.base}/api/w`, { method: 'POST' });
+    await new Promise((r) => setTimeout(r, 50));
+    f.release();
+    assert.match((await first).headers.get('server-timing') ?? '', /desc="saved"/);
+    for (let i = 0; i < 50 && f.runs() < 2; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(f.runs(), 2, 'the next run starts after the first one');
+    f.release();
+    const t2 = (await second).headers.get('server-timing') ?? '';
+    assert.match(t2, /desc="saved"/, `held, not deferred: ${t2}`);
+    assert.equal(c.isDirty(), false);
+  } finally {
+    await s.close();
+  }
+});
+
+test('deploy freeze: releaseHeld() sends held write responses at once', async () => {
+  const f = fakeDb();
+  f.manual(); // the snapshot never finishes by itself
+  const c = createSnapshotCoordinator(f.deps);
+  const hold = holdResponseForSnapshot(c, { enabled: () => true, now: f.now });
+  const app = express();
+  app.use('/api', hold);
+  app.post('/api/w', (_req, res) => {
+    f.write();
+    res.json({ ok: true });
+  });
+  const s = await serve(app);
+  try {
+    const p = fetch(`${s.base}/api/w`, { method: 'POST' });
+    for (let i = 0; i < 50 && f.runs() === 0; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(f.runs(), 1, 'held on a running snapshot');
+    assert.equal(hold.releaseHeld(), 1);
+    const r = await p;
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('server-timing') ?? '', /desc="released"/);
+    assert.equal(hold.releaseHeld(), 0);
+    f.release();
+  } finally {
+    await s.close();
+  }
 });

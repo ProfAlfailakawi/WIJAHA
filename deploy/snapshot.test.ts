@@ -278,8 +278,8 @@ test('snapshot: "request" mode saves once with the request limits', () => {
   assert.match(r.stdout, /snapshot saved \( *5 bytes\)/);
   assert.equal(fs.readFileSync(t.env.LSNFILE, 'utf8').trim(), '0/42');
   const calls = fs.readFileSync(path.join(t.dir, 'calls'), 'utf8').trim().split('\n');
-  assert.ok(calls.some((c) => c.startsWith('8 ') && c.includes('/upload/')), `upload capped at 8 s: ${calls.join(' | ')}`);
-  assert.ok(calls.some((c) => c.startsWith('3 ') && c.includes('metadata.google.internal')), 'token capped at 3 s');
+  assert.ok(calls.some((c) => c.startsWith('4 ') && c.includes('/upload/')), `upload capped at 4 s: ${calls.join(' | ')}`);
+  assert.ok(calls.some((c) => c.startsWith('2 ') && c.includes('metadata.google.internal')), 'token capped at 2 s');
 });
 
 test('snapshot: "request" mode fails after one attempt without sleeping between retries', () => {
@@ -320,14 +320,14 @@ test('entrypoint: no periodic background dumper; SIGTERM marks the instance as s
   assert.match(sigterm, /timeout -k 0\.3 7 sh/, '1.2 s settle + 7 s final + 0.3 s kill = 8.5 s, 1.5 s before SIGKILL');
 });
 
-test('snapshot: "request" mode caps the 412 copy at 3 s (was 30 s)', () => {
+test('snapshot: "request" mode caps the 412 copy at 2 s (was 30 s)', () => {
   const t = setup('e412,ok');
   t.env.STATE_BUCKET = 'b';
   const r = spawnSync('sh', [SCRIPT, 'request'], { env: t.env, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   const calls = fs.readFileSync(path.join(t.dir, 'calls'), 'utf8').trim().split('\n');
   const copy = calls.find((c) => c.includes('copyTo'));
-  assert.ok(copy?.startsWith('3 '), `copyTo capped at 3 s: ${copy}`);
+  assert.ok(copy?.startsWith('2 '), `copyTo capped at 2 s: ${copy}`);
 });
 
 test('snapshot: the SIGTERM "final" run uploads nothing when nothing changed since the last save', () => {

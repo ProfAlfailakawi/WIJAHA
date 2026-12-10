@@ -82,7 +82,7 @@ export interface SnapshotCoordinator {
 }
 
 export const SNAPSHOT_DEFAULTS = {
-  killAfterMs: 15_000,
+  killAfterMs: 10_500,
   minIntervalMs: 10_000,
   maxUploadsPerDay: 150,
   lsnTimeoutMs: 2_500,
@@ -114,6 +114,10 @@ export function createSnapshotCoordinator(deps: SnapshotDeps, limits: SnapshotLi
   const minIntervalMs = limits.minIntervalMs ?? SNAPSHOT_DEFAULTS.minIntervalMs;
   const maxUploadsPerDay = limits.maxUploadsPerDay ?? SNAPSHOT_DEFAULTS.maxUploadsPerDay;
   const lsnTimeoutMs = limits.lsnTimeoutMs ?? SNAPSHOT_DEFAULTS.lsnTimeoutMs;
+  // Longest a run can take: the WAL position query, then the snapshot child until it is killed.
+  // With the defaults (2.5 + 10.5 s), a run in progress + the next one + 1 s margin = 27 s < 30 s cap,
+  // so a write arriving just after a run started is still held, not deferred.
+  const runBoundMs = lsnTimeoutMs + killAfterMs;
   const setTimer = deps.setTimer ?? ((fn: () => void, ms: number) => void setTimeout(fn, ms));
   // A run is "scheduled" (waiting for the cost window to open; it has not read anything yet, so
   // every caller joining it is covered) and then "running" (dumping/uploading). At most one of each.
@@ -194,7 +198,7 @@ export function createSnapshotCoordinator(deps: SnapshotDeps, limits: SnapshotLi
     const promise: Promise<SnapshotOutcome> = after
       .catch(() => 'failed' as const)
       .then((): Promise<SnapshotOutcome> => (scheduled && scheduled.promise !== promise ? scheduled.promise : schedule()));
-    scheduled = { at: Math.max(runningSince + killAfterMs, lastUploadAt + minIntervalMs), promise };
+    scheduled = { at: Math.max(runningSince + runBoundMs, lastUploadAt + minIntervalMs), promise };
     return promise;
   };
 
@@ -203,9 +207,9 @@ export function createSnapshotCoordinator(deps: SnapshotDeps, limits: SnapshotLi
   const worstWaitMs = () => {
     let startAt: number;
     if (scheduled) startAt = scheduled.at;
-    else if (running) startAt = Math.max(runningSince + killAfterMs, lastUploadAt + minIntervalMs);
+    else if (running) startAt = Math.max(runningSince + runBoundMs, lastUploadAt + minIntervalMs);
     else startAt = nextStartAt();
-    return Math.max(0, startAt - now()) + killAfterMs + SNAPSHOT_DEFAULTS.marginMs;
+    return Math.max(0, startAt - now()) + runBoundMs + SNAPSHOT_DEFAULTS.marginMs;
   };
 
   const decide = (budgetMs: number): HoldDecision => {
@@ -234,6 +238,8 @@ export interface HoldMiddleware {
   inHandler: () => number;
   /** Resolves when no mutating handler is running, or after `timeoutMs`; true if drained. */
   drain: (timeoutMs: number) => Promise<boolean>;
+  /** Sends every held response now (the deploy freeze: its own dump covers them). */
+  releaseHeld: () => number;
 }
 
 /**
@@ -269,6 +275,7 @@ export function holdResponseForSnapshot(
   const now = opts.now ?? Date.now;
   let inHandler = 0;
   let drainWaiters: Array<() => void> = [];
+  const held = new Set<() => void>();
   const changed = (delta: number) => {
     inHandler += delta;
     opts.onInHandlerChange?.(inHandler);
@@ -312,8 +319,16 @@ export function holdResponseForSnapshot(
         return originalEnd.apply(res, args as never);
       }
       const started = now();
+      let release!: () => void;
+      const released = new Promise<'released'>((r) => {
+        release = () => r('released');
+      });
+      held.add(release);
       // The snapshot gives up by itself (killAfterMs) before this cap; the cap is a safety net.
-      withTimeout<SnapshotOutcome | 'timeout'>(coordinator.request(), Math.max(0, budget), 'timeout').then((outcome) => {
+      // releaseHeld() (deploy freeze) sends the response at once.
+      const outcomeP = Promise.race([coordinator.request(), released]);
+      withTimeout<SnapshotOutcome | 'timeout' | 'released'>(outcomeP, Math.max(0, budget), 'timeout').then((outcome) => {
+        held.delete(release);
         if (outcome === 'timeout') coordinator.markDirty();
         timing(`snapshot;dur=${now() - started};desc="${outcome}"`);
         if (!res.writableEnded) originalEnd.apply(res, args as never);
@@ -324,6 +339,11 @@ export function holdResponseForSnapshot(
   }) as HoldMiddleware;
 
   middleware.inHandler = () => inHandler;
+  middleware.releaseHeld = () => {
+    const n = held.size;
+    for (const r of [...held]) r();
+    return n;
+  };
   middleware.drain = (timeoutMs: number) =>
     inHandler === 0
       ? Promise.resolve(true)

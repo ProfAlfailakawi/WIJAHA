@@ -6,9 +6,9 @@ The Cloud Run service `wijaha` keeps its PostgreSQL inside the container. The da
 
 | Path | Where | Limits |
 | --- | --- | --- |
-| After a write | `src/server/snapshot/in-request.ts`. The write's response is held until a snapshot that started after it is saved, so CPU is allocated. A write inside the cost window is held until the window opens; all writes in the window share that one run. | One upload per `SNAPSHOT_MIN_INTERVAL_S` (default 10 s). At most `SNAPSHOT_MAX_UPLOADS_PER_DAY` (default 150) per instance per rolling 24 h. The response is held only when min(30 s, 50 s − handler time) covers the rest of the window, plus a full run, plus 1 s. A run is killed, with its whole process group, after 15 s. |
+| After a write | `src/server/snapshot/in-request.ts`. The write's response is held until a snapshot that started after it is saved, so CPU is allocated. A write inside the cost window is held until the window opens; all writes in the window share that one run. | One upload per `SNAPSHOT_MIN_INTERVAL_S` (default 10 s). At most `SNAPSHOT_MAX_UPLOADS_PER_DAY` (default 150) per instance per rolling 24 h. The response is held only when min(30 s, 50 s − handler time) covers the rest of the window or of a run in progress, plus a full run, plus 1 s. A run lasts at most 13 s: 2.5 s for the WAL position query, then the child is killed, with its whole process group, at 10.5 s. A run in progress plus the next one plus the margin is 27 s, under the 30 s cap. |
 | Dirty data, on a later request | Same file. The next write saves it, and so does a read once the window is open. | Same limits. |
-| Deploy freeze | `/internal/freeze`, called by `cloudbuild.yaml`. It first waits up to 20 s for running write handlers. | — |
+| Deploy freeze | `/internal/freeze`, called by `cloudbuild.yaml`. It first sends every held write response (its own dump covers them), then waits up to 20 s for running write handlers. | — |
 | SIGTERM | `deploy/entrypoint.sh` → `snapshot.sh final`. It waits up to 1.2 s for running write handlers, then kills a request snapshot in flight, whose dead lock is reaped at once. | Skipped when the WAL position has not moved since the last save. Bounded by `timeout -k 0.3 7`: 8.5 s in all, 1.5 s before Cloud Run's SIGKILL at 10 s. |
 | Startup, fresh database only | `entrypoint.sh` | A restored database only records its WAL position. |
 
@@ -18,6 +18,10 @@ Every path goes through `dump_db` in `deploy/snapshot.sh`, which provides:
 - a per-run tmp file and the `pg_restore --list` gate;
 - the md5 "landed anyway" check;
 - `ifGenerationMatch`, with a superseded copy kept on 412.
+
+## Latency under continuous writes
+
+A write that lands inside the 10 s window waits for the window to open, then for the shared run, which usually takes 1–2 s. Under continuous writes, each response can therefore be held up to about 10 s longer than the run itself. The worst case is about 27 s: the rest of a run in progress, then a full run, plus 1 s. All writes in the burst are answered together when the shared run saves.
 
 ## What "dirty" means
 
@@ -77,7 +81,7 @@ To keep it at zero, do not:
 
 **Writes that rely on SIGTERM alone.** These are not held for, and nothing saves them until the next snapshot of any kind:
 
-- **Over-budget requests:** a long `/api/query` (LLM pipeline) whose handler leaves less than the window rest + 15 s + 1 s of its 50 s budget.
+- **Over-budget requests:** a long `/api/query` (LLM pipeline) whose handler leaves less than the window rest + 13 s + 1 s of its 50 s budget.
 - **Writes past the daily cap:** more than 150 uploads in 24 h on one instance.
 - **Writes made outside a request:** timers such as account purge and rate-limit cleanup, and work a handler leaves running after its response.
 

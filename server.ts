@@ -417,6 +417,8 @@ export async function buildExpressApp() {
       res.json({ ok: true, snapshot: 'none (no STATE_BUCKET)' });
       return;
     }
+    // Held write responses go out now: this freeze dump covers them.
+    snapshotHold.releaseHeld();
     // New writes now get 503; writes already in a handler finish first, so the dump includes them.
     if (!(await snapshotHold.drain(20_000))) {
       console.warn(`deploy freeze: ${snapshotHold.inHandler()} write(s) still running after 20 s; dumping anyway`);

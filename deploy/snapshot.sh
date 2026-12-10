@@ -248,10 +248,13 @@ if [ "${1:-}" = dump ] || [ "${1:-}" = final ] || [ "${1:-}" = request ]; then
     request)
       # Inside a write's request (CPU allocated). One attempt with short limits: the response waits on
       # it, and a failure is retried by the next request rather than here. server.ts also kills the
-      # whole process group after 15 s, so it never holds the lock past its response.
+      # whole process group after 10.5 s, so it never holds the lock past its response. The success
+      # path fits that: lock 2 + dump ~1 + token 2 + upload 4 + verify 1.5 (only after an unanswered
+      # upload) = 10.5 s. The rare 412 path (copy 2 s + a second upload) may be cut by the kill; it then
+      # counts as failed and the next request retries.
       if frozen; then echo "snapshot skipped: deploy freeze active"; exit 0; fi
       if [ -f "$STOPPING" ]; then echo "snapshot skipped: shutting down, the final snapshot covers it"; exit 0; fi
-      LOCK_WAIT="${REQUEST_LOCK_WAIT:-4}" TOKEN_TIMEOUT=3 TOKEN_RETRY=0 PUT_TIMEOUT=8 COPY_TIMEOUT=3 VERIFY_TIMEOUT=3
+      LOCK_WAIT="${REQUEST_LOCK_WAIT:-2}" TOKEN_TIMEOUT=2 TOKEN_RETRY=0 PUT_TIMEOUT=4 COPY_TIMEOUT=2 VERIFY_TIMEOUT=1.5
       dump_db 1 ;;
     *)
       dump_db 2 ;;
