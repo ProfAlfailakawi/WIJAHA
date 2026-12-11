@@ -49,9 +49,9 @@ final class WijahaLiveTests: XCTestCase {
 
     func testTheRegistrationIsFlatStringsAndCarriesNoPersonOrTitle() {
         let s = WijahaLiveRules.playing(position: 3, total: 7, startedAt: Date(timeIntervalSince1970: 1_800_000_000.4), arabic: true)
-        let body = WijahaLiveWire.registration(activityID: "A1B2C3D4-0000-4000-8000-000000000001", token: "ab12cd34ef567890ab12cd34ef567890", state: s)
+        let body = WijahaLiveWire.registration(activityID: "A1B2C3D4-0000-4000-8000-000000000001", token: "abababababababababababababababab", state: s)
         XCTAssertEqual(body, [
-            "activityId": "A1B2C3D4-0000-4000-8000-000000000001", "token": "ab12cd34ef567890ab12cd34ef567890",
+            "activityId": "A1B2C3D4-0000-4000-8000-000000000001", "token": "abababababababababababababababab",
             "position": "3", "total": "7", "startedAtMs": "1800000000400", "arabic": "1",
         ])
         XCTAssertEqual(WijahaLiveWire.registration(activityID: "x", token: "y", state: WijahaLiveRules.playing(position: 1, total: 2, startedAt: t0, arabic: false))["arabic"], "0")

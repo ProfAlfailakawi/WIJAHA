@@ -50,8 +50,15 @@ driven by the practice page (`src/native/liveSimulation.ts`, Android only). Chro
 «شاهد التقرير» / «إخفاء», private on a locked screen with a public version showing only the state, silent, times out
 by itself at 45 minutes, cancelled on a fresh launch. The POST_NOTIFICATIONS permission is checked before every
 post and asked once, at the first run. Promoted ongoing (Android 16 Live Updates) is requested where the system
-grants it. No server involvement. **It has not been compiled or run: this Mac has no Java runtime.** The pure logic
-has a JUnit test (`WijahaLiveLogicTest`).
+grants it. No server involvement. The Gradle CI job compiled and linted it, and the pure logic's JUnit test
+(`WijahaLiveLogicTest`) ran there. Not exercised on a device or emulator. Follow-up: the notification's small icon reuses
+the launcher foreground (no new image assets, logos are frozen); a dedicated monochrome status-bar icon would be better.
+
+## What is still unverified
+
+`swift test` (kit and NativeTests) passes, but the Xcode project was never built: the widget target, `WijahaCompanion`,
+`WijahaPracticeScreens`, `AppDelegate` and the full App scheme are not compiled. No real push was sent and the setup
+script was not run.
 
 ## Not applicable (and why)
 

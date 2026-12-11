@@ -79,22 +79,25 @@ export function registerLiveActivityRoutes(app: Express, options: LiveRouteOptio
   });
 
   // The wake-up. Cloud Tasks reaches the service through its direct *.run.app address, so callers share Google's
-  // addresses: the ceiling counts every call together and is far above what one card chain produces (a call every
-  // five minutes at most); strangers' refused calls are limited per address on top.
+  // addresses. Order: a per-address limiter that counts only REFUSED calls (401/403), then the token check, then a ceiling
+  // that counts verified calls only, so strangers can never use up the room real Cloud Tasks calls need.
+  const refusedLimiter = rateLimit({
+    windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false, message: tooMany,
+    skipSuccessfulRequests: true,
+    requestWasSuccessful: (_req, res) => res.statusCode !== 401 && res.statusCode !== 403,
+  });
   const wakeCeiling = rateLimit({ windowMs: 60_000, limit: 300, keyGenerator: () => 'live-wake', standardHeaders: false, legacyHeaders: false, validate: false, message: tooMany });
-  const refusedLimiter = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false, message: tooMany });
   const trigger = liveWakeAuth({
     serviceAccount: () => env.LIVE_TRIGGER_SA || '',
     audienceHosts: () => env.LIVE_WAKE_HOSTS || '',
     verify: options.verify ?? googleIdTokenVerifier(),
-    refused: (req, res, status) => refusedLimiter(req as Request, res as Response, () => (res as Response).status(status).end()),
   });
   const wake = createWakeRunner({
     run: async () => { await service.wake(); },
     onFailure: (error) => console.warn('[LiveActivity] wake failed:', error instanceof Error ? error.message : error),
   });
 
-  app.post('/internal/live-wake', wakeCeiling, trigger as unknown as express.RequestHandler, async (_req: Request, res: Response) => {
+  app.post('/internal/live-wake', refusedLimiter, trigger as unknown as express.RequestHandler, wakeCeiling, async (_req: Request, res: Response) => {
     if (options.isFrozen()) {
       res.setHeader('Retry-After', '60');
       return void res.status(503).end();

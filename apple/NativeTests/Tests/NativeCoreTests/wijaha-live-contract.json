@@ -2,7 +2,7 @@
   "note": "Written by src/server/live/live.test.ts. Do not edit.",
   "registration": {
     "activityId": "A1B2C3D4-0000-4000-8000-000000000001",
-    "token": "ab12cd34ef567890ab12cd34ef567890",
+    "token": "abababababababababababababababab",
     "position": "3",
     "total": "7",
     "startedAtMs": "1800000000000",

@@ -13,7 +13,7 @@ import { createWakeBooker } from './cloudTasks.ts';
 import { isDeadTokenReason, type ApnsResult, type ApnsSender } from './apns.ts';
 
 const NOW = 1_800_000_000_000;
-const TOKEN = 'ab12cd34ef567890ab12cd34ef567890';
+const TOKEN = 'abababababababababababababababab';
 const ACTIVITY = 'A1B2C3D4-0000-4000-8000-000000000001';
 const body = (over: Record<string, unknown> = {}) => ({
   activityId: ACTIVITY, token: TOKEN, position: '3', total: '7', startedAtMs: String(NOW), arabic: '1', ...over,
@@ -400,12 +400,12 @@ test('APNs answers that mean «this token is gone»', () => {
 // The routes
 // ---------------------------------------------------------------------------------------------------------------------
 
-test('the routes are mounted before the snapshot hold, behind the limiters, and the wake route behind the ceiling then the OIDC check', () => {
+test('the routes are mounted before the snapshot hold, behind the limiters, and the wake route behind the refused-call limiter, then the OIDC check, then the ceiling', () => {
   const server = fs.readFileSync('server.ts', 'utf8');
   assert.ok(server.indexOf('registerLiveActivityRoutes(app') > 0);
   assert.ok(server.indexOf('registerLiveActivityRoutes(app') < server.indexOf("app.use('/api', snapshotHold)"), 'a card row never costs an upload');
   const routes = fs.readFileSync('src/server/live/routes.ts', 'utf8');
-  assert.match(routes, /app\.post\('\/internal\/live-wake', wakeCeiling, trigger as unknown as express\.RequestHandler,/);
+  assert.match(routes, /app\.post\('\/internal\/live-wake', refusedLimiter, trigger as unknown as express\.RequestHandler, wakeCeiling,/);
   assert.match(routes, /app\.post\('\/api\/live-activity\/register', registerLimiter, json,/);
   assert.match(routes, /app\.post\('\/api\/live-activity\/unregister', unregisterLimiter, json,/);
   assert.match(routes, /limit: 300/);

@@ -7,7 +7,7 @@
 #   - the Cloud Tasks API enabled in the project
 #   - the service account `wijaha-live-trigger` with NO roles: it is only the identity Cloud Tasks signs its call with
 #     (the service already accepts public requests, and the server accepts this one account's token on one route)
-#   - the queue `wijaha-live-wake` (one dispatch at a time, 3 tries)
+#   - the queue `wijaha-live-wake` (one dispatch at a time, 3 tries, 60s to 300s backoff; an existing queue is updated to match)
 #   - the service's runtime account may add tasks to that queue only (roles/cloudtasks.enqueuer on the queue) and may
 #     sign them as the trigger account (roles/iam.serviceAccountUser on that account only)
 #
@@ -61,8 +61,14 @@ QUEUE_PATH="projects/$PROJECT/locations/$REGION/queues/$QUEUE"
   sleep 20 # a new account takes a moment to be known to IAM
 }
 
-"${G[@]}" tasks queues describe "$QUEUE" --location="$REGION" >/dev/null 2>&1 ||
-  "${G[@]}" tasks queues create "$QUEUE" --location="$REGION" --max-attempts=3 --max-concurrent-dispatches=1 --max-dispatches-per-second=1
+# Create or update (idempotent). The backoff is in seconds on purpose: the default is milliseconds, so a deploy freeze
+# (503) would burn all three tries in under a second and drop the wake with no fallback.
+QUEUE_FLAGS=(--location="$REGION" --max-attempts=3 --min-backoff=60s --max-backoff=300s --max-concurrent-dispatches=1 --max-dispatches-per-second=1)
+if "${G[@]}" tasks queues describe "$QUEUE" --location="$REGION" >/dev/null 2>&1; then
+  "${G[@]}" tasks queues update "$QUEUE" "${QUEUE_FLAGS[@]}" >/dev/null
+else
+  "${G[@]}" tasks queues create "$QUEUE" "${QUEUE_FLAGS[@]}"
+fi
 
 # The server books tasks: it may add to this queue only, and sign them as the trigger account only.
 "${G[@]}" tasks queues add-iam-policy-binding "$QUEUE" --location="$REGION" \
