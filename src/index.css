@@ -293,6 +293,18 @@ html[lang="en"] .wj-display { font-family: "Cormorant Garamond", Georgia, serif;
 .wj-today-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 420px) { .wj-today > span:last-child { white-space: normal; text-align: start; } }
 .wj-home-majlis { position: relative; }
+.wj-doors { display: flex; flex-direction: column; gap: 12px; }
+.wj-doors-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 900px) { .wj-doors-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+.wj-doors-list > li { display: flex; }
+.wj-door { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); transition: border-color .15s ease; }
+.wj-door:hover { border-color: var(--gold); }
+.wj-door:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.wj-door-art { display: block; aspect-ratio: 148 / 96; border-radius: 12px; background: color-mix(in srgb, var(--fx-cream) 55%, var(--surface)); }
+.dark .wj-door-art { background: color-mix(in srgb, var(--fx-navy-2) 45%, var(--surface)); }
+.wj-door-art svg { width: 100%; height: 100%; }
+.wj-door-name { padding-inline: 6px; font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+.wj-door-note { padding-inline: 6px; font-size: 13px; color: var(--ink-3); line-height: 1.6; }
 .wj-home-majlis-slot { min-height: 34rem; border-radius: 1.5rem; border: 1px solid var(--line); background: var(--surface); }
 /* The first screen keeps the search centred, and leaves a strip under it where the live majlis peeks in. */
 .wj-home { min-height: calc(100svh - 16rem); }
@@ -477,6 +489,11 @@ input[type="file"]::file-selector-button:hover {
 /* glisse draws tab labels at 10px; the family floor is 12px. */
 .wj-tabbar .lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) { font-size: 12px; font-weight: 700; }
 .wj-tabbar .lg-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* The bar is all but opaque: page text must never read through it (glisse's field glass is 35-50% clear). */
+.wj-tabbar .lg-tab-bar > .lg-tab-bar-glass { --lg-glass: color-mix(in srgb, var(--surface) 98%, transparent); }
+/* A soft fade under and beside the floating bar, so scrolled lines end quietly instead of showing around it. */
+.wj-tabbar::before { content: ""; position: absolute; inset: -16px 0 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 94%, transparent) 38%, var(--bg)); }
 
 /* Tools hub (phase 3): an icon and a title, one accent. */
 .wj-toolgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -488,6 +505,13 @@ input[type="file"]::file-selector-button:hover {
 .wj-toolcard:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .wj-toolcard-icon { width: 48px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; color: var(--gold-ink); background: var(--gold-tint); }
 .wj-toolcard-name { font-size: 15px; color: var(--ink); line-height: 1.35; }
+/* A short explanation under a page that would otherwise be one card and blank space (projects, verify). */
+.wj-guide { display: flex; flex-direction: column; gap: 16px; }
+.wj-guide-list { display: grid; gap: 12px; }
+@media (min-width: 768px) { .wj-guide-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.wj-guide-item { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.wj-guide-item .wj-toolcard-icon { flex: none; }
+.wj-guide-sample { width: 100%; max-width: 420px; margin-inline: auto; }
 .wj-linklist { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); overflow: hidden; }
 .wj-linkrow { min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 15px; color: var(--ink); }
 .wj-linkrow + .wj-linkrow { border-top: 1px solid var(--line); }
@@ -642,8 +666,9 @@ html[data-device="duo"] .wj-sectiontabs { top: calc(3.25rem + var(--duo-sa-t, 0p
 @media (hover: hover) { .wj-thumb:hover { border-color: var(--gold); } }
 .wj-thumb-art { display: block; aspect-ratio: 16 / 10; border-radius: 12px; background: var(--fx-ivory); }
 /* Dark: the drawing keeps its fixed navy-on-paper palette (it must stay legible), on a dimmed sheet so it is not a bright island. */
-.dark .wj-thumb-art { background: color-mix(in srgb, var(--fx-ivory) 74%, var(--fx-navy)); }
-.dark .wj-thumb-art svg { filter: brightness(.86); }
+/* Dark: the same drawings, re-inked for a navy card (cream line, deep-navy fill, gold dot) instead of a grey slab. */
+.dark .wj-thumb-art { background: radial-gradient(120% 100% at 50% 0%, var(--fx-navy-2), var(--fx-navy)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fx-gold) 22%, transparent); }
+.dark .wj-thumb-art svg { --fx-navy: var(--fx-cream); --fx-ivory: color-mix(in srgb, var(--fx-navy-2) 55%, var(--fx-wood)); }
 .wj-thumb-art svg { width: 100%; height: 100%; }
 .wj-thumb-label { padding: 0 8px 8px; font-size: 15px; font-weight: 700; color: var(--ink); }
 
