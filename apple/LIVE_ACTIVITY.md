@@ -1,0 +1,80 @@
+# WIJAHA Live Activity (practice simulation)
+
+One card, for one thing: a practice simulation that is running. Built on the shared `apple/LiveActivityKit`
+(copied from Order's main; read its README before touching either copy). Android has an ongoing notification
+for the same run (see below). The Mac app has none (see "Not applicable").
+
+## What it shows
+
+- Lock Screen, Smart Stack, Dynamic Island (compact, expanded, minimal): a state label («محاكاة جارية»), the
+  scenario's catalogue title, "Situation N of M" with a step bar, and a running timer from the start of the run.
+- Buttons: «افتح» (back into the simulation) and «إخفاء» (this card only). Once the run is over: «شاهد التقرير».
+- When the last situation is answered the card becomes «اكتملت المحاكاة — تقرير الأداء جاهز» and the system
+  removes it a few minutes later. The owner's decision: **no score, no percentage, no result** appears on the lock
+  screen. Only that the report is ready.
+- A card nobody has touched for 30 minutes goes stale: the timer stops and it says «متوقفة».
+- Apple Watch Smart Stack: a designed small view (step and bar only), iOS 18+.
+- Dynamic Type up to the first accessibility size, then the title and timer drop out; one VoiceOver sentence;
+  Always-On display is dimmed with no running timer; the title is `privacySensitive` (redacted on a locked phone).
+- Arabic and English: the layout direction follows the language the app wrote into the state; digits stay Latin.
+
+## What it never shows or sends
+
+No name, email, answer, score or result. The server stores, per card: a hash of the system's activity id, the
+push token, step and total, start time, language, and bookkeeping times. Nothing about the person or the scenario.
+
+## When it starts and ends
+
+- Starts: when the person starts a simulation in the app (iOS foreground; a local card). Nothing else starts one,
+  and the server never does.
+- Moves: the app updates it as the person moves between situations.
+- Ends: «إخفاء»; leaving the simulation before the end; sign-out; the app being launched again (a run does not
+  survive its process, so any card found at launch is ended); the system's own 8-hour limit; and, for a card
+  nobody used for 45 minutes, a server wake-up that sends one low-priority `end` push (the app was killed).
+
+## Server
+
+`src/server/live/*`, routes `/api/live-activity/register`, `/api/live-activity/unregister` (rate-limited, mounted
+before the snapshot hold so a card row never costs a bucket upload, 503 + Retry-After during a deploy freeze) and
+`/internal/live-wake` (Cloud Tasks only: OIDC token of the trigger account with an audience on this service;
+fails closed when not configured; 300/min ceiling in front of the check). The wake-up runs under a single owner;
+concurrent wakes answer 204 at once and one follow-up run is guaranteed. One Cloud Task per 5-minute slot is booked
+by the register call itself; a failed dispatch books a fallback wake. No always-on CPU, no Scheduler job.
+
+Table: `live_activity_cards` (migration `0002_live_activity_cards`). Free tier only.
+
+## Android
+
+`WijahaLivePlugin` + `WijahaLiveNotice` (src in `google/android/.../wijahaos/app`): a local ongoing notification
+driven by the practice page (`src/native/liveSimulation.ts`, Android only). Chronometer, step bar, «افتح» /
+«شاهد التقرير» / «إخفاء», private on a locked screen with a public version showing only the state, silent, times out
+by itself at 45 minutes, cancelled on a fresh launch. The POST_NOTIFICATIONS permission is checked before every
+post and asked once, at the first run. Promoted ongoing (Android 16 Live Updates) is requested where the system
+grants it. No server involvement. The Gradle CI job compiled and linted it, and the pure logic's JUnit test
+(`WijahaLiveLogicTest`) ran there. Not exercised on a device or emulator. Follow-up: the notification's small icon reuses
+the launcher foreground (no new image assets, logos are frozen); a dedicated monochrome status-bar icon would be better.
+
+## What is still unverified
+
+`swift test` (kit and NativeTests) passes, but the Xcode project was never built: the widget target, `WijahaCompanion`,
+`WijahaPracticeScreens`, `AppDelegate` and the full App scheme are not compiled. No real push was sent and the setup
+script was not run.
+
+## Not applicable (and why)
+
+- Server-driven updates while the app is closed: a simulation is a conversation with the app on screen. There is no
+  event the server could report that the app does not already know, so no push-to-update path is built.
+- Push-to-start: nothing on the server starts a simulation.
+- Mac app: Live Activities do not exist on macOS (the Mac mirrors iPhone activities in the menu bar by itself).
+  `WMacSupport.swift` only had its `begin` signature kept in step.
+- Real push verification: no real push was sent in any test. The APNs path is covered by fake senders and a
+  contract JSON shared with the Swift tests.
+
+## Deploy (not done in this PR)
+
+1. Merge, then run `bash scripts/setup-live-activity-wake.sh` once (idempotent, least privilege, does not touch the
+   Cloud Run service). It prints the exact deploy command.
+2. Put the team's APNs `.p8` into Secret Manager (`wijaha-apns-key`) and re-run the script so the runtime account can read it.
+3. Deploy ONLY with `gcloud builds submit --config cloudbuild.yaml` (freeze-and-snapshot), passing the env through
+   `_DEPLOY_FLAGS` as the script prints. A plain `gcloud run services update` can lose writes.
+4. Next Apple build number must exceed 2026121104 (release tooling overrides build numbers). Android versionCode is 3.

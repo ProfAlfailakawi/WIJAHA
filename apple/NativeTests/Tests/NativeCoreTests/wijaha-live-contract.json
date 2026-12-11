@@ -1,0 +1,26 @@
+{
+  "note": "Written by src/server/live/live.test.ts. Do not edit.",
+  "registration": {
+    "activityId": "A1B2C3D4-0000-4000-8000-000000000001",
+    "token": "abababababababababababababababab",
+    "position": "3",
+    "total": "7",
+    "startedAtMs": "1800000000000",
+    "arabic": "1"
+  },
+  "parsedByServer": true,
+  "end": {
+    "aps": {
+      "timestamp": 1800000000,
+      "event": "end",
+      "content-state": {
+        "phase": "playing",
+        "position": 3,
+        "total": 7,
+        "startedAt": 821692800,
+        "arabic": true
+      },
+      "dismissal-date": 1800000000
+    }
+  }
+}
