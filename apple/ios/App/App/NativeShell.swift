@@ -79,10 +79,26 @@ final class ShellModel: ObservableObject {
     /// Marks the page (data-duo-rail, DuoRail.attributeScript) only while it is shown in a top-level web tab whose
     /// rail bar is visible; «المزيد» and native screens' web layers never. `force` after a load or a reload.
     func syncDuoRailAttribute(force: Bool = false) {
+        // A loaded page starts without the split hook too: give it again.
+        if force && splitSidebarShown { runPage(Self.splitSidebarScript(true)) }
         let mark = DuoRail.marksPage(bar: duoRailBar, place: railPlace)
         guard force || mark != duoRailAttribute else { return }
         duoRailAttribute = mark
         bridge.webView?.evaluateJavaScript(DuoRail.attributeScript(mark: mark), completionHandler: nil)
+    }
+
+    /// Split shell (iPad, Mac-style windows, Duo open): the native sidebar, which lists the destinations and the
+    /// account, is beside the page (anything but `.detailOnly`). The page then drops its header's copies
+    /// (`html[data-split-sidebar]`, signature.css). With the sidebar slid away the header keeps them.
+    private(set) var splitSidebarShown = false
+    func setSplitSidebar(_ on: Bool) {
+        guard on != splitSidebarShown else { return }
+        splitSidebarShown = on
+        runPage(Self.splitSidebarScript(on))
+    }
+    static func splitSidebarScript(_ on: Bool) -> String {
+        on ? "document.documentElement.setAttribute('data-split-sidebar','1')"
+           : "document.documentElement.removeAttribute('data-split-sidebar')"
     }
 
     /// The places on screen, last appeared last (a tab can appear before the previous one disappears).
@@ -146,6 +162,7 @@ final class ShellModel: ObservableObject {
         guard let dict = body as? [String: Any] else { return }
         if (dict["kind"] as? String) == "ready" {
             if !pageReady { pageReady = true }
+            if splitSidebarShown { runPage(Self.splitSidebarScript(true)) }
             if let link = pendingLink { pendingLink = nil; go(to: link) }
             #if DEBUG
             ShellDebug.readyHook(signedIn: signedIn)
@@ -826,6 +843,9 @@ struct SplitShell: View {
                 }
         }
         .navigationSplitViewStyle(.balanced)
+        .onChange(of: visibility) { v in model.setSplitSidebar(v != .detailOnly) }
+        .onAppear { model.setSplitSidebar(visibility != .detailOnly) }
+        .onDisappear { model.setSplitSidebar(false) }
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
         .background(GeometryReader { g in
             Color.clear
