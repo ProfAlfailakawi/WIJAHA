@@ -140,7 +140,7 @@ export function HomePage() {
               <textarea
                 id="wijaha-home-search" ref={textareaRef} rows={1} maxLength={2000} value={query}
                 onChange={(e) => { setQuery(e.target.value); window.sessionStorage.setItem(DRAFT_QUERY_KEY, e.target.value); }}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitSearch(query); } }}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submitSearch(query); } }}
                 placeholder={t.home.placeholders[placeholderIdx]}
                 data-fading={placeholderFading || undefined}
                 className="wj-home-input flex-1 min-w-0 resize-none bg-transparent focus:outline-none"

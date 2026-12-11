@@ -22,9 +22,9 @@ struct WijahaHomeScreen: View {
     private var ar: Bool { native.arabic }
 
     private static let placeholders: [Bool: [String]] = [
-        true: ["وفد VIP من الصين غداً، ماذا نجهز؟", "أول عشاء رسمي لي، كيف أتصرف؟", "وفد أكاديمي من بولندا لتوقيع مذكرة"],
-        false: ["A VIP delegation arrives tomorrow. What to prepare?",
-                "My first formal dinner. How should I act?", "A Polish delegation visits to sign an MoU"],
+        true: ["وفد VIP غداً، ماذا نجهز؟", "أول عشاء رسمي، كيف أتصرف؟", "وفد من بولندا لتوقيع مذكرة"],
+        false: ["VIP guests tomorrow?",
+                "My first formal dinner?", "Hosting an MoU signing"],
     ]
     private static let examples: [Bool: [(label: String, query: String, symbol: String)]] = [
         true: [("عشاء رسمي", "عندي عشاء رسمي، شلون أتصرف؟", "fork.knife"),

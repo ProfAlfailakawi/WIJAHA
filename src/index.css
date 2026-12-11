@@ -311,7 +311,7 @@ html[lang="en"] .wj-display { font-family: "Cormorant Garamond", Georgia, serif;
 /* The first screen keeps the search centred, and leaves a strip under it where the live majlis peeks in. */
 .wj-home { min-height: calc(100svh - 16rem); }
 /* The home search: a light field (hairline at rest, the one shadow plus a soft gold ring only while typing). */
-.wj-home-search { padding: 6px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+.wj-home-search { padding: 6px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--ink-3) 70%, var(--surface));
   border-radius: var(--radius-card); transition: border-color .15s ease, box-shadow .15s ease; }
 .wj-home-search:focus-within { border-color: var(--gold); box-shadow: var(--shadow-card), 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent); }
 .wj-home-search-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 44px; color: var(--ink-3); }
@@ -321,7 +321,7 @@ html[lang="en"] .wj-display { font-family: "Cormorant Garamond", Georgia, serif;
 .wj-home-send { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px;
   background: var(--primary); color: var(--primary-fg); cursor: pointer; transition: background-color .15s ease, color .15s ease, opacity .15s ease; }
 .wj-home-send:hover:not(:disabled) { opacity: .9; }
-.wj-home-send:disabled { background: var(--surface-2); color: var(--ink-3); cursor: not-allowed; }
+.wj-home-send:disabled { background: color-mix(in srgb, var(--ink-3) 16%, var(--surface)); color: var(--ink-3); cursor: not-allowed; }
 .wj-home-send:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .wj-home-chips { min-height: 36px; margin-top: 16px; }
 .wj-home-chiprow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
