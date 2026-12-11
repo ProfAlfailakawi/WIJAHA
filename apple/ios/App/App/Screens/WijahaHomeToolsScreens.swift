@@ -59,6 +59,7 @@ struct WijahaHomeScreen: View {
 
                     Button { actions.open("/about") } label: { Text(ar ? "كيف تعمل وجاهة؟" : "How does Wijaha work?").font(.footnote.weight(.semibold)) }
                         .tint(WijahaTheme.goldInk)
+                    doors
                 }
                 .padding(KitTheme.Space.l)
                 .wijahaReadable(680)
@@ -141,6 +142,37 @@ struct WijahaHomeScreen: View {
                 }
             }
         }
+    }
+
+    /// «وفي الدار أيضاً»: the page's four doorways under the search, to what the box does not show.
+    private var doors: some View {
+        let items: [(path: String, symbol: String, ar: String, en: String)] = [
+            ("/showcase", "diamond", "المائدة والمنصة ثلاثية الأبعاد", "3D table and podium"),
+            ("/occasions", "dot.scope", "رادار المناسبات", "Occasions radar"),
+            ("/live", "dot.radiowaves.left.and.right", "رفيقك يوم الفعالية", "Event-day companion"),
+            ("/visuals", "square.on.square.squareshape.controlhandles", "المكتبة المرئية", "Visual library"),
+        ]
+        return VStack(alignment: .leading, spacing: KitTheme.Space.m) {
+            Text(ar ? "وفي الدار أيضاً" : "Also in the house").font(KitTheme.headline()).accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: KitTheme.Space.m), GridItem(.flexible(), spacing: KitTheme.Space.m)],
+                      spacing: KitTheme.Space.m) {
+                ForEach(items, id: \.path) { item in
+                    Button { actions.open(item.path) } label: {
+                        VStack(spacing: 10) {
+                            Image(systemName: item.symbol).font(.title2).foregroundStyle(WijahaTheme.goldInk).accessibilityHidden(true)
+                            Text(ar ? item.ar : item.en).font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 92)
+                        .padding(KitTheme.Space.m)
+                        .background(KitTheme.surface, in: RoundedRectangle(cornerRadius: KitTheme.Radius.l, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.l, style: .continuous).strokeBorder(KitTheme.separator, lineWidth: 1))
+                    }
+                    .buttonStyle(KitPress())
+                }
+            }
+        }
+        .padding(.top, KitTheme.Space.l)
     }
 
     private func chip(_ text: String, symbol: String) -> some View {

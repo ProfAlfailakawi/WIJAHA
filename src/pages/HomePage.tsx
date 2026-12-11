@@ -17,6 +17,7 @@ import type { Guest } from '../shared/visuals/precedence.ts';
 
 // The live majlis sits below the first screen: its code loads after the search, not with it.
 const LiveMajlis = lazy(() => import('../components/visuals/LiveMajlis').then((m) => ({ default: m.LiveMajlis })));
+const HomeDoors = lazy(() => import('../components/home/HomeDoors').then((m) => ({ default: m.HomeDoors })));
 
 const DRAFT_QUERY_KEY = 'wijaha_draft_query';
 
@@ -203,6 +204,11 @@ export function HomePage() {
           <p className="mt-3 text-center">
             <Link to="/seating" className="wj-home-how">{L('رتّب ضيوفك أنت في مولّد الجلوس', 'Seat your own guests in the seating studio')}</Link>
           </p>
+        </div>
+        <div className="max-w-5xl mx-auto mt-8">
+          <Suspense fallback={null}>
+            <HomeDoors ar={ar} />
+          </Suspense>
         </div>
       </div>
     </AppShell>

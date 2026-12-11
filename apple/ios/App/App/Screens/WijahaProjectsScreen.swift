@@ -64,7 +64,12 @@ struct WijahaProjectsScreen: View {
                 if !native.settled {
                     KitSkeletonList(rows: 4)
                 } else if !native.isSignedIn {
-                    WijahaSignInPrompt(arabic: ar) { native.signIn(); actions.showPage() }
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            WijahaSignInPrompt(arabic: ar) { native.signIn(); actions.showPage() }
+                            ProjectsGuide(arabic: ar)
+                        }
+                    }
                 } else {
                     KitResourceView(resource: projects.resource, retry: { Task { await projects.load(force: true) } }) { list in
                         content(list.projects)
@@ -104,8 +109,13 @@ struct WijahaProjectsScreen: View {
                 WijahaBanner(message: failure).padding([.horizontal, .top], KitTheme.Space.l)
             }
             if all.isEmpty {
-                KitEmptyView(symbol: "folder", title: ar ? "لا مشاريع بعد. ابدأ بسؤال من الصفحة الرئيسية." : "No projects yet. Start with a question on the home page.",
-                             actionTitle: ar ? "ابدأ من الصفحة الرئيسية" : "Start from the home page") { model.open("/") }
+                ScrollView {
+                    VStack(spacing: 0) {
+                        KitEmptyView(symbol: "folder", title: ar ? "لا مشاريع بعد. ابدأ بسؤال من الصفحة الرئيسية." : "No projects yet. Start with a question on the home page.",
+                                     actionTitle: ar ? "ابدأ من الصفحة الرئيسية" : "Start from the home page") { model.open("/") }
+                        ProjectsGuide(arabic: ar)
+                    }
+                }
             } else if sizeClass == .regular {
                 cards(shown)
             } else {
@@ -208,3 +218,45 @@ private struct ProjectRow: View {
     }
 }
 #endif
+
+/// What saving a result keeps: the same three lines as the page's `/projects` guide.
+private struct ProjectsGuide: View {
+    let arabic: Bool
+
+    private var items: [(symbol: String, title: String, text: String)] {
+        arabic ? [
+            ("magnifyingglass", "اسأل واحفظ", "اكتب موقفك في الصفحة الرئيسية، ثم اضغط «احفظ كمشروع» تحت النتيجة."),
+            ("clock", "إصدارات محفوظة", "تغيّر العدد أو الموعد؟ حدّث الخطة، وترى ما تغيّر وتستعيد أي إصدار سابق."),
+            ("square.and.arrow.up", "رابط مشاركة مؤقت", "أرسل الخطة لفريقك برابط له تاريخ انتهاء، وألغِه متى شئت."),
+        ] : [
+            ("magnifyingglass", "Ask, then save", "Describe your situation on the home page, then press “Save as project” under the result."),
+            ("clock", "Kept versions", "Numbers or date changed? Update the plan, see what changed and restore any earlier version."),
+            ("square.and.arrow.up", "A temporary share link", "Send the plan to your team with a link that expires, and revoke it whenever you like."),
+        ]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: KitTheme.Space.m) {
+            Text(arabic ? "ماذا يحفظ لك المشروع؟" : "What does a project keep for you?")
+                .font(KitTheme.headline()).accessibilityAddTraits(.isHeader)
+            ForEach(items, id: \.title) { item in
+                HStack(alignment: .top, spacing: KitTheme.Space.m) {
+                    Image(systemName: item.symbol).font(.title3).foregroundStyle(WijahaTheme.goldInk)
+                        .frame(width: 32).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.title).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
+                        Text(item.text).font(.footnote).foregroundStyle(KitTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(KitTheme.Space.m)
+                .background(KitTheme.surface, in: RoundedRectangle(cornerRadius: KitTheme.Radius.l, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.l, style: .continuous).strokeBorder(KitTheme.separator, lineWidth: 1))
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(KitTheme.Space.l)
+        .wijahaReadable(680)
+    }
+}

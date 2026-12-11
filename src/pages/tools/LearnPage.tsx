@@ -32,12 +32,13 @@ export function Progress({ value, total, label }: { value: number; total: number
 
 const FONT = "Alexandria, 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif";
 
-export function CertificateSvg({ name, correct, total, date, code, locale, svgRef }: { name: string; correct: number; total: number; date: string; code: string; locale: string; svgRef?: React.Ref<SVGSVGElement> }) {
+/** `sample` draws the blank specimen shown on the verify page: no name, score or date is made up. */
+export function CertificateSvg({ name, correct, total, date, code, locale, svgRef, sample = false }: { name: string; correct: number; total: number; date: string; code: string; locale: string; svgRef?: React.Ref<SVGSVGElement>; sample?: boolean }) {
   const ar = locale === 'ar';
   const dir = ar ? 'rtl' : 'ltr';
-  const verify = `wijaha.web.app/verify/${code.slice(0, 18)}…`;
+  const verify = sample ? 'wijaha.web.app/verify/…' : `wijaha.web.app/verify/${code.slice(0, 18)}…`;
   return (
-    <svg ref={svgRef} viewBox="0 0 1600 1130" className="w-full h-auto" role="img" aria-label={ar ? `شهادة وجاهة باسم ${name}` : `WIJAHA certificate for ${name}`} style={{ fontFamily: FONT, direction: dir }}>
+    <svg ref={svgRef} viewBox="0 0 1600 1130" className="w-full h-auto" role="img" aria-label={sample ? (ar ? 'نموذج شهادة وجاهة' : 'Specimen WIJAHA certificate') : ar ? `شهادة وجاهة باسم ${name}` : `WIJAHA certificate for ${name}`} style={{ fontFamily: FONT, direction: dir }}>
       <rect width="1600" height="1130" fill="var(--fx-ivory)" />
       <rect x="40" y="40" width="1520" height="1050" fill="none" stroke="var(--fx-gold-deep)" strokeWidth="6" />
       <rect x="66" y="66" width="1468" height="998" fill="none" stroke="var(--fx-gold-deep)" strokeWidth="2" />
@@ -47,11 +48,14 @@ export function CertificateSvg({ name, correct, total, date, code, locale, svgRe
       <text x="800" y="480" textAnchor="middle" fontSize="88" fontWeight="700" fill="var(--fx-navy)">{name}</text>
       <line x1="400" y1="520" x2="1200" y2="520" stroke="var(--fx-gold-deep)" strokeWidth="3" />
       <text x="800" y="610" textAnchor="middle" fontSize="36" fill="var(--fx-slate)">{ar ? 'أتم مسار البروتوكول والإتيكيت واجتاز الاختبار' : 'completed the protocol and etiquette path and passed the exam'}</text>
-      <text x="800" y="680" textAnchor="middle" fontSize="40" fontWeight="700" fill="var(--fx-navy)">{ar ? `الدرجة: ${correct} من ${total}` : `Score: ${correct} of ${total}`}</text>
+      <text x="800" y="680" textAnchor="middle" fontSize="40" fontWeight="700" fill="var(--fx-navy)">{sample ? (ar ? 'الدرجة: … من ' + total : `Score: … of ${total}`) : ar ? `الدرجة: ${correct} من ${total}` : `Score: ${correct} of ${total}`}</text>
       <text x="800" y="750" textAnchor="middle" fontSize="30" fill="var(--fx-slate)" style={{ direction: 'ltr' }}>{date}</text>
       <text x="800" y="900" textAnchor="middle" fontSize="26" fill="var(--fx-slate)">{ar ? 'للتحقق من صحة الشهادة:' : 'To verify this certificate:'}</text>
       <text x="800" y="945" textAnchor="middle" fontSize="26" fill="var(--fx-navy)" style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}>{verify}</text>
       <text x="800" y="1010" textAnchor="middle" fontSize="22" fill="var(--fx-slate)">{ar ? 'شهادة تدريبية استرشادية صادرة من منصة وجاهة، وليست اعتماداً مهنياً أو حكومياً.' : 'An advisory training certificate from the WIJAHA platform; not a professional or government accreditation.'}</text>
+      {sample && (
+        <text x="800" y="600" textAnchor="middle" fontSize="260" fontWeight="700" fill="var(--fx-gold-deep)" opacity="0.2" transform="rotate(-18 800 565)">{ar ? 'نموذج' : 'SAMPLE'}</text>
+      )}
     </svg>
   );
 }

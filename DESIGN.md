@@ -146,6 +146,7 @@ motion: { hover: ".15s ease", progress: ".25s ease", query-transition: "320ms cu
   مبنيّ على `TabBar` من مكتبة `glisse` (النسخة 1.0.2 مثبّتة بالضبط). ألوانه من
   `--lg-fill: var(--gold-ink)` و`--lg-foreground: var(--ink)`، وعرض الخانة
   `min(72px, calc((100vw - 32px) / 5))`، والتسمية 12px/700. يُحجز له 76px أسفل الصفحة.
+  زجاجه شبه معتم (`--surface` 98%) وخلفه تلاشٍ إلى `--bg`، فلا يُقرأ نصّ الصفحة من خلاله.
   في العربية يُمرَّر `dir="ltr"` مع عكس ترتيب العناصر لأن عدسة المكتبة تُحسب من اليسار.
 - `.wj-duo-dock` / `nav.wj-duo-bar` (سطر 424): كبسولة iPhone Duo فقط (`src/styles/duo.css`)،
   `--duo-glass` = `color-mix(in srgb, var(--surface) 88%, transparent)` + `blur(18px) saturate(1.5)`؛
