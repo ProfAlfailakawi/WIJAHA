@@ -62,6 +62,8 @@ export function HomePage() {
     typeof window === 'undefined' ? '' : window.sessionStorage.getItem(DRAFT_QUERY_KEY) || '',
   );
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  /** The example line fades out, swaps, fades in (CSS on ::placeholder); reduced motion never rotates at all. */
+  const [placeholderFading, setPlaceholderFading] = useState(false);
   // The Apple app wrote a draft into this box (Siri / Shortcuts): show it; the person presses send.
   useEffect(() => {
     const onDraft = (e: Event) => {
@@ -76,15 +78,22 @@ export function HomePage() {
 
   useEffect(() => {
     if (reducedMotion || query.length > 0) return;
-    const id = window.setInterval(() => setPlaceholderIdx((i) => (i + 1) % t.home.placeholders.length), 4000);
-    return () => window.clearInterval(id);
+    let swap = 0;
+    const id = window.setInterval(() => {
+      setPlaceholderFading(true);
+      swap = window.setTimeout(() => {
+        setPlaceholderIdx((i) => (i + 1) % t.home.placeholders.length);
+        setPlaceholderFading(false);
+      }, 200);
+    }, 6000);
+    return () => { window.clearInterval(id); window.clearTimeout(swap); setPlaceholderFading(false); };
   }, [reducedMotion, query.length, t.home.placeholders.length]);
 
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(Math.max(el.scrollHeight, 56), 168)}px`;
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 44), 168)}px`;
   }, [query]);
 
   const submitSearch = (raw: string) => {
@@ -125,45 +134,46 @@ export function HomePage() {
           )}
 
           <form onSubmit={(e) => { e.preventDefault(); submitSearch(query); }} className="mt-6 sm:mt-8 text-start">
-            <div className="wj-home-search p-2 flex items-end gap-2">
-              <Search className="w-6 h-6 ms-2 mb-4 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+            <div className="wj-home-search flex items-end gap-1.5">
+              <span className="wj-home-search-icon" aria-hidden="true"><Search className="w-5 h-5" /></span>
               <label htmlFor="wijaha-home-search" className="sr-only">{ar ? BRAND.promiseAr : BRAND.promiseEn}</label>
               <textarea
                 id="wijaha-home-search" ref={textareaRef} rows={1} maxLength={2000} value={query}
                 onChange={(e) => { setQuery(e.target.value); window.sessionStorage.setItem(DRAFT_QUERY_KEY, e.target.value); }}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitSearch(query); } }}
                 placeholder={t.home.placeholders[placeholderIdx]}
-                className="flex-1 min-w-0 resize-none bg-transparent px-1 py-3.5 text-lg text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none leading-relaxed"
+                data-fading={placeholderFading || undefined}
+                className="wj-home-input flex-1 min-w-0 resize-none bg-transparent focus:outline-none"
               />
               <button
                 type="submit" disabled={query.trim().length < 2} aria-label={t.home.sendAria}
-                className="min-w-[52px] min-h-[52px] rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] inline-flex items-center justify-center transition-opacity disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed shrink-0"
+                className="wj-home-send"
               >
-                <SendIcon className="w-6 h-6" aria-hidden="true" />
+                <SendIcon className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="min-h-[52px] mt-4" aria-live="polite">
+            <div className="wj-home-chips" aria-live="polite">
               {understood.length > 0 ? (
-                  <div className="flex flex-wrap items-center justify-center gap-2">
+                  <div className="wj-home-chiprow">
                     <span className="text-sm font-bold text-[var(--gold-ink)] me-1">{L('فهمنا:', 'We understood:')}</span>
                     {understood.map((c) => {
                       const I = CHIP_ICONS[c.icon];
                       return (
                         <span key={c.key} className="wj-chip">
-                          <I className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
+                          <I className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
                           {c.label}
                         </span>
                       );
                     })}
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center justify-center gap-2">
+                  <div className="wj-home-chiprow">
                     {t.home.examples.map((ex, i) => {
                       const I = exampleIcons[i % exampleIcons.length];
                       return (
                         <button key={i} type="button" onClick={() => { setQuery(ex.query); submitSearch(ex.query); }} className="wj-chip wj-chip-btn">
-                          <I className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
+                          <I className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
                           {ex.label}
                         </button>
                       );
