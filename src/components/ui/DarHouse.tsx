@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../lib/i18n';
+import { useDuoBook } from '../../lib/duo-posture';
 import { useSvgIds, VisualDefs } from '../visuals/svg-kit.tsx';
 import {
   SceneCheck, SceneCoffee, SceneCourtyard, SceneDesk, SceneDining, SceneEntrance, SceneGallery, SceneGuestbook,
@@ -46,6 +47,7 @@ const PLAN = { wide: { w: 1000, h: 700 }, tall: { w: 360, h: 1098 } } as const;
 
 function useWide(): boolean {
   const q = '(min-width: 860px)';
+  const book = useDuoBook(); // the open Duo gives the house one leaf: the tall plan fits it
   const [wide, setWide] = useState(() => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(q).matches : true));
   useEffect(() => {
     const m = window.matchMedia(q);
@@ -54,7 +56,7 @@ function useWide(): boolean {
     m.addEventListener('change', on);
     return () => m.removeEventListener('change', on);
   }, []);
-  return wide;
+  return wide && !book;
 }
 
 const LIT_KEY = 'wj-dar-lit';

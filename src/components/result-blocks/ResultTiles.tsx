@@ -169,8 +169,8 @@ export function clampWords(text: string, max = 20): string {
   return words.length <= max ? text.trim() : `${words.slice(0, max).join(' ')}…`;
 }
 
-export function Tile({ art, value, sr, label, onOpen, busy = false }: {
-  art: React.ReactNode; value: string; sr?: string; label: string; onOpen?: () => void; busy?: boolean;
+export function Tile({ art, value, sr, label, onOpen, busy = false, selected = false }: {
+  art: React.ReactNode; value: string; sr?: string; label: string; onOpen?: () => void; busy?: boolean; selected?: boolean;
 }) {
   if (busy) {
     return (
@@ -182,7 +182,7 @@ export function Tile({ art, value, sr, label, onOpen, busy = false }: {
     );
   }
   return (
-    <button type="button" className="wj-tile" onClick={onOpen} aria-haspopup="dialog">
+    <button type="button" className="wj-tile" onClick={onOpen} aria-haspopup="dialog" aria-current={selected || undefined}>
       <span className="wj-tile-art">{art}</span>
       <span className="wj-tile-value tabular-nums">{value}{sr && <span className="sr-only"> {sr}</span>}</span>
       <span className="wj-tile-label">{label}</span>

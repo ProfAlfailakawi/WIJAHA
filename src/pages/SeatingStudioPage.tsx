@@ -202,7 +202,7 @@ export function SeatingStudioPage() {
 
   return (
     <AppShell>
-      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
+      <div className="wj-book max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
         <header className="wj-page-head justify-between flex-wrap">
           <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{ar ? 'مولّد الجلوس' : 'Seating studio'}</h1>
           <span className="inline-flex items-center gap-2 text-sm text-[var(--ink-3)]"><ShieldCheck className="w-5 h-5" aria-hidden="true" />{ar ? 'محلي في متصفحك' : 'Local to your browser'}</span>

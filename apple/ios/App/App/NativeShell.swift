@@ -127,6 +127,11 @@ final class ShellModel: ObservableObject {
     /// The page's language (html lang): the shell's own words and direction follow it, never a fixed Arabic.
     @Published private(set) var english = false
     @Published var request: ShellRequest?
+    /// Split shell with the sidebar away: native screens offer the sidebar button in their own bar (rule q6).
+    @Published var sidebarHidden = false
+    /// A native screen (with its own bar) is on screen, so the shell adds no title bar of its own.
+    @Published var nativeScreenShown = false
+    var revealSidebar: (() -> Void)?
 
     /// True once the web app has published its destinations (it does so for visitors too). Before that the page is shown bare.
     var signedIn: Bool { !destinations.isEmpty }
@@ -256,11 +261,16 @@ final class ShellModel: ObservableObject {
     // MARK: Native → web
 
     func openDestination(_ id: String) {
+        // A native screen draws at once; only a web destination can keep the person waiting.
+        defer { if !(WijahaScreen(rawValue: id)?.isNative ?? false) { DuoTabLoading.shared.track(bridge.webView) } }
         if id == ShellScript.accountID { run("window.__nativeShell && window.__nativeShell.account()") }
         else if id == ShellScript.searchID { openSearch() }
         else { run("window.__nativeShell && window.__nativeShell.dock(\(Self.quote(id)))") }
     }
-    func openSearch() { run("window.__nativeShell && window.__nativeShell.search()") }
+    func openSearch() {
+        run("window.__nativeShell && window.__nativeShell.search()")
+        DuoTabLoading.shared.track(bridge.webView)
+    }
 
     /// A destination asked for from outside the page (menu bar, ⌘ shortcut). Selected as a tap would be.
     func open(_ id: String) { whenSignedIn { self.request = ShellRequest(id: id) } }
@@ -599,6 +609,8 @@ struct ShellRoot: View {
         // Never hold the page hostage, but never lift onto an empty web view either: while the first
         // document is still on its way (a cold server start) the curtain stays, up to a last resort.
         .onAppear { lift(after: 15, onlyIfLoaded: true); lift(after: 45) }
+        .duoTypeCap()
+        .duoTabLoading()
         .tint(Color("ShellAccent"))
         .environment(\.layoutDirection, model.english ? .leftToRight : .rightToLeft)
         .environment(\.locale, Locale(identifier: model.english ? "en" : "ar-u-nu-latn"))
@@ -762,34 +774,6 @@ struct ShellRow: View {
     }
 }
 
-/// Brings the sidebar back when it has slid away. Glass, like the system chrome.
-struct SidebarButton: View {
-    let action: () -> Void
-    var body: some View {
-        Button(action: { selectionHaptic(); action() }) {
-            Image(systemName: ShellText.english ? "sidebar.left" : "sidebar.right")
-                .font(.system(size: 18, weight: .semibold))
-                .frame(width: 48, height: 48)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Color("ShellAccent"))
-        .modifier(GlassCircle())
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-        .accessibilityLabel(ShellText.say("القائمة", "Menu"))
-        .accessibilityHint(ShellText.say("يُظهر الشريط الجانبي بكل الصفحات", "Shows the sidebar with every page"))
-    }
-}
-
-private struct GlassCircle: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: .circle)
-        } else {
-            content.background(.regularMaterial, in: Circle())
-        }
-    }
-}
-
 /// iPad, Mac and Duo open: a sidebar with every destination.
 struct SplitShell: View {
     @ObservedObject var model: ShellModel
@@ -834,18 +818,26 @@ struct SplitShell: View {
                 WijahaContent(model: model, id: model.active ?? "", placement: .split, ignoredEdges: SplitDetailEdges.ignored(g.safeAreaInsets))
             }
                 .toolbar(.hidden, for: .navigationBar)
-                .overlay(alignment: .bottom) {
-                    if visibility == .detailOnly {
-                        SidebarButton { withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }
-                            .padding(16)
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                }
+                .duoMenuBar(shown: visibility == .detailOnly && !model.nativeScreenShown,
+                            title: model.label(for: model.active ?? ""),
+                            open: { selectionHaptic(); revealSidebar() })
+                // The half-open Duo rounds the page column's outer corners: the same paper behind them, never black.
+                .background(Color("ShellBackground").ignoresSafeArea())
         }
         .navigationSplitViewStyle(.balanced)
+        .background(Color("ShellBackground").ignoresSafeArea())
         .onChange(of: visibility) { v in model.setSplitSidebar(v != .detailOnly) }
-        .onAppear { model.setSplitSidebar(visibility != .detailOnly) }
+        .onChange(of: visibility) { v in model.sidebarHidden = v == .detailOnly }
+        .onAppear {
+            model.setSplitSidebar(visibility != .detailOnly)
+            model.sidebarHidden = visibility == .detailOnly
+            model.revealSidebar = { revealSidebar() }
+        }
         .onDisappear { model.setSplitSidebar(false) }
+        .onDisappear {
+            model.sidebarHidden = false
+            model.revealSidebar = nil
+        }
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
         .background(GeometryReader { g in
             Color.clear
@@ -870,6 +862,8 @@ struct SplitShell: View {
             choose(r.id)
         }
     }
+
+    private func revealSidebar() { withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }
 
     private func choose(_ id: String?) {
         guard let id else { return }
@@ -1116,6 +1110,13 @@ struct ShellRailButtons: View {
     }
 
     var body: some View {
+        if shell.sidebarHidden {
+            Button {
+                UISelectionFeedbackGenerator().selectionChanged()
+                shell.revealSidebar?()
+            } label: { Image(systemName: "sidebar.leading") }
+            .accessibilityLabel(ShellText.say("القائمة", "Menu"))
+        }
         if shell.canSearch {
             Button {
                 UISelectionFeedbackGenerator().selectionChanged()

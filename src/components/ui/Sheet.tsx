@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useI18n } from '../../lib/i18n';
+import { useDuoBook } from '../../lib/duo-posture';
 
 /**
  * Detail panel: a bottom sheet on phones, a side panel on wider screens.
@@ -15,6 +16,7 @@ export function Sheet({
   children,
   id,
   full = false,
+  pane = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -23,10 +25,13 @@ export function Sheet({
   id?: string;
   /** Full screen (a visual opened from a gallery). On a Duo with two panes it still fills one pane only. */
   full?: boolean;
+  /** Open book (Duo): the panel is the facing leaf, not a modal over the page (duo.css). */
+  pane?: boolean;
 }) {
   const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
   const returnTo = useRef<Element | null>(null);
+  const book = useDuoBook() && pane;
 
   useEffect(() => {
     if (!open) return;
@@ -46,8 +51,8 @@ export function Sheet({
   const titleId = `${id ?? 'wj-sheet'}-title`;
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className="wj-sheet-layer no-print" hidden={!open} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`wj-sheet${full ? ' wj-sheet-full' : ''}`}>
+    <div className={`wj-sheet-layer no-print${pane ? ' wj-sheet-pane' : ''}`} hidden={!open} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal={book ? undefined : true} aria-labelledby={titleId} className={`wj-sheet${full ? ' wj-sheet-full' : ''}`}>
         <div className="wj-sheet-head">
           <span className="wj-sheet-grip" aria-hidden="true" />
           <h2 id={titleId} className="text-lg text-[var(--ink)]">{title}</h2>

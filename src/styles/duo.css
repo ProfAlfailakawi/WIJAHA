@@ -492,3 +492,137 @@ html[data-device="duo"] .wj-desk-nav { display: none; }
   html[data-device="duo"] .tent-root .tent-card { grid-template-rows: none; grid-template-columns: 1fr 1fr; row-gap: 0; column-gap: var(--duo-gap); }
   html[data-device="duo"] .tent-root .tent-card::before { inset-inline: auto; left: calc(50% - .5px); top: 8%; bottom: 8%; width: 1px; height: auto; background: linear-gradient(180deg, transparent, var(--gold), transparent); }
 }
+
+/* ==========================================================================
+   Duo rules v1.0 inside the Apple app (ق7, ق11, ق12). The shell draws the tabs, the sidebar, the title bar and
+   the account, so the page drops its header, footer and dock at every size. Safari and the home-screen web app
+   (no data-native-shell) keep everything above.
+   ========================================================================== */
+html[data-device="duo"][data-native-shell] .wj-header:not(#_),
+html[data-device="duo"][data-native-shell] .wj-footer:not(#_) { display: none; }
+html[data-device="duo"][data-native-shell] .wj-sectiontabs:not(#_) { top: var(--duo-sa-t, 0px); }
+.wj-book-detail { display: none; }
+
+@media screen and (orientation: portrait), screen and (orientation: landscape) and (max-height: 520px) {
+  /* The dock's bar was already hidden; its 60px strip with a border stayed over the page. */
+  html[data-device="duo"][data-native-shell] .wj-duo-dock:not(#_) { display: none; }
+  html[data-device="duo"][data-native-shell] .wj-result-cta:not(#_),
+  html[data-device="duo"][data-native-shell] .wj-toast:not(#_) { bottom: calc(12px + var(--duo-sa-b)); }
+  /* The home no longer reserves room for a header and a dock: no gap above «كيف تعمل وجاهة؟». */
+  html[data-device="duo"][data-native-shell] .wj-home:not(#_) { min-height: 0; padding-top: 16px; }
+}
+
+/* ---- Open book: the gutter is the hinge (--duo-fold-x, published by the app) ---- */
+@media screen and (orientation: landscape) and (min-width: 800px) and (min-height: 521px) {
+  :root[data-device="duo"][data-native-shell]:not(#_) {
+    /* the app already keeps the page beside the clock column */
+    --duo-sa-r: env(safe-area-inset-right, 0px);
+    --duo-sa-l: env(safe-area-inset-left, 0px);
+    --wj-fold: var(--duo-fold-x, 50vw);
+    --duo-pane: calc(var(--wj-fold) - var(--duo-gap) / 2 - var(--duo-sa-l));
+  }
+  html[dir="rtl"][data-device="duo"][data-native-shell] { --wj-book-cols: minmax(0, 1fr) var(--duo-pane); }
+  html[dir="ltr"][data-device="duo"][data-native-shell] { --wj-book-cols: var(--duo-pane) minmax(0, 1fr); }
+  html[dir="rtl"][data-device="duo"][data-native-shell] .wj-shell:not(#_) {
+    padding-inline: 0; padding-left: var(--duo-sa-l); padding-right: var(--duo-sa-r);
+    grid-template-columns: var(--wj-book-cols);
+    background: linear-gradient(to right, var(--bg) var(--wj-fold), var(--duo-tint) var(--wj-fold));
+  }
+  html[dir="ltr"][data-device="duo"][data-native-shell] .wj-shell:not(#_) {
+    padding-left: var(--duo-sa-l); padding-right: var(--duo-sa-r);
+    grid-template-columns: var(--wj-book-cols);
+    background: linear-gradient(to right, var(--duo-tint) var(--wj-fold), var(--bg) var(--wj-fold));
+  }
+  html[data-device="duo"][data-native-shell] .wj-main:not(#_) {
+    padding-bottom: calc(24px + var(--duo-sa-b));
+    -webkit-mask-image: none; mask-image: none;
+  }
+  html[data-device="duo"][data-native-shell] .wj-toast:not(#_) { bottom: calc(16px + var(--duo-sa-b)); }
+
+  /* Pages that fill both leaves: the home, a result, and any page marked .wj-book. */
+  html[data-device="duo"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book, .wj-book-detail)):not(#_) {
+    background: var(--bg);
+  }
+  html[data-device="duo"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book, .wj-book-detail)) .wj-duo-title:not(#_) { display: none; }
+  html[data-device="duo"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book, .wj-book-detail)) .wj-main:not(#_) {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    padding-inline: 0;
+  }
+  /* Home and result: two leaves, each scrolling alone. */
+  html[data-device="duo"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book-detail)) .wj-main:not(#_) {
+    display: grid;
+    grid-template-columns: var(--wj-book-cols);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: var(--duo-gap);
+    overflow: hidden;
+    padding: 0;
+  }
+  html[data-device="duo"][data-native-shell] :is(.wj-home, .wj-home-majlis, .wj-result, .wj-book-detail):not(#_) {
+    grid-row: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  html[data-device="duo"][data-native-shell] :is(.wj-home, .wj-result):not(#_) { grid-column: 1; }
+  html[data-device="duo"][data-native-shell] :is(.wj-home-majlis, .wj-book-detail):not(#_) { grid-column: 2; }
+  html[data-device="duo"][data-native-shell] .wj-home:not(#_) { padding: 12px 16px calc(12px + var(--duo-sa-b)); }
+  html[data-device="duo"][data-native-shell] .wj-today > span:last-child { white-space: normal; text-align: start; }
+  html[data-device="duo"][data-native-shell] .wj-home-majlis:not(#_) { padding: 16px 12px calc(24px + var(--duo-sa-b)); background: var(--duo-tint); }
+  html[data-device="duo"][data-native-shell] .wj-home-majlis .wj-doors-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-device="duo"][data-native-shell] .wj-result:not(#_) { margin: 0; max-width: none; padding: 16px 16px calc(24px + var(--duo-sa-b)); }
+  html[data-device="duo"][data-native-shell] .wj-result .wj-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-device="duo"][data-native-shell] .wj-book-detail { display: block; padding: 16px 16px calc(24px + var(--duo-sa-b)); background: var(--duo-tint); }
+
+  /* Any other marked page: its head holds the start leaf, the rest reads on the end leaf. */
+  html[data-device="duo"][data-native-shell] .wj-main .wj-book:not(#_) {
+    display: grid;
+    grid-template-columns: var(--wj-book-cols);
+    grid-template-rows: repeat(14, auto) 1fr;
+    column-gap: var(--duo-gap);
+    align-content: start;
+    width: 100%;
+    max-width: none;
+    padding-inline: 0;
+  }
+  html[data-device="duo"][data-native-shell] .wj-main .wj-book > :not(.wj-dialog) { grid-column: 2; min-width: 0; margin-inline: 14px; }
+  html[data-device="duo"][data-native-shell] .wj-main .wj-book > :first-child:not(#_) {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: start;
+    position: sticky;
+    top: 16px;
+  }
+  html[data-device="duo"][data-native-shell] .wj-main .wj-book :is(.wj-tool-grid, .wj-ops-grid, .wj-guide-list, [class*="sm:grid-cols-"]):not(#_) { grid-template-columns: minmax(0, 1fr); }
+  html[data-device="duo"][data-native-shell] .wj-main .wj-book .wj-ops-grid { justify-items: center; text-align: center; }
+
+  /* A result's tile opens on the facing leaf, not over the page: no scrim, nothing across the hinge. */
+  html[data-device="duo"][data-native-shell] .wj-sheet-layer.wj-sheet-pane {
+    top: 0; bottom: 0; width: var(--duo-pane); z-index: 49; background: var(--bg);
+  }
+  html[dir="rtl"][data-device="duo"][data-native-shell] .wj-sheet-layer.wj-sheet-pane { left: var(--duo-sa-l); right: auto; }
+  html[dir="ltr"][data-device="duo"][data-native-shell] .wj-sheet-layer.wj-sheet-pane { right: var(--duo-sa-r); left: auto; }
+  html[data-device="duo"][data-native-shell] .wj-sheet-pane .wj-sheet:not(#_) {
+    width: 100%; border: 0; box-shadow: none; animation: wj-pane-in .2s ease both;
+  }
+}
+@keyframes wj-pane-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-device="duo"][data-native-shell] .wj-sheet-pane .wj-sheet:not(#_) { animation: none; }
+}
+
+/* ---- «وضع الوقفة»: half open, hinge level (html[data-duo-stand]) ---- */
+.wj-stand { position: fixed; inset: 0; z-index: 48; background: var(--bg); color: var(--ink); }
+.wj-stand-top, .wj-stand-bottom { position: absolute; inset-inline: 0; overflow: hidden; padding: 16px; }
+.wj-stand-top { top: 0; height: var(--duo-fold-top); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.wj-stand-bottom { top: var(--duo-fold-bottom); bottom: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 12px; background: var(--surface-2); }
+.wj-stand-title { font-size: 51px; font-weight: 700; line-height: 1.25; }
+.wj-stand-count { font-size: clamp(51px, 22vw, 144px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.wj-stand-sub { font-size: 25px; color: var(--ink-2); }
+.wj-stand-btn { min-height: 64px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 25px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.wj-stand-btn-em { grid-column: 1 / -1; border-color: var(--danger); color: var(--danger); }
+/* Dialogs and sheets open in the lower half, never across the fold. */
+html[data-duo-stand] .wj-sheet-layer:not(#_), html[data-duo-stand] .wj-dialog:not(#_) { top: var(--duo-fold-bottom); }
+html[data-duo-stand] .wj-sheet:not(#_) { height: 100%; max-height: 100%; }
+html[data-duo-stand] .wj-dialog > div { max-height: 100%; }

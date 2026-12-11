@@ -21,5 +21,5 @@ export function ToolHero({ title }: { title: string }) {
 
 /** narrow: pages with little content (one field, one card) sit in a reading column instead of a wide empty canvas. */
 export function Page({ children, narrow = false }: { children: React.ReactNode; narrow?: boolean }) {
-  return <div className={`${narrow ? 'max-w-3xl' : 'max-w-6xl'} w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6`}>{children}</div>;
+  return <div className={`${narrow ? 'max-w-3xl' : 'max-w-6xl'} wj-book w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6`}>{children}</div>;
 }

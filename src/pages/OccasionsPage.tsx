@@ -100,7 +100,7 @@ export function OccasionsPage() {
 
   return (
     <AppShell>
-      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <div className="wj-book max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <header className="wj-page-head">
           <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{ar ? 'رادار المناسبات' : 'Occasions radar'}</h1>
         </header>

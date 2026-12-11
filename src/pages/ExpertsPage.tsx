@@ -101,7 +101,7 @@ export function ExpertsListPage() {
   const L = (ar: string, en: string) => (locale === 'ar' ? ar : en);
   return (
     <AppShell>
-      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <div className="wj-book max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <header className="wj-page-head">
           <h1 className="text-2xl sm:text-3xl text-[var(--ink)]">{t.experts.title}</h1>
         </header>

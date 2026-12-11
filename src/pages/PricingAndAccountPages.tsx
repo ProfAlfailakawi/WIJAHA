@@ -392,7 +392,8 @@ export function AccountPage() {
 
   return (
     <AppShell>
-      <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <div className="wj-book max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
+        <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{commerceText(t.account.title, locale === 'ar' ? 'الحساب والخصوصية' : 'Account & Privacy')}</h1>
           {state.authenticated && (
@@ -463,6 +464,7 @@ export function AccountPage() {
         </section>
 
         <AiConsentSection />
+        </div>
 
         {!state.authenticated ? (
           <EmptyState
