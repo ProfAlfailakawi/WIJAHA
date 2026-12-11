@@ -16,3 +16,10 @@ test('data-duo-rail="1" zeroes the Duo top inset and outranks the Duo root rule'
 test('the attribute is used for nothing else', () => {
   assert.equal(css.match(/data-duo-rail/g)?.length, 2);
 });
+
+// iPad, Mac and Duo open: the native sidebar lists the destinations and the account, so the header's
+// desktop links and account button step aside there (and only there): no control twice on one screen.
+test('split shell hides the header copies of the sidebar', () => {
+  const sig = readFileSync(new URL('../design/signature.css', import.meta.url), 'utf8');
+  assert.match(sig, /html\[data-native-shell="split"\] \.wj-desk-nav,\nhtml\[data-native-shell="split"\] \.wj-desk-account\{display:none!important\}/);
+});
