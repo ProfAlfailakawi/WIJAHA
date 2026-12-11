@@ -147,6 +147,12 @@ export function ResultPage() {
 
             if (evt === 'stage') {
               setStreamStage(payload.stage);
+            } else if (evt === 'draft') {
+              // The answer while the model is still writing it; the verified version replaces it below.
+              if (Array.isArray(payload.summary) && payload.summary.length) setPartialSummary(payload.summary);
+              if (Array.isArray(payload.blocks)) setPartialBlocks(payload.blocks);
+            } else if (evt === 'context') {
+              setPartialBlocks([]);
             } else if (evt === 'summary') {
               setPartialSummary(payload.summary || []);
             } else if (evt === 'block') {
@@ -504,7 +510,11 @@ export function ResultPage() {
               <span>{t.result.streaming[streamStage]}</span>
             </p>
             {partialSummary.length > 0 ? (
-              <p className="text-base text-[var(--ink)]">{clampWords(partialSummary[0])}</p>
+              <ul className="space-y-2 text-base text-[var(--ink)]">
+                {partialSummary.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
             ) : (
               <span className="wj-skel block h-5 w-3/4" aria-hidden="true" />
             )}

@@ -1564,6 +1564,7 @@ export async function buildExpressApp() {
         clarificationAnswer,
         overrideContext,
         expertSuggestionsEnabled: req.actor?.expertSuggestionsEnabled ?? true,
+        onDraft: wantsStream ? (draft) => sendSse('draft', draft) : undefined,
       });
 
       if (cacheKey) {
