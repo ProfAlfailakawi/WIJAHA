@@ -110,6 +110,9 @@ struct WijahaHost<Content: View>: View {
                 .transition(.scale.combined(with: .opacity))
             }
         }
+        .onAppear { ShellModel.shared.nativeScreenShown = !showWeb }
+        .onChange(of: showWeb) { web in ShellModel.shared.nativeScreenShown = !web }
+        .onDisappear { ShellModel.shared.nativeScreenShown = false }
         .onAppear {
             actions.openPath = { path in
                 KitHaptics.select()

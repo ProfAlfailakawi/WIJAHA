@@ -390,6 +390,41 @@ export function ResultPage() {
     setSourcesDrawerOpen(true);
   };
 
+  // The same source cards in the dialog and on the open Duo's facing leaf.
+  const sourceCards = (list: WijahaResult['trust']['sourcesDetail']) => (list ?? []).map((src) => (
+      <div
+        key={src.ruleId}
+        className={`rounded-lg border p-3.5 space-y-1.5 ${
+          highlightedRuleId === src.ruleId ? 'border-[var(--gold)] bg-[var(--surface-2)]' : 'border-[var(--line)] bg-[var(--bg)]'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-xs font-bold text-[var(--ink)]" dir="ltr">{src.ruleId}</span>
+          <RuleLevelTag level={src.level} label={t.result.levels[src.level]} />
+        </div>
+        <p className="text-sm font-normal text-[var(--ink)]">{src.ruleTitle}</p>
+        <p className="text-xs text-[var(--ink-3)]">
+          {src.sourceTitle} · <span className="font-mono">{src.status}</span>
+        </p>
+        {src.references && src.references.length > 0 && (
+          <ul className="space-y-1 pt-1">
+            {src.references.map((ref, ri) => (
+              <li key={ri} className="text-xs text-[var(--ink-2)] leading-relaxed">
+                {ref.url ? (
+                  <a href={ref.url} target="_blank" rel="noopener noreferrer" className="underline decoration-[var(--gold)] underline-offset-2 hover:text-[var(--ink)]">
+                    {ref.title}
+                  </a>
+                ) : (
+                  <span>{ref.title}</span>
+                )}
+                {ref.publisher ? <span className="text-[var(--ink-3)]"> — {ref.publisher}</span> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+  ));
+
   const FollowupIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
   const ar = locale === 'ar';
   const L = (a: string, e: string) => (ar ? a : e);
@@ -610,19 +645,19 @@ export function ResultPage() {
               )}
               {result.blocks.map((b, idx) => {
                 const v = blockTileValue(b, ar);
-                return <Tile key={idx} art={blockTileArt(b)} value={v.value} sr={v.sr} label={blockTileLabel(b, ar)} onOpen={() => setOpenSheet(`block:${idx}`)} />;
+                return <Tile key={idx} art={blockTileArt(b)} value={v.value} sr={v.sr} label={blockTileLabel(b, ar)} selected={openSheet === `block:${idx}`} onOpen={() => setOpenSheet(`block:${idx}`)} />;
               })}
               {result.summary.length > 1 && (
                 <Tile art={<SummaryArt n={result.summary.length} />} value={String(result.summary.length)} sr={L('نقاط', 'points')}
-                  label={L('الأهم الآن', 'Key points')} onOpen={() => setOpenSheet('summary')} />
+                  label={L('الأهم الآن', 'Key points')} selected={openSheet === 'summary'} onOpen={() => setOpenSheet('summary')} />
               )}
               {aids?.path && (
-                <Tile art={<MapPin className="w-10 h-10" />} value="5" sr={L('محطات', 'stops')} label={L('مسار الاستقبال', 'Reception path')} onOpen={() => setOpenSheet('path')} />
+                <Tile art={<MapPin className="w-10 h-10" />} value="5" sr={L('محطات', 'stops')} label={L('مسار الاستقبال', 'Reception path')} selected={openSheet === 'path'} onOpen={() => setOpenSheet('path')} />
               )}
               {aids?.table && (
-                <Tile art={<Utensils className="w-10 h-10" />} value="4" sr={L('أطباق', 'courses')} label={L('المائدة الرسمية', 'Formal table')} onOpen={() => setOpenSheet('table')} />
+                <Tile art={<Utensils className="w-10 h-10" />} value="4" sr={L('أطباق', 'courses')} label={L('المائدة الرسمية', 'Formal table')} selected={openSheet === 'table'} onOpen={() => setOpenSheet('table')} />
               )}
-              <Tile art={<Camera className="w-10 h-10" />} value="5" sr={L('نقاط', 'points')} label={L('بطاقة مشاركة', 'Share card')} onOpen={() => setOpenSheet('card')} />
+              <Tile art={<Camera className="w-10 h-10" />} value="5" sr={L('نقاط', 'points')} label={L('بطاقة مشاركة', 'Share card')} selected={openSheet === 'card'} onOpen={() => setOpenSheet('card')} />
             </div>
 
             {/* 3. Sources as three badges, plus the review status. */}
@@ -712,11 +747,11 @@ export function ResultPage() {
 
             {/* Details: one sheet per tile; they stay mounted so ticks and tabs survive closing. */}
             {result.blocks.map((block, idx) => (
-              <Sheet key={`${result.id}-${idx}`} id={`wj-sheet-b${idx}`} open={openSheet === `block:${idx}`} onClose={closeSheet} title={blockTileLabel(block, ar)}>
+              <Sheet key={`${result.id}-${idx}`} pane id={`wj-sheet-b${idx}`} open={openSheet === `block:${idx}`} onClose={closeSheet} title={blockTileLabel(block, ar)}>
                 <ResultBlockRenderer block={block} blockIndex={idx} onInspectRule={inspectRule} onProgress={block.type === 'checklist' ? progressHandlers[idx] : undefined} />
               </Sheet>
             ))}
-            <Sheet id="wj-sheet-summary" open={openSheet === 'summary'} onClose={closeSheet} title={t.result.summaryTitle}>
+            <Sheet pane id="wj-sheet-summary" open={openSheet === 'summary'} onClose={closeSheet} title={t.result.summaryTitle}>
               <ol className="space-y-3">
                 {result.summary.map((line, idx) => (
                   <li key={idx} className="flex gap-3 text-base text-[var(--ink)]">
@@ -727,12 +762,12 @@ export function ResultPage() {
               </ol>
             </Sheet>
             {result.trust.sensitivity === 'high' && (
-              <Sheet id="wj-sheet-alert" open={openSheet === 'alert'} onClose={closeSheet} title={L('حساسية عالية', 'High sensitivity')}>
+              <Sheet pane id="wj-sheet-alert" open={openSheet === 'alert'} onClose={closeSheet} title={L('حساسية عالية', 'High sensitivity')}>
                 <p className="text-base text-[var(--ink)]">{t.result.highSensitivityAlert}</p>
               </Sheet>
             )}
             {result.assumptions.map((assump) => (
-              <Sheet key={assump.id} id={`wj-sheet-a-${assump.id}`} open={openSheet === `assump:${assump.id}`} onClose={closeSheet} title={t.result.assumptionPrefix}>
+              <Sheet key={assump.id} pane id={`wj-sheet-a-${assump.id}`} open={openSheet === `assump:${assump.id}`} onClose={closeSheet} title={t.result.assumptionPrefix}>
                 <div className="space-y-4">
                   <p className="text-base text-[var(--ink)]">{assump.text}</p>
                   {assump.editable && assump.alternativeText && (
@@ -744,16 +779,16 @@ export function ResultPage() {
               </Sheet>
             ))}
             {aids?.path && (
-              <Sheet id="wj-sheet-path" open={openSheet === 'path'} onClose={closeSheet} title={L('مسار الاستقبال', 'Reception path')}>
+              <Sheet pane id="wj-sheet-path" open={openSheet === 'path'} onClose={closeSheet} title={L('مسار الاستقبال', 'Reception path')}>
                 {openSheet === 'path' && <ReceptionPathAid result={result} locale={locale} onInspectRule={inspectRule} />}
               </Sheet>
             )}
             {aids?.table && (
-              <Sheet id="wj-sheet-table" open={openSheet === 'table'} onClose={closeSheet} title={L('المائدة الرسمية', 'Formal table')}>
+              <Sheet pane id="wj-sheet-table" open={openSheet === 'table'} onClose={closeSheet} title={L('المائدة الرسمية', 'Formal table')}>
                 {openSheet === 'table' && <PlaceSettingAid locale={locale} onInspectRule={inspectRule} />}
               </Sheet>
             )}
- <Sheet id="wj-sheet-download" open={openSheet === 'download'} onClose={closeSheet} title={L('تنزيل', 'Download')}>
+ <Sheet pane id="wj-sheet-download" open={openSheet === 'download'} onClose={closeSheet} title={L('تنزيل', 'Download')}>
               <div className="flex flex-wrap gap-3">
                 <Button variant="primary" loading={exportingFormat === 'pdf'} onClick={() => executeResultAction({ id: 'export_pdf', label: t.result.actions.exportPdf })}>
                   <Download className="w-5 h-5" aria-hidden="true" />
@@ -765,7 +800,7 @@ export function ResultPage() {
                 </Button>
               </div>
             </Sheet>
-            <Sheet id="wj-sheet-card" open={openSheet === 'card'} onClose={closeSheet} title={L('بطاقة مشاركة', 'Share card')}>
+            <Sheet pane id="wj-sheet-card" open={openSheet === 'card'} onClose={closeSheet} title={L('بطاقة مشاركة', 'Share card')}>
               <ShareCardPanel result={result} locale={locale} />
             </Sheet>
 
@@ -782,6 +817,27 @@ export function ResultPage() {
         )}
       </div>
 
+      {/* Open Duo: the facing leaf. The question stays on one side; its sources are read here until a tile
+          is chosen, and the chosen tile opens over them (Sheet pane). */}
+      <aside className="wj-book-detail no-print" aria-label={t.result.trust.sourcesBtn}>
+        <h2 className="text-lg font-bold text-[var(--ink)]">{t.result.trust.sourcesBtn}</h2>
+        {result && (result.trust.sourcesDetail?.length ?? 0) > 0 ? (
+          <>
+            <p className="mt-1 text-sm text-[var(--ink-2)] tabular-nums">
+              {t.result.trust.basedOn} {result.trust.ruleIds.length} {t.result.trust.rulesCount}
+              <span className="block text-[var(--ink-3)]">{state.demoContentActive === false ? t.result.trust.reviewedNotice : t.result.trust.demoNotice}</span>
+            </p>
+            <div className="mt-3 space-y-3">{sourceCards(result.trust.sourcesDetail)}</div>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-[var(--ink-2)]">
+            {streamStage ? L('تظهر المصادر هنا عند اكتمال الإجابة.', 'Sources appear here when the answer is complete.')
+              : result ? L('اختر بطاقة لتقرأ تفصيلها هنا.', 'Choose a card to read it here.')
+              : L('لا توجد مصادر لعرضها.', 'No sources to show.')}
+          </p>
+        )}
+      </aside>
+
       {/* Sources (all, or one level when opened from its badge). */}
       <Dialog
         open={sourcesDrawerOpen}
@@ -796,39 +852,7 @@ export function ResultPage() {
               {result.trust.unreviewedClaims > 0 && <span className="block mt-1 text-[var(--ink-3)]">{t.result.trust.unreviewedWarning}</span>}
             </p>
           )}
-          {(result?.trust.sourcesDetail || []).filter((src) => !sourceLevel || src.level === sourceLevel || src.ruleId === highlightedRuleId).map((src) => (
-            <div
-              key={src.ruleId}
-              className={`rounded-lg border p-3.5 space-y-1.5 ${
-                highlightedRuleId === src.ruleId ? 'border-[var(--gold)] bg-[var(--surface-2)]' : 'border-[var(--line)] bg-[var(--bg)]'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-[var(--ink)]" dir="ltr">{src.ruleId}</span>
-                <RuleLevelTag level={src.level} label={t.result.levels[src.level]} />
-              </div>
-              <p className="text-sm font-normal text-[var(--ink)]">{src.ruleTitle}</p>
-              <p className="text-xs text-[var(--ink-3)]">
-                {src.sourceTitle} · <span className="font-mono">{src.status}</span>
-              </p>
-              {src.references && src.references.length > 0 && (
-                <ul className="space-y-1 pt-1">
-                  {src.references.map((ref, ri) => (
-                    <li key={ri} className="text-xs text-[var(--ink-2)] leading-relaxed">
-                      {ref.url ? (
-                        <a href={ref.url} target="_blank" rel="noopener noreferrer" className="underline decoration-[var(--gold)] underline-offset-2 hover:text-[var(--ink)]">
-                          {ref.title}
-                        </a>
-                      ) : (
-                        <span>{ref.title}</span>
-                      )}
-                      {ref.publisher ? <span className="text-[var(--ink-3)]"> — {ref.publisher}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
+          {sourceCards((result?.trust.sourcesDetail || []).filter((src) => !sourceLevel || src.level === sourceLevel || src.ruleId === highlightedRuleId))}
         </div>
       </Dialog>
 

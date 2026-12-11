@@ -73,7 +73,7 @@ export function AboutPage() {
 
   return (
     <AppShell>
-      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+      <div className="wj-book max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
         <header>
           <h1 className="wj-title text-3xl sm:text-4xl text-[var(--ink)]">{L('كيف تعمل وجاهة؟', 'How Wijaha works')}</h1>
         </header>
@@ -151,7 +151,7 @@ export function MethodologyPage() {
 
   return (
     <AppShell>
-      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 space-y-10">
+      <div className="wj-book max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 space-y-10">
         <header className="space-y-3">
           <DarReviewSeal />
           <h1 className="wj-title text-2xl sm:text-4xl font-bold text-[var(--ink)]">
@@ -246,7 +246,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
 
   return (
     <AppShell>
-      <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
+      <div className="wj-book max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
         <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">
           {locale === 'ar' ? titles[kind].ar : titles[kind].en}
         </h1>

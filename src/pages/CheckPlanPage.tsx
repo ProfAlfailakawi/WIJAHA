@@ -45,7 +45,7 @@ export function CheckPlanPage() {
 
   return (
     <AppShell>
-      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <div className="wj-book max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
         <header className="space-y-2">
           <DemoContentNotice text={t.result.demoRuleBadge} compact />
           <h1 className="wj-title text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.check.title}</h1>

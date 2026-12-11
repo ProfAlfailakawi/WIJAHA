@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
 import { Dialog } from '../../components/ui/Primitives';
 import { Sheet } from '../../components/ui/Sheet';
+import { StandLayer } from '../../components/ui/StandLayer';
 import { DateTimeField } from '../../components/ui/Pickers';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
@@ -160,6 +161,48 @@ export function LivePage() {
             </div>
           </aside>
         </div>
+
+        <StandLayer
+          label={ar ? 'وضع الوقفة' : 'Standing view'}
+          onStand={() => void keepAwake()}
+          top={(() => {
+            const head = status.phase === 'running' ? status.current : status.next;
+            const seconds = status.phase === 'running' ? status.secondsLeftInCurrent : status.secondsToNext;
+            return (
+              <>
+                <p className="wj-stand-sub">
+                  <span className="wj-time">{clock.format(now)}</span>
+                  {delayTotal !== 0 && <span> · {ar ? `تأخير ${delayTotal} د` : `Delay ${delayTotal} min`}</span>}
+                </p>
+                {status.phase === 'done' || !head ? (
+                  <p className="wj-stand-title">{ar ? 'انتهى الجدول.' : 'Run sheet complete.'}</p>
+                ) : (
+                  <>
+                    <p className="wj-stand-title">{title(head)}</p>
+                    <p className="wj-stand-count" dir="ltr">{formatCountdown(seconds ?? 0)}</p>
+                    {status.phase === 'running'
+                      ? status.next && <p className="wj-stand-sub">{ar ? 'التالي:' : 'Next:'} {title(status.next)}</p>
+                      : <p className="wj-stand-sub">{ar ? 'حتى البدء' : 'until it starts'}</p>}
+                  </>
+                )}
+              </>
+            );
+          })()}
+          bottom={
+            <>
+              {[5, 10, 15, -5].map((m) => (
+                <button key={m} type="button" className="wj-stand-btn" onClick={() => delay(m)}
+                  aria-label={m > 0 ? (ar ? `تأخير ${m} دقائق` : `Delay ${m} min`) : (ar ? 'تقديم 5 دقائق' : 'Advance 5 min')}>
+                  <span dir="ltr">{m > 0 ? `+${m}` : '−5'}</span>
+                </button>
+              ))}
+              <button type="button" className="wj-stand-btn wj-stand-btn-em" onClick={() => setSheet('em')}>
+                <TriangleAlert className="w-6 h-6" aria-hidden="true" />
+                {ar ? 'طوارئ' : 'Emergency'}
+              </button>
+            </>
+          }
+        />
 
         <Sheet open={sheet === 'em'} onClose={() => setSheet('none')} title={ar ? 'طوارئ' : 'Emergencies'} id="live-em">
           <div className="grid gap-2">

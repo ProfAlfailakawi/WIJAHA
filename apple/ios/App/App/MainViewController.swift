@@ -21,6 +21,8 @@ final class MainViewController: CAPBridgeViewController {
         NativePrint.install(on: webView, host: self)
         NativeBridge.install(on: webView, host: self)
         ShellScript.install(on: webView)
+        DuoTextScale.attach(to: webView)
+        DuoStandProbe.attach(to: webView)
         // «حسابٌ واحد»: Apple/Google sign-in sheet for linked accounts (iOS 17.4+ only; older iOS: the page hides the buttons).
         if #available(iOS 17.4, *) { IdentitySheetHandler.install(on: webView) }
 
@@ -107,7 +109,10 @@ final class MainViewController: CAPBridgeViewController {
             ]
         }
 
+        let foldX: CGFloat = view.window.map { $0.bounds.midX - view.convert(CGPoint.zero, to: $0).x } ?? 0
+
         let payload: [String: Any] = [
+            "foldX": foldX,
             "width": bounds.width,
             "height": bounds.height,
             "safe": [
@@ -139,6 +144,7 @@ final class MainViewController: CAPBridgeViewController {
               .filter(r => r.width > 0 && r.height > 0)
               .sort((a, b) => (b.width * b.height) - (a.width * a.height))[0];
             window.__DUO_NATIVE_GEOMETRY__ = native;
+            if (native.foldX > 0) root.style.setProperty('--duo-fold-x', `${native.foldX * sx}px`);
             root.dataset.duoNativeRegions = 'true';
             root.style.setProperty('--duo-native-safe-top', `${native.safe.top * sy}px`);
             root.style.setProperty('--duo-native-safe-right', `${native.safe.right * sx}px`);

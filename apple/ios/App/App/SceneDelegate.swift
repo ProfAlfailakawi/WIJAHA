@@ -8,6 +8,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
+        window?.backgroundColor = UIColor(named: "ShellBackground") ?? .systemBackground
         // SwiftUI shell (tab bar / sidebar) around the single Capacitor web view.
         #if DEBUG
         // Debug-only comparison switch: launch with `-NativeShellOff YES` to see the previous root.

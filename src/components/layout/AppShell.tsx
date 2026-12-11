@@ -9,6 +9,7 @@ import {
 import { BRAND } from '../../config/brand';
 import { useAuth } from '../../lib/auth-client';
 import { useI18n } from '../../lib/i18n';
+import { useKeepPlace } from '../../lib/duo-posture';
 import { commerceVisible, commerceText } from '../../lib/appleNativeShell';
 import { Button, Dialog, OfflineBanner, WijahaEmblem } from '../ui/Primitives';
 import { StarThread } from './StarThread';
@@ -317,6 +318,7 @@ export function AppShell({
   const location = useLocation();
   const navigate = useNavigate();
   const destinations = useDestinations();
+  useKeepPlace();
   const [miniQuery, setMiniQuery] = useState('');
   const isActive = (d: { to: string; exact?: boolean }) =>
     d.exact ? location.pathname === '/' || location.pathname.startsWith('/r/') : location.pathname.startsWith(d.to);
