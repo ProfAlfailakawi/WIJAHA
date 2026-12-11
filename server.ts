@@ -82,7 +82,7 @@ import {
 } from './src/server/knowledge/lifecycle.ts';
 import { checkSharedRateLimit } from './src/server/security/rate-limit.ts';
 import { schedulePurge } from './src/server/auth/account-purge.ts';
-import { registerIdentityLinkRoutes, revokeIdentityLinks } from './src/server/auth/identity-links.ts';
+import { accountNotLinkable, registerIdentityLinkRoutes, revokeIdentityLinks } from './src/server/auth/identity-links.ts';
 import { identityStore } from './src/server/auth/identity-store.ts';
 import { cleanName, gradeExam, signCertificate, verifyCertificate } from './src/server/certificate/certificate.ts';
 import {
@@ -968,7 +968,7 @@ export async function buildExpressApp() {
     },
     findAccount: async (uid) => {
       const rows = await db
-        .select({ uid: users.uid, platformRole: users.platformRole, deletedAt: users.deletedAt })
+        .select({ uid: users.uid, platformRole: users.platformRole, email: users.email, deletedAt: users.deletedAt })
         .from(users)
         .where(eq(users.uid, uid))
         .limit(1);
@@ -977,8 +977,9 @@ export async function buildExpressApp() {
       return {
         uid: u.uid,
         active: !u.deletedAt,
-        // Any privileged platform role (admin, reviewers, editors, experts) keeps its usual sign-in only.
-        notLinkable: u.uid.startsWith('demo:') ? 'demo' : u.platformRole !== 'user' ? 'admin' : null,
+        // Any privileged platform role (admin, reviewers, editors, experts) and the allowlisted platform admin
+        // (PLATFORM_ADMIN_UIDS / PLATFORM_ADMIN_EMAILS) keep their usual sign-in only.
+        notLinkable: accountNotLinkable(u),
       };
     },
     signIn: async (req, res, uid, provider) => {

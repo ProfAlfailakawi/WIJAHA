@@ -97,3 +97,8 @@
 - `src/shared/linked-sign-in-client.test.ts` — منطق الواجهة.
 - `tests/security-regressions.test.ts` (A2b، A2c) — قائمة المشرفين والربط القديم بالبريد مقصوران على المزوّد الأساسي.
 - `apple/NativeTests/Tests/NativeCoreTests/IdentitySheetTests.swift` — منطق ورقة iPhone (`swift test`).
+
+## Owner rules (Dec 11 2026)
+
+1. **Buttons only when linked on this device.** The sign-in modal shows an Apple or Google button only if the server enables that provider (`GET /api/auth/identity/providers`) **and** `localStorage["wijaha.linkedProviders"]` contains it. The flag is a JSON array of provider names only (`"apple"`, `"google"`): never an id, email, sub or token. It is set after a successful link and after a successful linked sign-in, synced to the signed-in account's links whenever the account page loads them, and a provider is removed when it is unlinked or a sign-in finds its link dead (`not-linked`, `linked-elsewhere`, `inactive`, `admin-excluded`, `demo`). An empty list removes the key. Display only: the server still refuses unlinked identities. Pure rules: `signInButtonsFor`, `readLinkedProviders`/`setLinkedProviders` in `src/shared/linked-sign-in-client.ts`.
+2. **No linking UI for non-linkable accounts.** Privileged platform roles, the platform admin from the allowlist (`PLATFORM_ADMIN_UIDS`, or `PLATFORM_ADMIN_EMAILS` against the stored account email, see `accountNotLinkable`) and demo accounts get `linkable:false` from `GET /api/auth/identity/links`, and the account page renders nothing for them: no card and no disabled card. Pure rule: `linkSectionView`.

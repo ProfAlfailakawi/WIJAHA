@@ -41,3 +41,17 @@ export function isAllowlistedAdminToken(
   if (!facts.email || !facts.emailVerified || !isPrimarySignIn(facts.signInProvider)) return false;
   return list(env.PLATFORM_ADMIN_EMAILS, true).includes(facts.email.trim().toLowerCase());
 }
+
+/**
+ * Is this stored account on the server's admin allowlist? Used only to REFUSE things (linked sign-in),
+ * never to grant a role, so the stored account email is enough here: it widens the refusal, it cannot
+ * widen any access. Granting admin stays with isAllowlistedAdminToken above.
+ */
+export function isAllowlistedAdminAccount(
+  account: { uid: string; email?: string | null },
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (account.uid && list(env.PLATFORM_ADMIN_UIDS, false).includes(account.uid)) return true;
+  const email = String(account.email || '').trim().toLowerCase();
+  return Boolean(email) && list(env.PLATFORM_ADMIN_EMAILS, true).includes(email);
+}

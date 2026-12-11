@@ -9,6 +9,7 @@ import type { AddressInfo } from 'node:net';
 import { createHash, randomBytes } from 'node:crypto';
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type JWK } from 'jose';
 import {
+  accountNotLinkable,
   IDENTITY_FRESH_LOGIN_MS,
   IDENTITY_RATE_LIMITS,
   IDENTITY_ROUTES,
@@ -25,7 +26,7 @@ import {
   type IdentityStore,
   type ProviderSet,
 } from './identity-links.ts';
-import { isAllowlistedAdminToken } from './admin-allowlist.ts';
+import { isAllowlistedAdminAccount, isAllowlistedAdminToken } from './admin-allowlist.ts';
 import { IDENTITY_OUTCOMES, identityMessage } from '../../shared/linked-sign-in.ts';
 
 /* ── ما يُرصد في السجلات: لا يظهر فيه رمزٌ ولا معرّف ── */
@@ -107,8 +108,8 @@ async function harness(
     findAccount: async (uid) => {
       const a = accounts.get(uid);
       if (!a) return null;
-      /* كما في server.ts: الدور المميّز وحسابات العرض لا تُربط */
-      return { uid: a.uid, active: a.active, notLinkable: a.uid.startsWith('demo:') ? 'demo' : a.platformRole !== 'user' ? 'admin' : null };
+      /* كما في server.ts: الدور المميّز وحسابات العرض ومشرف المنصّة من قائمة الخادم لا تُربط */
+      return { uid: a.uid, active: a.active, notLinkable: accountNotLinkable(a, options.env ?? {}) };
     },
     signIn: async (_req, _res, uid) => {
       signIns.push(uid);
@@ -463,6 +464,10 @@ test('linking needs a fresh session of the owner; demo and privileged accounts c
     assert.equal(listStale.json.fresh, false);
     const listAdmin = await h.call('GET', '/api/auth/identity/links', undefined, session(OWNER));
     assert.equal(listAdmin.json.reason, 'admin-excluded');
+    assert.equal(listAdmin.json.linkable, false);
+    assert.equal((await h.call('GET', '/api/auth/identity/links', undefined, session('demo:owner'))).json.linkable, false);
+    assert.equal((await h.call('GET', '/api/auth/identity/links', undefined, session('fb_reviewer'))).json.linkable, false);
+    assert.equal((await h.call('GET', '/api/auth/identity/links', undefined, session(ALICE))).json.linkable, true);
   } finally {
     await h.close();
   }
@@ -673,6 +678,34 @@ test('origin check: cross-site browser POSTs are refused; same-origin and allowl
       const res = await h.call(method, path, method === 'DELETE' ? undefined : {}, { ...HOST, 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' });
       assert.equal(res.status, 403, `${method} ${path}`);
     }
+  } finally {
+    await h.close();
+  }
+});
+
+test('platform admin from the server allowlist (uid or stored email) is not linkable even with role "user"', async () => {
+  const env = { PLATFORM_ADMIN_UIDS: 'fb_root', PLATFORM_ADMIN_EMAILS: ADMIN_EMAIL };
+  assert.equal(accountNotLinkable({ uid: 'fb_root', platformRole: 'user' }, env), 'admin');
+  assert.equal(accountNotLinkable({ uid: 'fb_x', platformRole: 'user', email: ' Owner@Example.TEST ' }, env), 'admin');
+  assert.equal(accountNotLinkable({ uid: 'fb_x', platformRole: 'platform_admin' }, {}), 'admin');
+  assert.equal(accountNotLinkable({ uid: 'fb_x', platformRole: 'content_editor' }, {}), 'admin');
+  assert.equal(accountNotLinkable({ uid: 'demo:x', platformRole: 'user' }, env), 'demo');
+  assert.equal(accountNotLinkable({ uid: 'fb_x', platformRole: 'user', email: 'x@test.local' }, env), null);
+  assert.equal(isAllowlistedAdminAccount({ uid: '', email: '' }, env), false);
+
+  const h = await harness({ env });
+  h.addAccount('fb_root');
+  h.addAccount('fb_mail', { email: ADMIN_EMAIL });
+  h.addAccount(ALICE);
+  try {
+    for (const uid of ['fb_root', 'fb_mail']) {
+      const list = await h.call('GET', '/api/auth/identity/links', undefined, session(uid));
+      assert.equal(list.json.linkable, false);
+      assert.equal(list.json.reason, 'admin-excluded');
+      assert.deepEqual(list.json.links, []);
+      assert.equal((await h.call('POST', '/api/auth/identity/link/start', { provider: 'google' }, session(uid))).json.code, 'admin-excluded');
+    }
+    assert.equal((await h.call('GET', '/api/auth/identity/links', undefined, session(ALICE))).json.linkable, true);
   } finally {
     await h.close();
   }

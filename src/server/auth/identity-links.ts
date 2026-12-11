@@ -44,6 +44,7 @@
 import type { Express, NextFunction, Request, RequestHandler, Response } from 'express';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
+import { isAllowlistedAdminAccount } from './admin-allowlist.ts';
 import {
   IDENTITY_APP_DONE_PATH,
   IDENTITY_BIND_STORAGE_KEY,
@@ -172,6 +173,22 @@ export type IdentityAccount = {
    */
   notLinkable: 'admin' | 'demo' | null;
 };
+
+/**
+ * Who may never link (server.ts wires this into findAccount): demo accounts, any privileged platform
+ * role (admin, reviewers, editors, experts), and the platform admin from the server allowlist
+ * (PLATFORM_ADMIN_UIDS, or PLATFORM_ADMIN_EMAILS against the stored account email) even before the
+ * row's role has been promoted.
+ */
+export function accountNotLinkable(
+  account: { uid: string; platformRole: string | null | undefined; email?: string | null },
+  env: Record<string, string | undefined> = process.env,
+): 'admin' | 'demo' | null {
+  if (account.uid.startsWith('demo:')) return 'demo';
+  if ((account.platformRole || 'user') !== 'user') return 'admin';
+  if (isAllowlistedAdminAccount(account, env)) return 'admin';
+  return null;
+}
 
 export type IdentityLinkRecord = {
   /** `<provider>.<sha256(provider|sub)>`: لا معرّف خام ولا بريد. */
@@ -829,7 +846,8 @@ export function registerIdentityLinkRoutes(app: Express, deps: IdentityDeps): Id
       if (!session) return refuse(res, 401, 'session-ended');
       const blocked = linkableOutcome(await deps.findAccount(session.uid));
       if (blocked === 'session-ended') return refuse(res, 401, 'session-ended');
-      if (blocked) return res.json({ available: false, reason: blocked, providers: switches, links: [] });
+      // linkable:false → the page shows no linking UI at all (no card, no disabled card).
+      if (blocked) return res.json({ available: false, linkable: false, reason: blocked, providers: switches, links: [] });
       const rows = await deps.store.linksFor(session.uid);
       const links = rows
         .sort((a, b) => IDENTITY_PROVIDERS.indexOf(a.provider) - IDENTITY_PROVIDERS.indexOf(b.provider))
@@ -841,6 +859,7 @@ export function registerIdentityLinkRoutes(app: Express, deps: IdentityDeps): Id
         }));
       res.json({
         available: Boolean(originOf(req)),
+        linkable: true,
         fresh: now() - Number(session.issuedAtMs || 0) < IDENTITY_FRESH_LOGIN_MS,
         providers: switches,
         links,

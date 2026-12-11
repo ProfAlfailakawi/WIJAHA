@@ -11,7 +11,6 @@ import { useI18n } from '../../lib/i18n';
 import { useAuth } from '../../lib/auth-client';
 import { Button } from '../ui/Primitives';
 import {
-  IDENTITY_PROVIDERS,
   PROVIDER_NAME,
   identityMessage,
   type IdentityLocale,
@@ -19,8 +18,15 @@ import {
   type IdentityProvider,
 } from '../../shared/linked-sign-in';
 import {
+  DEAD_LINK_OUTCOMES,
   confirmIdentityLink,
   currentIdentityEnv,
+  forgetLinkedProvider,
+  linkSectionView,
+  readLinkedProviders,
+  rememberLinkedProvider,
+  setLinkedProviders,
+  signInButtonsFor,
   fetchIdentityLinks,
   fetchIdentityProviders,
   identitySurface,
@@ -31,9 +37,15 @@ import {
   stripIdentityReturn,
   takeStoredTicket,
   unlinkIdentity,
+  type IdentityApiResult,
   type IdentityReturn,
   type IdentitySurface,
 } from '../../shared/linked-sign-in-client';
+
+/** دخولٌ مربوطٌ رُفض لأن الربط ساقط: تُمحى علامة المزوّد من هذا الجهاز فيختفي زرّه. */
+const forgetIfDead = (outcome: IdentityOutcome, provider: IdentityProvider | null) => {
+  if (provider && DEAD_LINK_OUTCOMES.includes(outcome)) forgetLinkedProvider(provider);
+};
 
 /** علامتا أبل وقوقل كما تشترطهما إرشادات كلٍّ منهما (ألوان قوقل رموزٌ ثابتة في index.css). */
 export function AppleMark() {
@@ -103,10 +115,12 @@ export function LinkedSignInButtons({
   const { completeExternalSignIn } = useAuth();
   const surface = useSurface();
   const [switches, setSwitches] = useState<Switches>(OFF);
+  /* علامة الجهاز: لا زرّ لمزوّدٍ لم يُربط أو يُدخل به من هذا الجهاز. */
+  const [flagged, setFlagged] = useState<IdentityProvider[]>(() => readLinkedProviders());
   const [busy, setBusy] = useState<IdentityProvider | null>(null);
 
   useEffect(() => {
-    if (surface === 'none') return;
+    if (surface === 'none' || !flagged.length) return;
     let alive = true;
     void fetchIdentityProviders().then((result) => {
       if (alive && result.ok) setSwitches({ apple: result.data?.apple === true, google: result.data?.google === true });
@@ -114,7 +128,7 @@ export function LinkedSignInButtons({
     return () => {
       alive = false;
     };
-  }, [surface]);
+  }, [surface, flagged.length]);
 
   const start = async (provider: IdentityProvider) => {
     if (busy) return;
@@ -127,14 +141,21 @@ export function LinkedSignInButtons({
         return;
       }
       const redeemed = await redeemIdentityTicket(result.ticket, result.verifier);
-      if (redeemed.ok) await completeExternalSignIn();
-      else onError(identityMessage(outcomeOf(redeemed), provider, loc(locale)));
+      if (redeemed.ok) {
+        setFlagged(rememberLinkedProvider(provider));
+        await completeExternalSignIn();
+      } else {
+        const outcome = outcomeOf(redeemed);
+        forgetIfDead(outcome, provider);
+        setFlagged(readLinkedProviders());
+        onError(identityMessage(outcome, provider, loc(locale)));
+      }
     } finally {
       setBusy(null);
     }
   };
 
-  const visible = IDENTITY_PROVIDERS.filter((provider) => switches[provider]);
+  const visible = signInButtonsFor(switches, flagged);
   if (surface === 'none' || !visible.length) return null;
   const names = PROVIDER_NAME[loc(locale)];
   return (
@@ -183,14 +204,21 @@ export function useIdentitySignInReturn(onError: (message: string) => void) {
     const provider = back.provider;
     void (async () => {
       if (back.outcome !== 'continue') {
+        forgetIfDead(back.outcome, provider);
         if (back.outcome !== 'cancelled') onError(identityMessage(back.outcome, provider, loc(locale)));
         return;
       }
       const stored = takeStoredTicket(sessionStore());
       if (!stored || stored.kind !== 'signin') return onError(identityMessage('expired', provider, loc(locale)));
       const redeemed = await redeemIdentityTicket(stored.ticket);
-      if (redeemed.ok) await completeExternalSignIn();
-      else onError(identityMessage(outcomeOf(redeemed), stored.provider, loc(locale)));
+      if (redeemed.ok) {
+        rememberLinkedProvider(stored.provider);
+        await completeExternalSignIn();
+      } else {
+        const outcome = outcomeOf(redeemed);
+        forgetIfDead(outcome, stored.provider);
+        onError(identityMessage(outcome, stored.provider, loc(locale)));
+      }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [back]);
@@ -219,7 +247,7 @@ export function LinkedAccountsSection() {
   const [loading, setLoading] = useState(true);
   const [switches, setSwitches] = useState<Switches>(OFF);
   const [links, setLinks] = useState<LinkRow[]>([]);
-  const [blocked, setBlocked] = useState<IdentityOutcome | null>(null);
+  const [response, setResponse] = useState<IdentityApiResult['data'] | null>(null);
   const [fresh, setFresh] = useState(true);
   const [busy, setBusy] = useState<IdentityProvider | null>(null);
   const [message, setMessage] = useState<{ outcome: IdentityOutcome; provider: IdentityProvider | null; ok: boolean } | null>(null);
@@ -230,13 +258,16 @@ export function LinkedAccountsSection() {
     if (!result.ok) {
       setLinks([]);
       setSwitches(OFF);
+      setResponse(null);
       return;
     }
+    const rows: LinkRow[] = Array.isArray(result.data?.links) ? result.data.links : [];
     setSwitches({ apple: result.data?.providers?.apple === true, google: result.data?.providers?.google === true });
-    setLinks(Array.isArray(result.data?.links) ? result.data.links : []);
+    setLinks(rows);
     setFresh(result.data?.fresh !== false);
-    const reason = result.data?.reason;
-    setBlocked(result.data?.available === false ? (reason === 'admin-excluded' || reason === 'demo' ? reason : 'unavailable') : null);
+    setResponse(result.data ?? {});
+    /* علامة الجهاز تتبع روابط الحساب الداخل؛ حسابٌ لا يُربط يعود بقائمةٍ فارغة فتُمحى. */
+    setLinkedProviders(rows.map((row) => row.provider));
   }, []);
 
   /* العودة من المزوّد بعد الربط (المتصفح): تأكيد التذكرة بجلسة الحساب نفسه. */
@@ -251,6 +282,7 @@ export function LinkedAccountsSection() {
           } else {
             const confirmed = await confirmIdentityLink(stored.ticket);
             const outcome = outcomeOf(confirmed);
+            if (confirmed.ok) rememberLinkedProvider(stored.provider);
             if (alive) setMessage({ outcome, provider: stored.provider, ok: confirmed.ok });
           }
         } else if (back.outcome !== 'cancelled') {
@@ -278,6 +310,7 @@ export function LinkedAccountsSection() {
         return;
       }
       const confirmed = await confirmIdentityLink(result.ticket, result.verifier);
+      if (confirmed.ok) rememberLinkedProvider(provider);
       setMessage({ outcome: outcomeOf(confirmed), provider, ok: confirmed.ok });
       await load();
     } finally {
@@ -291,6 +324,7 @@ export function LinkedAccountsSection() {
     setMessage(null);
     try {
       const result = await unlinkIdentity(provider);
+      if (result.ok || outcomeOf(result) === 'not-linked') forgetLinkedProvider(provider);
       setMessage({ outcome: result.ok ? 'unlinked' : outcomeOf(result), provider, ok: result.ok });
       await load();
     } finally {
@@ -299,10 +333,17 @@ export function LinkedAccountsSection() {
   };
 
   const linkedBy = new Map<IdentityProvider, LinkRow>(links.map((row) => [row.provider, row]));
-  const offered = IDENTITY_PROVIDERS.filter((provider) => switches[provider] || linkedBy.has(provider));
-  /* مطفأ في الخادم ولا ربط قائم: لا قسم أصلاً. */
-  if (loading || (!offered.length && !message)) return null;
-  const canLink = surface !== 'none' && !blocked;
+  /* قاعدة المالك: حسابٌ لا يُربط (مشرف، مشرف المنصّة، دورٌ يرفضه الخادم، حساب عرض) لا يرى شيئاً هنا. */
+  const view = linkSectionView({
+    loading,
+    response,
+    enabled: switches,
+    linked: [...linkedBy.keys()],
+    surface,
+    hasMessage: !!message,
+  });
+  if (view.mode === 'hidden') return null;
+  const offered = view.rows.map((row) => row.provider);
   const names = PROVIDER_NAME[lang];
   const en = lang === 'en';
 
@@ -327,8 +368,6 @@ export function LinkedAccountsSection() {
           {identityMessage(message.outcome, message.provider, lang)}
         </p>
       )}
-
-      {blocked && <p className="text-sm text-[var(--ink-3)]">{identityMessage(blocked, null, lang)}</p>}
 
       <ul className="divide-y divide-[var(--line)]">
         {offered.map((provider) => {
@@ -373,7 +412,7 @@ export function LinkedAccountsSection() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={!!busy || !canLink || !fresh || !switches[provider]}
+                  disabled={!!busy || !fresh}
                   loading={busy === provider}
                   onClick={() => void link(provider)}
                 >
@@ -386,7 +425,7 @@ export function LinkedAccountsSection() {
         })}
       </ul>
 
-      {canLink && !fresh && offered.some((provider) => !linkedBy.has(provider) && switches[provider]) && (
+      {!fresh && view.rows.some((row) => row.action === 'link') && (
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-sm text-[var(--ink-2)] flex-1 min-w-0">{identityMessage('reauth-required', null, lang)}</p>
           <Button variant="primary" size="sm" onClick={() => openSignInModal(() => void load())}>
@@ -394,7 +433,7 @@ export function LinkedAccountsSection() {
           </Button>
         </div>
       )}
-      {surface === 'none' && (
+      {view.shellNote && (
         <p className="text-xs text-[var(--ink-3)]">
           {en
             ? 'Linking is available in the browser and in the updated iPhone app. Linked accounts work there.'
