@@ -1,0 +1,27 @@
+{
+  "appId": "kw.edu.wijahaos.app",
+  "appName": "WIJAHA",
+  "webDir": "www",
+  "server": {
+    "url": "https://wijaha.web.app",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "wijaha.web.app",
+      "wijaha.firebaseapp.com",
+      "*.googleapis.com",
+      "accounts.google.com"
+    ]
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#091A3F",
+      "showSpinner": false
+    }
+  },
+  "android": {
+    "backgroundColor": "#091A3F",
+    "allowMixedContent": false
+  }
+}
