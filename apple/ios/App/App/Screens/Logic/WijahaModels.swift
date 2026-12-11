@@ -480,7 +480,7 @@ struct WPageData: Equatable {
 /// the sign-in handoff or the pricing page. Only the app's own host over https; the query keeps
 /// only route parameters, never a sign-in code or token.
 enum WijahaLinks {
-    static let blockedPrefixes = ["/api/", "/auth/", "/__/", "/admin", "/dev/", "/pricing", "/assets/"]
+    static let blockedPrefixes = ["/api/", "/auth/", "/app-handoff/", "/__/", "/admin", "/dev/", "/pricing", "/assets/"]
     static let droppedQuery: Set<String> = ["code", "token", "verifier", "state", "apikey", "oobcode"]
 
     static func route(_ url: URL?, host: String) -> URL? {

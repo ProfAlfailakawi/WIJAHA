@@ -5,6 +5,7 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:wijaha.web.app</string>
+		<string>webcredentials:wijaha.web.app</string>
 	</array>
 	<key>aps-environment</key>
 	<string>production</string>
