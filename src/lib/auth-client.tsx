@@ -68,6 +68,8 @@ interface AuthContextValue {
   signInDemoAccount: (email: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   getBearerHeaders: () => Record<string, string>;
+  /** A server session was just issued outside Firebase (linked Apple/Google sign-in): load it and close the dialog. */
+  completeExternalSignIn: () => Promise<void>;
 }
 
 const EMAIL_LINK_KEY = 'wijaha_email_link_for';
@@ -307,6 +309,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInDemoAccount,
       signOut,
       getBearerHeaders,
+      completeExternalSignIn: completeLoginSuccess,
     }),
     [
       state,
@@ -322,6 +325,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInDemoAccount,
       signOut,
       getBearerHeaders,
+      completeLoginSuccess,
     ],
   );
 

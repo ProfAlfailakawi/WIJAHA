@@ -47,6 +47,42 @@ interface ActiveShareRow {
   createdAt: string;
 }
 
+/** Shown where there are no projects yet: what saving a result keeps, and one clearly labelled example. */
+function ProjectsGuide({ ar }: { ar: boolean }) {
+  const L = (a: string, e: string) => (ar ? a : e);
+  const items = [
+    { icon: Search, title: L('اسأل واحفظ', 'Ask, then save'), text: L('اكتب موقفك في الصفحة الرئيسية، ثم اضغط «احفظ كمشروع» تحت النتيجة.', 'Describe your situation on the home page, then press “Save as project” under the result.') },
+    { icon: Clock, title: L('إصدارات محفوظة', 'Kept versions'), text: L('تغيّر العدد أو الموعد؟ حدّث الخطة، وترى ما تغيّر وتستعيد أي إصدار سابق.', 'Numbers or date changed? Update the plan, see what changed and restore any earlier version.') },
+    { icon: Share2, title: L('رابط مشاركة مؤقت', 'A temporary share link'), text: L('أرسل الخطة لفريقك برابط له تاريخ انتهاء، وألغِه متى شئت.', 'Send the plan to your team with a link that expires, and revoke it whenever you like.') },
+  ];
+  return (
+    <section className="wj-guide" aria-labelledby="projects-guide-h" data-testid="projects-guide">
+      <h2 id="projects-guide-h" className="text-xl font-bold text-[var(--ink)]">{L('ماذا يحفظ لك المشروع؟', 'What does a project keep for you?')}</h2>
+      <ul className="wj-guide-list">
+        {items.map(({ icon: Icon, title, text }) => (
+          <li key={title} className="wj-guide-item">
+            <span className="wj-toolcard-icon" aria-hidden="true"><Icon className="w-6 h-6" /></span>
+            <span>
+              <strong className="block text-[15px] text-[var(--ink)]">{title}</strong>
+              <span className="block text-sm text-[var(--ink-2)] leading-relaxed mt-1">{text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <figure className="wj-guide-sample">
+        <div className="kit-cover-link" aria-hidden="true">
+          <KitCloth seed={eventSeed({ id: 'sample', title: 'sample', type: 'meal' })} variant="cover" cols={61} rows={8} />
+          <div className="p-5 space-y-1.5">
+            <p className="text-xs text-[var(--gold-ink)]">{L('مثال', 'Example')}</p>
+            <p className="text-base font-bold text-[var(--ink)]">{L('عشاء رسمي لوفد زائر', 'Official dinner for a visiting delegation')}</p>
+          </div>
+        </div>
+        <figcaption className="text-xs text-[var(--ink-3)] mt-2 text-center">{L('شكل بطاقة المشروع بعد الحفظ (مثال توضيحي).', 'How a saved project card looks (an example only).')}</figcaption>
+      </figure>
+    </section>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // 1. Saved Projects List (/projects)
 // ---------------------------------------------------------------------------
@@ -171,6 +207,8 @@ export function ProjectsListPage() {
             ))}
           </div>
         )}
+
+        {!authLoading && (!state.authenticated || (!loading && projects.length === 0)) && <ProjectsGuide ar={locale === 'ar'} />}
       </div>
     </AppShell>
   );

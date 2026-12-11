@@ -94,6 +94,11 @@ motion: { hover: ".15s ease", progress: ".25s ease", query-transition: "320ms cu
 للرسوم ومخطّطات الجلوس والأعلام ومشاهد three.js والشهادة. لا تُستعمل لنصّ الواجهة.
 **لا يوجد رمز «معلومة» ولا «محايد»**؛ المحايد يُؤدّى بـ`--ink-2` على `--surface`.
 
+**ألوان يفرضها المزوّد `--idp-google-*`** (ثابتة في الوضعين، `src/index.css`): `--idp-google-red #EA4335` ·
+`--idp-google-blue #4285F4` · `--idp-google-yellow #FBBC05` · `--idp-google-green #34A853`. لحرف «G» في علامة قوقل
+داخل أزرار «حسابٌ واحد» وحدها (`src/components/auth/LinkedSignIn.tsx`)، لأن إرشادات قوقل تمنع تلوينه بغيرها.
+علامة أبل تأخذ `currentColor`. الأزرار نفسها ثانوية من نظام وجاهة (سطح + حدّ)، لا ألوان مزوّد.
+
 ## ٣) قواعد الطباعة
 
 | الاستعمال | العائلة | الصنف | الوزن |
@@ -141,6 +146,7 @@ motion: { hover: ".15s ease", progress: ".25s ease", query-transition: "320ms cu
   مبنيّ على `TabBar` من مكتبة `glisse` (النسخة 1.0.2 مثبّتة بالضبط). ألوانه من
   `--lg-fill: var(--gold-ink)` و`--lg-foreground: var(--ink)`، وعرض الخانة
   `min(72px, calc((100vw - 32px) / 5))`، والتسمية 12px/700. يُحجز له 76px أسفل الصفحة.
+  زجاجه شبه معتم (`--surface` 98%) وخلفه تلاشٍ إلى `--bg`، فلا يُقرأ نصّ الصفحة من خلاله.
   في العربية يُمرَّر `dir="ltr"` مع عكس ترتيب العناصر لأن عدسة المكتبة تُحسب من اليسار.
 - `.wj-duo-dock` / `nav.wj-duo-bar` (سطر 424): كبسولة iPhone Duo فقط (`src/styles/duo.css`)،
   `--duo-glass` = `color-mix(in srgb, var(--surface) 88%, transparent)` + `blur(18px) saturate(1.5)`؛

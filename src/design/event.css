@@ -67,7 +67,8 @@ input.wj-rh-range { border: 0; border-radius: 0; padding: 0; box-shadow: none; m
 
 /* ---------- الخطأ الأنيق ---------- */
 .wj-mistake { position: relative; display: block; width: 100%; border: 1px solid var(--line); border-radius: 16px; background: var(--fx-ivory); padding: 0; cursor: pointer; overflow: hidden; }
-.dark .wj-mistake { background: color-mix(in srgb, var(--fx-ivory) 78%, var(--fx-navy)); }
+.dark .wj-mistake { background: var(--fx-navy); }
+.dark .wj-mistake > svg { --fx-navy: var(--fx-cream); --fx-ivory: color-mix(in srgb, var(--fx-navy-2) 55%, var(--fx-wood)); }
 .wj-mistake:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .wj-mistake svg { display: block; width: 100%; height: auto; }
 .wj-mistake .mk-wrong, .wj-mistake .mk-right { transition: opacity .6s ease; }
