@@ -1,5 +1,6 @@
 import { relations } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -130,6 +131,30 @@ export const rateLimitBuckets = pgTable('rate_limit_buckets', {
   count: integer('count').notNull().default(1),
   resetAt: timestamp('reset_at').notNull(),
 });
+
+/**
+ * Simulation Live Activity cards (src/server/live). One row per card the app has on a Lock Screen: the system's push
+ * token, the last reading the app sent (step, steps, start time, language) and when it was last used. No account, no
+ * name, no answer, no score. A row exists only to end a card its owner walked away from; it is gone at the latest nine
+ * hours after it was made (the system ends a Live Activity itself after eight).
+ */
+export const liveActivityCards = pgTable(
+  'live_activity_cards',
+  {
+    /** sha256 of the system's activity id. */
+    id: text('id').primaryKey(),
+    token: text('token').notNull(),
+    position: integer('position').notNull(),
+    total: integer('total').notNull(),
+    startedAtMs: bigint('started_at_ms', { mode: 'number' }).notNull(),
+    arabic: boolean('arabic').notNull(),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    usedAt: bigint('used_at', { mode: 'number' }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    claimUntil: bigint('claim_until', { mode: 'number' }).notNull().default(0),
+  },
+  (t) => [index('live_activity_cards_used_idx').on(t.usedAt)],
+);
 
 // ---------------------------------------------------------------------------
 // 2. Protocol Knowledge Base & Dictionaries

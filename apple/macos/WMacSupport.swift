@@ -51,7 +51,7 @@ enum WMacPages {
 /// (WMacLiveStatus), in memory only. Step, count, start time and the catalogue title; never an answer or score.
 @MainActor
 enum WijahaLive {
-    static func begin(title: String, state: WijahaLiveState) { WMacLiveStatus.shared.begin(title: title, state: state) }
+    static func begin(title: String, runId: String, state: WijahaLiveState) { WMacLiveStatus.shared.begin(title: title, state: state) }
     static func update(_ state: WijahaLiveState) { WMacLiveStatus.shared.update(state) }
     static func finish(_ state: WijahaLiveState) { WMacLiveStatus.shared.update(WijahaLiveRules.finished(from: state)) }
     static func leave() { WMacLiveStatus.shared.clear() }

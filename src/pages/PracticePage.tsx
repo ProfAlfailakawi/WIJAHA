@@ -14,6 +14,7 @@ import {
 import { LevelStars, PolishEmpty, PolishShimmer, RankSeal, ScenarioScene, sceneFor } from '../components/ui/PolishArt';
 import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
+import { liveSimulationEnd, liveSimulationFinish, liveSimulationUpdate } from '../native/liveSimulation';
 import type { CompetencyCode, ScenarioNode, SimulationReport } from '../shared/types';
 
 interface ScenarioSummary {
@@ -151,6 +152,19 @@ export function SimulationRunnerPage() {
       ? Math.round(((Math.max(0, currentIndex) + 1) / playableNodes.length) * 100)
       : 20;
 
+  // The Android app's ongoing notification follows the run (no-op elsewhere). It leaves with the page unless the
+  // run was completed, when «report ready» stays for the system to remove.
+  const startedAtMs = useMemo(() => Date.now(), [runId]);
+  const liveFinished = React.useRef(false);
+  const liveTitle = scenario ? (locale === 'ar' ? scenario.titleAr : scenario.titleEn) : '';
+  useEffect(() => {
+    if (!runId || !scenario || currentIndex < 0 || liveFinished.current) return;
+    liveSimulationUpdate({
+      runId, position: currentIndex + 1, total: playableNodes.length, startedAtMs, arabic: locale === 'ar', title: liveTitle,
+    });
+  }, [runId, scenario, currentIndex, playableNodes.length, startedAtMs, locale, liveTitle]);
+  useEffect(() => () => { if (!liveFinished.current) liveSimulationEnd(); }, []);
+
   const submitCurrentStep = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!runId || !currentNode) return;
@@ -190,6 +204,10 @@ export function SimulationRunnerPage() {
   const advanceNext = () => {
     if (!stepOutcome) return;
     if (stepOutcome.finished && runId) {
+      liveFinished.current = true;
+      liveSimulationFinish({
+        runId, position: playableNodes.length, total: playableNodes.length, startedAtMs, arabic: locale === 'ar', title: liveTitle,
+      });
       navigate(`/practice/report/${runId}`);
       return;
     }
