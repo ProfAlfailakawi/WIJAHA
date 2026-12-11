@@ -51,7 +51,7 @@ final class WijahaCompanion {
         indexedAccount = nil
         catalogueFetchedAt = nil
         projectsFetchedAt = nil
-        WijahaLive.end()
+        WijahaLive.end()   // another person: every card goes now, the lingering one too
         WijahaShared.clear()
         WidgetCenter.shared.reloadAllTimelines()
         KitSpotlight.clear(domain: Self.spotlightDomain)
@@ -205,6 +205,12 @@ final class WijahaCompanion {
     func handle(url: URL) -> Bool {
         guard let id = WijahaLink.destination(from: url), let route = WijahaLink.routes[id] else { return false }
         if id == "practice", let scenario = WijahaLink.scenario(from: url) { startPractice(scenarioId: scenario); return true }
+        // The Live Activity's «شاهد التقرير»: the Practice tab, then that run's report once signed in.
+        if id == "practice", let run = WijahaLink.report(from: url) {
+            ShellModel.shared.open(route)
+            ShellModel.shared.whenSignedIn { WijahaNative.shared.requestReport(run) }
+            return true
+        }
         ShellModel.shared.open(route)
         return true
     }

@@ -9,6 +9,7 @@ import express, { type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import { db } from './src/db/index.ts';
 import { createEmbeddedSnapshotCoordinator, holdResponseForSnapshot } from './src/server/snapshot/in-request.ts';
+import { registerLiveActivityRoutes } from './src/server/live/routes.ts';
 import {
   analyticsEvents,
   auditLogs,
@@ -258,6 +259,8 @@ export async function buildExpressApp() {
       }
     },
   });
+  // Simulation Live Activity (src/server/live): before the hold, so a short-lived card row never costs an upload.
+  registerLiveActivityRoutes(app, { isFrozen: () => isFrozen() });
   app.use('/api', snapshotHold);
 
   // Signed Billing Webhook MUST read raw bytes BEFORE express.json() (A3)

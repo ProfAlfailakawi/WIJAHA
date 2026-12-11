@@ -170,6 +170,8 @@ final class WijahaNative: ObservableObject {
     /// A scenario asked for from outside the Practice screen (Siri, Shortcuts, the widget, Spotlight): the Practice
     /// screen opens its runner and clears it.
     @Published var requestedScenario: WScenario?
+    /// A report asked for from outside (the Live Activity): the Practice screen opens it.
+    @Published var requestedReport: String?
     /// A page asked for from outside a native screen (Siri, Shortcuts): the host of `root` lifts its native layer and
     /// the page opens `path`, or runs the home request `query`, as the screen's own buttons do.
     @Published var requestedPage: WPageRequest?
@@ -233,6 +235,7 @@ final class WijahaNative: ObservableObject {
     var isSignedIn: Bool { account != nil }
 
     func requestScenario(_ scenario: WScenario) { requestedScenario = scenario }
+    func requestReport(_ runId: String) { requestedReport = runId }
     func requestPage(_ request: WPageRequest) {
         switch request.delivery() {
         case .host:

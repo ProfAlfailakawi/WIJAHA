@@ -216,6 +216,20 @@ extension WijahaLink {
         return URL(string: "\(scheme)://open/practice?scenario=\(id)")!
     }
 
+    /// `wijaha://open/practice?report=<runId>`: the Live Activity's «شاهد التقرير» opens that run's report.
+    static func reportURL(runId: String) -> URL {
+        guard isSafeID(runId) else { return url("practice") }
+        return URL(string: "\(scheme)://open/practice?report=\(runId)")!
+    }
+
+    /// The report a practice link asks to open, or nil.
+    static func report(from url: URL) -> String? {
+        guard destination(from: url) == "practice",
+              let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "report" })?.value,
+              isSafeID(id) else { return nil }
+        return id
+    }
+
     /// The scenario a practice link asks to start, or nil.
     static func scenario(from url: URL) -> String? {
         guard destination(from: url) == "practice",

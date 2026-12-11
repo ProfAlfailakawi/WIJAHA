@@ -63,6 +63,11 @@ struct WijahaPracticeScreen: View {
             native.requestedScenario = nil
             path = [.run(sc)]
         }
+        // «شاهد التقرير» on the Live Activity: straight to that run's report.
+        .onReceive(native.$requestedReport.compactMap { $0 }) { runId in
+            native.requestedReport = nil
+            path = [.report(runId)]
+        }
     }
 
     private func load(force: Bool = false) async {
@@ -153,7 +158,7 @@ final class WijahaRunner: ObservableObject {
             nodeId = r.currentNodeId ?? WSimulation.playable(r.scenario.nodes).first?.id ?? ""
             phase = .playing
             startedAt = Date()
-            WijahaLive.begin(title: r.scenario.title(arabic: native.arabic), state: liveState())
+            WijahaLive.begin(title: r.scenario.title(arabic: native.arabic), runId: r.runId, state: liveState())
         } catch let e as KitError { phase = .failed(e.message) }
         catch { phase = .failed(KitError.server(0, nil).message) }
     }
