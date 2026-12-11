@@ -130,7 +130,7 @@ motion: { hover: ".15s ease", progress: ".25s ease", query-transition: "320ms cu
 **بطاقة الدعوة** (`.wijaha-elevated`, `.wj-invitation`, `.wj-passport`) تضيف
 `box-shadow: var(--paper-edge), var(--shadow-card)`.
 
-**الحقول:** بحث الرئيسية `.wj-home-search` (16px + ظلّ)، بحث الترويسة `.wj-mini-search` (8px)؛
+**الحقول:** بحث الرئيسية `.wj-home-search` (16px، حدّ رفيع بلا ظلّ في الراحة؛ الظلّ الوحيد وحلقة ذهبية ناعمة عند الكتابة؛ زرّ الإرسال دائرة 44px كحلية، ورمادية هادئة حتى يوجد نصّ؛ شرائح الاقتراح 36px بصرياً و44px لمساً)، بحث الترويسة `.wj-mini-search` (8px)؛
 التركيز يحوّل الحدّ إلى `--gold`. مربّع الاختيار 22px بزاوية 8px ويمتلئ `--primary`.
 حلقة التركيز العامة `2px solid var(--gold)` بإزاحة 2–3px.
 

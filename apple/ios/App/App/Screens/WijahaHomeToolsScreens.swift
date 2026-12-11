@@ -22,9 +22,9 @@ struct WijahaHomeScreen: View {
     private var ar: Bool { native.arabic }
 
     private static let placeholders: [Bool: [String]] = [
-        true: ["عندنا وفد VIP من الصين غداً في المطعم، ماذا نجهز؟", "عندي عشاء رسمي لأول مرة، كيف أتصرف؟", "يزورنا وفد أكاديمي من بولندا لتوقيع مذكرة تفاهم"],
-        false: ["A VIP delegation from China arrives tomorrow at the restaurant. What do we prepare?",
-                "I have my first formal dinner. How should I behave?", "An academic delegation from Poland visits to sign an MoU"],
+        true: ["وفد VIP غداً، ماذا نجهز؟", "أول عشاء رسمي، كيف أتصرف؟", "وفد من بولندا لتوقيع مذكرة"],
+        false: ["VIP guests tomorrow?",
+                "My first formal dinner?", "Hosting an MoU signing"],
     ]
     private static let examples: [Bool: [(label: String, query: String, symbol: String)]] = [
         true: [("عشاء رسمي", "عندي عشاء رسمي، شلون أتصرف؟", "fork.knife"),
@@ -82,29 +82,29 @@ struct WijahaHomeScreen: View {
 
     private var searchBox: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(KitTheme.textSecondary).padding(.bottom, 14).padding(.leading, 6).accessibilityHidden(true)
+            Image(systemName: "magnifyingglass").font(.body).foregroundStyle(KitTheme.textSecondary).frame(width: 28, height: 44).accessibilityHidden(true)
             TextField(Self.placeholders[ar]?[placeholderIndex] ?? "", text: $query, axis: .vertical)
                 .lineLimit(1...6)
                 .focused($focused)
-                .font(.title3)
+                .font(.body)
                 .submitLabel(.send)
                 .onSubmit { submit(query) }
                 .onChange(of: query) { v in if v.count > 2000 { query = String(v.prefix(2000)) } }
-                .padding(.vertical, 12)
+                .padding(.vertical, 8)
                 .accessibilityLabel(ar ? "اكتب مناسبتك" : "Describe your occasion")
             Button { submit(query) } label: {
-                Image(systemName: "arrow.forward").font(.title3.weight(.semibold))
-                    .foregroundStyle(WijahaTheme.onPrimary)
-                    .frame(width: 48, height: 48)
-                    .background(WijahaTheme.primary.opacity(canSend ? 1 : 0.35), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Image(systemName: "arrow.forward").font(.body.weight(.semibold))
+                    .foregroundStyle(canSend ? WijahaTheme.onPrimary : KitTheme.textSecondary)
+                    .frame(width: 44, height: 44)
+                    .background(canSend ? WijahaTheme.primary : KitTheme.separator.opacity(0.35), in: Circle())
             }
             .disabled(!canSend)
             .accessibilityLabel(ar ? "إرسال الطلب" : "Send")
         }
-        .padding(8)
+        .padding(6)
         .background(KitTheme.surface, in: RoundedRectangle(cornerRadius: KitTheme.Radius.l, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.l, style: .continuous).strokeBorder(focused ? WijahaTheme.gold : KitTheme.separator, lineWidth: focused ? 1.5 : 1))
-        .shadow(color: .black.opacity(0.05), radius: 10, y: 4)
+        .shadow(color: .black.opacity(focused ? 0.05 : 0), radius: 10, y: 4)
     }
 
     @ViewBuilder

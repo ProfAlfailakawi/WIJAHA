@@ -310,8 +310,26 @@ html[lang="en"] .wj-display { font-family: "Cormorant Garamond", Georgia, serif;
 .wj-home-majlis-slot { min-height: 34rem; border-radius: 1.5rem; border: 1px solid var(--line); background: var(--surface); }
 /* The first screen keeps the search centred, and leaves a strip under it where the live majlis peeks in. */
 .wj-home { min-height: calc(100svh - 16rem); }
-.wj-home-search { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
-.wj-home-search:focus-within { border-color: var(--gold); }
+/* The home search: a light field (hairline at rest, the one shadow plus a soft gold ring only while typing). */
+.wj-home-search { padding: 6px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--ink-3) 70%, var(--surface));
+  border-radius: var(--radius-card); transition: border-color .15s ease, box-shadow .15s ease; }
+.wj-home-search:focus-within { border-color: var(--gold); box-shadow: var(--shadow-card), 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent); }
+.wj-home-search-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 44px; color: var(--ink-3); }
+.wj-home-input { display: block; min-height: 44px; padding: 8px 4px; font-size: 17px; line-height: 28px; color: var(--ink); }
+.wj-home-input::placeholder { color: var(--ink-3); opacity: 1; white-space: nowrap; text-overflow: ellipsis; transition: opacity .2s ease; }
+.wj-home-input[data-fading]::placeholder { opacity: 0; }
+.wj-home-send { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px;
+  background: var(--primary); color: var(--primary-fg); cursor: pointer; transition: background-color .15s ease, color .15s ease, opacity .15s ease; }
+.wj-home-send:hover:not(:disabled) { opacity: .9; }
+.wj-home-send:disabled { background: color-mix(in srgb, var(--ink-3) 16%, var(--surface)); color: var(--ink-3); cursor: not-allowed; }
+.wj-home-send:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.wj-home-chips { min-height: 36px; margin-top: 16px; }
+.wj-home-chiprow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+/* Quiet suggestion chips: 36px to the eye, 44px to the finger (the ::after pad). */
+.wj-home-chips .wj-chip { position: relative; min-height: 36px; padding: 0 10px; gap: 5px; background: transparent;
+  border-color: color-mix(in srgb, var(--line) 75%, transparent); color: var(--ink-2); font-size: 15px; }
+.wj-home-chips .wj-chip-btn::after { content: ""; position: absolute; inset: -4px -2px; }
+.wj-home-chips .wj-chip-btn:hover { color: var(--ink); }
 .wj-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px;
   background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 15px; }
 .wj-chip-btn { cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
