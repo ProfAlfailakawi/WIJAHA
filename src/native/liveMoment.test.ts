@@ -50,3 +50,10 @@ test('the page has one pin control, shown only when the bridge exists', () => {
   assert.equal(page.match(/data-testid="live-pin"/g)?.length, 1);
   assert.match(page, /\{canKeep && \(/);
 });
+
+test('the page ends the old run before syncing a new one and never mixes runs (source check)', () => {
+  const page = fs.readFileSync('src/pages/tools/LivePage.tsx', 'utf8');
+  assert.match(page, /stepsRun !== runId\) return;/);
+  assert.match(page, /sentRun\.current !== runId\) endEventDay\(sentRun\.current\);\n\s+sentRun\.current = runId;/);
+  assert.match(page, /\(\) => \{ if \(sentRun\.current\) endEventDay\(sentRun\.current\); \}, \[\]/);
+});

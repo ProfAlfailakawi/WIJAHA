@@ -27,7 +27,9 @@ export const EVENTDAY_MAX_AGE_MS = 9 * 60 * 60 * 1000;
 /** «Done» stays on the Lock Screen this long, then the system removes it (charter rule 5). */
 export const EVENTDAY_LINGER_MS = 10 * 60 * 1000;
 /** A push later than this after a boundary leaves the card marked old: it never shows a frozen number as current. */
-export const EVENTDAY_STALE_GRACE_MS = 90 * 1000;
+export const EVENTDAY_STALE_GRACE_MS = 30 * 1000;
+/** The decisive sound is only made within this long of the step's start; later it would say «now» about the past. */
+export const EVENTDAY_ALERT_WINDOW_MS = 2 * 60 * 1000;
 /** A card may be pinned this long before the first step (the system ends a card after eight hours). */
 export const EVENTDAY_PIN_WINDOW_MS = 6 * 60 * 60 * 1000;
 export const EVENTDAY_MAX_CARDS = 500;
@@ -227,7 +229,7 @@ export function planEventRow(row: EventRow, now: number): EventAction {
   if (ev.phase === 'done') return { kind: 'end', priority: 5, payload: eventEndPayload(row, ev, seconds), ev };
   const template = templateById(row.templateId);
   const decisive = template ? decisiveIndex(template) : -1;
-  if (row.alertOk && !row.alerted && ev.phase === 'running' && ev.index === decisive) {
+  if (row.alertOk && !row.alerted && ev.phase === 'running' && ev.index === decisive && now - (row.steps[ev.index]?.[0] ?? 0) <= EVENTDAY_ALERT_WINDOW_MS) {
     return { kind: 'alert', priority: 10, payload: eventAlertPayload(row, ev, seconds), ev };
   }
   return { kind: 'update', priority: 5, payload: eventUpdatePayload(row, ev, seconds), ev };

@@ -187,8 +187,8 @@ struct WijahaEventSchedule: Equatable, Sendable {
 // MARK: - Rules of the moment cards
 
 enum WijahaMomentRules {
-    /// A push later than this after a boundary leaves the card marked old (mirrors EVENTDAY_STALE_GRACE_MS).
-    static let boundaryGrace: TimeInterval = 90
+    /// A push later than this after a boundary leaves the card marked old (mirrors EVENTDAY_STALE_GRACE_MS: short, so a system timer never sits at 0:00 for long).
+    static let boundaryGrace: TimeInterval = 30
     /// The plan's stage did not move for this long (the page is asleep): the card says it is old.
     static let planStaleAfter: TimeInterval = 120
     /// The exam's question did not change for this long: the card says it is old.
@@ -219,6 +219,17 @@ enum WijahaMomentRules {
 
     static func linger(_ kind: WijahaMomentKind) -> TimeInterval {
         min(kind == .eventDay ? eventDayLinger : planLinger, LiveLifetimePolicy.maxLinger)
+    }
+
+    /// One card per run: a different run of the same kind (another template or start time) is a new card, never an update of the
+    /// old one, because the card's attributes (run id, step names) are fixed when it is requested.
+    static func needsNewCard(existingRunId: String?, run: String) -> Bool { existingRunId != nil && existingRunId != run }
+
+    /// Charter rule 11 as a policy: when the person has no card (Live Activities off), the one decisive moment may become an ordinary
+    /// notification, once, and never while a card for it is visible. The app does not schedule it yet (deferred); the decision is here
+    /// so the wiring is one call.
+    static func fallback(cardVisible: Bool, alreadyNotified: Bool, alertOk: Bool, settings: LiveCalmSettings) -> LiveDelivery {
+        settings.fallback.delivery(cardVisible: cardVisible, alreadyNotified: alreadyNotified, verdict: alertOk ? .alert : .silent(.quietHours))
     }
 
     /// Which card shows in the Dynamic Island when another app's card competes (ActivityKit `relevanceScore`).

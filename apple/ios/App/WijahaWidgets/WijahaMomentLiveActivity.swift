@@ -18,7 +18,7 @@ private extension WijahaMomentAttributes {
 }
 
 @available(iOS 16.2, *)
-private func momentURL(_ kind: WijahaMomentKind) -> URL { WijahaLink.url(kind == .eventDay ? "tools" : (kind == .plan ? "projects" : "practice")) }
+private func momentURL(_ kind: WijahaMomentKind) -> URL { WijahaLink.url(kind == .eventDay ? "live" : (kind == .plan ? "projects" : "practice")) }
 
 @available(iOS 16.2, *)
 private func symbol(_ kind: WijahaMomentKind, _ s: WijahaMomentState) -> String {

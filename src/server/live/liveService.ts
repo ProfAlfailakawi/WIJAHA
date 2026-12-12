@@ -159,8 +159,14 @@ export function createLiveService(deps: LiveDeps) {
       next = nextWakeAt(await deps.store.oldestUsedAt(), now());
       if (failed > 0 && deps.apns.configured()) next = Math.min(next ?? Infinity, fallbackWakeAt(now()));
       // The event-day cards move at their own step boundaries, so the next wake-up is the earlier of the two.
-      const event = await wakeEventDays(t);
-      if (event.next !== null) next = Math.min(next ?? Infinity, event.next);
+      // Its own try: an event-day failure (a missing table, say) must never break the practice-card chain or answer 503.
+      try {
+        const event = await wakeEventDays(t);
+        if (event.next !== null) next = Math.min(next ?? Infinity, event.next);
+      } catch (error) {
+        warn(`[LiveActivity] event-day wake failed: ${error instanceof Error ? error.message : String(error)}`);
+        next = Math.min(next ?? Infinity, fallbackWakeAt(now()));
+      }
       if (next !== null && deps.booker.configured() && !(await deps.booker.book(next))) await deps.booker.book(fallbackWakeAt(now()));
       return { ended, dropped: dropped + toDrop.length - ended, failed, next };
     } catch (error) {
@@ -210,12 +216,15 @@ export function createLiveService(deps: LiveDeps) {
     let pushed = 0;
     let ended = 0;
     let failed = 0;
+    // A row that could not be served now (failed, claimed by another instance, no key) waits for a real back-off, never 1 s.
+    let backoff = 0;
     const drop: string[] = [];
     const send = async (row: EventRow) => {
-      if (gone.has(row.id) || row.claimUntil > t) return;
+      if (gone.has(row.id)) return;
+      if (row.claimUntil > t) { backoff = Math.max(backoff, 30_000); return; }
       const action = planEventRow(row, t);
       if (action.kind === 'wait') return;
-      if (!(await store.claim(row.id, t, t + 60_000))) return;
+      if (!(await store.claim(row.id, t, t + 60_000))) { backoff = Math.max(backoff, 30_000); return; }
       const result = await deps.apns.send(row.token, action.payload, action.priority);
       if (result.sent || result.dead) {
         if (!result.sent || action.kind === 'end') {
@@ -227,8 +236,9 @@ export function createLiveService(deps: LiveDeps) {
         await store.advance(row.id, action.ev.nextAtMs ?? 0, row.alerted || action.kind === 'alert');
         return;
       }
-      if (result.reason === 'APNS_NOT_CONFIGURED') { await store.release(row.id, row.attempts); return; }
+      if (result.reason === 'APNS_NOT_CONFIGURED') { await store.release(row.id, row.attempts); backoff = Math.max(backoff, 300_000); return; }
       failed += 1;
+      backoff = Math.max(backoff, 30_000);
       const attempts = row.attempts + 1;
       if (attempts >= EVENTDAY_MAX_ATTEMPTS) drop.push(row.id);
       else await store.release(row.id, attempts);
@@ -238,7 +248,8 @@ export function createLiveService(deps: LiveDeps) {
     if (drop.length) await store.removeMany(drop);
     let next = await store.earliestNextAt();
     if (next !== null) next = Math.max(next, now() + 1000);
-    if (failed > 0 && deps.apns.configured()) next = Math.min(next ?? Infinity, now() + 30_000);
+    // The earliest stored time may be the very row that just failed (in the past): it is retried after the back-off.
+    if (backoff > 0) next = Math.max(next ?? 0, now() + backoff);
     return { pushed, ended, failed, next };
   }
 

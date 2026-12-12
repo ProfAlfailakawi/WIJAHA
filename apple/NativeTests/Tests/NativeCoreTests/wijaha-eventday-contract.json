@@ -41,7 +41,7 @@
         "others": 2,
         "arabic": true
       },
-      "staleDate": 1799994690,
+      "staleDate": 1799994630,
       "dismissalDate": null
     },
     {
@@ -63,7 +63,7 @@
         "others": 2,
         "arabic": true
       },
-      "staleDate": 1799996490,
+      "staleDate": 1799996430,
       "dismissalDate": null
     },
     {
@@ -85,16 +85,16 @@
         "others": 2,
         "arabic": true
       },
-      "staleDate": 1800001290,
+      "staleDate": 1800001230,
       "dismissalDate": null
     },
     {
       "label": "inside the delayed step",
       "nowMs": 1800000300000,
-      "action": "alert",
-      "priority": 10,
+      "action": "update",
+      "priority": 5,
       "event": "update",
-      "hasAlert": true,
+      "hasAlert": false,
       "state": {
         "phase": "running",
         "index": 4,
@@ -107,7 +107,7 @@
         "others": 2,
         "arabic": true
       },
-      "staleDate": 1800001290,
+      "staleDate": 1800001230,
       "dismissalDate": null
     },
     {
@@ -129,7 +129,7 @@
         "others": 2,
         "arabic": true
       },
-      "staleDate": 1800004290,
+      "staleDate": 1800004230,
       "dismissalDate": null
     },
     {

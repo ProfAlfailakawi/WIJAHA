@@ -29,6 +29,8 @@ export function LivePage() {
   const [linkCopied, setLinkCopied] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [steps, setSteps] = useState<Step[]>([]);
+  // Which run `steps` was built for: the sheet is rebuilt in an effect, so for one render it can belong to the previous run.
+  const [stepsRun, setStepsRun] = useState('');
   const [delayTotal, setDelayTotal] = useState(0);
   const [emergency, setEmergency] = useState<Emergency | null>(null);
   const wake = useRef<{ release?: () => Promise<void> } | null>(null);
@@ -37,6 +39,7 @@ export function LivePage() {
   useEffect(() => {
     const start = new Date(startStr);
     setSteps(buildSchedule(template, Number.isNaN(start.getTime()) ? new Date() : start));
+    setStepsRun(runIdFor(template.id, startStr));
     setDelayTotal(0);
   }, [template, startStr]);
 
@@ -86,18 +89,23 @@ export function LivePage() {
   const runId = runIdFor(templateId, startStr);
   const eventAt = steps.length > 0 ? steps[Math.max(0, template.steps.findIndex((d) => d.at === 0))]?.start : undefined;
   const canKeep = momentAvailable() && steps.length > 0 && canPin(steps.map((s) => ({ start: s.start, end: s.end, title: '' })), now);
+  // The run the app was last told about: an old run is ended BEFORE a new one is sent, and never synced with another run's steps.
+  const sentRun = useRef<string | null>(null);
   useEffect(() => {
-    if (!pinned || !eventAt) return;
+    if (!pinned || !eventAt || stepsRun !== runId) return;
+    if (sentRun.current && sentRun.current !== runId) endEventDay(sentRun.current);
+    sentRun.current = runId;
     syncEventDay({
       runId, templateId, delayMin: delayTotal, emergency: emergency !== null, eventAt, arabic: ar,
       steps: steps.map((s) => ({ start: s.start, end: s.end, title: tr(locale, s.ar, s.en) })),
     });
-  }, [pinned, steps, delayTotal, emergency, runId, templateId, eventAt, ar, locale]);
-  // A different event or start time is a different moment: the old card goes.
-  useEffect(() => () => { if (pinned) endEventDay(runId); }, [runId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pinned, steps, stepsRun, delayTotal, emergency, runId, templateId, eventAt, ar, locale]);
+  // Leaving the page ends the card it made (the ref, not a captured flag, so the newest run is the one ended).
+  useEffect(() => () => { if (sentRun.current) endEventDay(sentRun.current); }, []);
   const togglePin = () => {
     if (pinned) {
-      endEventDay(runId);
+      if (sentRun.current) endEventDay(sentRun.current);
+      sentRun.current = null;
       setPinned(false);
     } else setPinned(true);
   };

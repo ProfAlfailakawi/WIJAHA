@@ -182,4 +182,43 @@ final class WijahaMomentTests: XCTestCase {
             XCTAssertEqual(loud, c["hasAlert"] as? Bool)
         }
     }
+
+    // MARK: section 10: two moments at once, in both orders; a changed run is a new card
+
+    func testTwoSimultaneousMomentsGiveTheSameAnswerInBothOrders() {
+        let ev = WijahaMomentRules.candidate(kind: "eventday", runId: "run-a", final: false, endsAt: at(20))
+        let practice = WijahaMomentRules.candidate(kind: "practice", runId: "p1", final: false, endsAt: nil)
+        for order in [[ev, practice], [practice, ev]] {
+            let pick = LivePriorityEngine.pick(order)
+            XCTAssertEqual(pick.primary?.kind, "eventday")
+            XCTAssertEqual(pick.othersCount, 1)
+            XCTAssertEqual(pick.chip(english: true), "+1 more")
+        }
+        // the practice card first, then the event day is pinned: the event day takes the Lock Screen; unpinned, the practice returns
+        XCTAssertEqual(LivePriorityEngine.pick([practice]).primary?.kind, "practice")
+        XCTAssertEqual(LivePriorityEngine.pick([practice, ev]).primary?.kind, "eventday")
+        XCTAssertEqual(LivePriorityEngine.pick([practice]).chip(english: false), nil)
+    }
+
+    func testAnotherTemplateOrStartTimeIsANewCard() {
+        XCTAssertFalse(WijahaMomentRules.needsNewCard(existingRunId: nil, run: "ev-a-1"))
+        XCTAssertFalse(WijahaMomentRules.needsNewCard(existingRunId: "ev-a-1", run: "ev-a-1"))
+        XCTAssertTrue(WijahaMomentRules.needsNewCard(existingRunId: "ev-a-1", run: "ev-a-2"), "time change")
+        XCTAssertTrue(WijahaMomentRules.needsNewCard(existingRunId: "ev-a-1", run: "ev-b-1"), "template change")
+    }
+
+    func testStaleGraceIsShortAndTheEventDayHasALiveRoute() {
+        XCTAssertEqual(WijahaMomentRules.boundaryGrace, 30)
+        XCTAssertEqual(WijahaLink.routes["live"], "/live")
+        XCTAssertEqual(WijahaLink.destination(from: WijahaLink.url("live")), "live")
+    }
+
+    func testFallbackPolicy() {
+        var settings = LiveCalmSettings()
+        XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: true, alreadyNotified: false, alertOk: true, settings: settings), .liveCard)
+        XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: false, alreadyNotified: false, alertOk: true, settings: settings), .regularNotification(silent: false))
+        XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: false, alreadyNotified: true, alertOk: true, settings: settings), .nothing)
+        settings.fallback.enabled = false
+        XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: false, alreadyNotified: false, alertOk: true, settings: settings), .nothing)
+    }
 }

@@ -173,6 +173,9 @@ enum WijahaMoments {
     /// The app came to the front: the card says what is true now (the clock moved while it was away).
     static func appActive() { Task { await recompute() } }
 
+    /// The practice simulation started, finished or left: who is on top may have changed.
+    static func practiceChanged() { Task { await recompute() } }
+
     // MARK: One card per app
 
     static func recompute(now: Date = Date()) async {
@@ -199,12 +202,19 @@ enum WijahaMoments {
         let plan = LiveReconcile.plan(host.coordinator.cards(), desired: wanted?.kind)
         for id in plan.forget { host.coordinator.unregister(id) }
         for id in plan.end { host.coordinator.end(host.coordinator.activity(id)) }
-        if pick.primary?.kind == WijahaCardKinds.eventDay, practiceLive { WijahaLive.end() }
+        if pick.primary?.kind == WijahaCardKinds.eventDay, practiceLive { WijahaLive.end(notify: false) }
         guard let run = wanted, let kind = WijahaMomentKind(rawValue: run.kind), host.coordinator.enabled else { return }
         let state = momentState(run, others: pick.othersCount, now: now)
         host.current = run
         let content = host.content(state, kind: kind, now: now)
-        if let card = host.coordinator.activity(plan.keep) {
+        var keep = host.coordinator.activity(plan.keep)
+        if let old = keep, WijahaMomentRules.needsNewCard(existingRunId: old.attributes.runId, run: run.runId) {
+            // Another template or start time: the old card's fixed attributes and registration are wrong now. It goes first.
+            host.coordinator.end(old)
+            await old.end(nil, dismissalPolicy: .immediate)
+            keep = nil
+        }
+        if let card = keep {
             host.coordinator.update(card, content: content)
         } else {
             guard UIApplication.shared.applicationState == .active else { return }   // iOS starts a local card only in the foreground

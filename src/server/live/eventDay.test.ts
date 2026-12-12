@@ -64,8 +64,8 @@ test('the contract file the Swift tests decode equals what this server code prod
   }, null, 2)}\n`;
   if (process.env.UPDATE_LIVE_CONTRACT === '1') fs.writeFileSync(file, expected);
   assert.equal(fs.readFileSync(file, 'utf8'), expected, 'the committed contract differs from the server: regenerate it deliberately with UPDATE_LIVE_CONTRACT=1');
-  // Each case is a fresh row that has not made its sound, so the decisive step reads «alert» for as long as it runs.
-  assert.deepEqual(cases.map((c) => c.action), ['update', 'update', 'alert', 'alert', 'update', 'end']);
+  // The sound is made only within two minutes of the event's start: «inside the delayed step» (5 min in) is a silent update.
+  assert.deepEqual(cases.map((c) => c.action), ['update', 'update', 'alert', 'update', 'update', 'end']);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -362,7 +362,8 @@ test('a dead token is dropped; a failed send is retried a few times, books a qui
   h.at(sheet()[0]![0] + 1000);
   await h.service.wake();
   assert.equal(h.rows.size, 1);
-  assert.ok(h.booked.some((at) => at <= sheet()[0]![0] + 1000 + 31_000), 'a quick retry is booked');
+  assert.ok(h.booked.every((at) => at >= sheet()[0]![0] + 1000 + 29_000), 'a failed push is retried after a real back-off, never at once');
+  assert.ok(h.booked.some((at) => at <= sheet()[0]![0] + 1000 + 31_000), 'and still soon');
   for (let i = 1; i < EVENTDAY_MAX_ATTEMPTS; i++) { h.at(sheet()[0]![0] + 1000 + i * 31_000); await h.service.wake(); }
   assert.equal(h.rows.size, 0, 'dropped after the last attempt (the system ends the card anyway)');
 
@@ -444,4 +445,34 @@ test('the routes are behind the same limiters, and the migration creates exactly
   }
   assert.equal(/title|name|email|guest/i.test(sql), false, 'the table has no column that could hold a person or a title');
   assert.ok(templateById(template.id));
+});
+
+test('a late decisive push is a silent update, not «the event starts now»', () => {
+  const late = planEventRow(row(), T0 + 9 * MIN);
+  assert.equal(late.kind, 'update');
+  assert.equal(planEventRow(row(), T0 + 100_000).kind, 'alert');
+  assert.equal(EVENTDAY_STALE_GRACE_MS, 30_000);
+});
+
+test('an event-day store failure does not break the practice chain', async () => {
+  const warned: string[] = [];
+  const broken: EventDayStore = { ...memory().store, async due() { throw new Error('relation does not exist'); } };
+  const booked: number[] = [];
+  const service = createLiveService({
+    store: idle, eventDay: broken, apns: { configured: () => true, async send() { return { sent: true }; } }, now: () => NOW,
+    warn: (m: string) => warned.push(m), booker: { configured: () => true, async book(at) { booked.push(at); return true; } },
+  });
+  const result = await service.wake();
+  assert.ok(result.next !== null);
+  assert.ok(warned.some((m) => m.includes('event-day wake failed')));
+  assert.ok(booked.length >= 1);
+});
+
+test('rows claimed elsewhere or without a key wait for a back-off, not one second', async () => {
+  const h = harness({ result: () => ({ sent: false, reason: 'APNS_NOT_CONFIGURED' }) });
+  await h.service.registerEventDay(reg());
+  h.booked.length = 0;
+  h.at(sheet()[0]![0] + 1000);
+  const r = await h.service.wake();
+  assert.ok(r.next! >= sheet()[0]![0] + 1000 + 299_000);
 });
