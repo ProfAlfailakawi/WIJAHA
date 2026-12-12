@@ -66,9 +66,12 @@ final class WijahaLiveNotice {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         String title = WijahaLiveLogic.label(run, finished, false);
         String text = finished ? WijahaLiveLogic.ready(run.arabic) : WijahaLiveLogic.step(run);
-        // What a locked screen shows when the person hides private content: the app and the state, nothing else.
+        // The public lock-screen version must never include run-specific state.
         android.app.Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher_foreground).setContentTitle(run.arabic ? "وجاهة" : "WIJAHA").setContentText(title).build();
+            .setSmallIcon(R.mipmap.ic_launcher_foreground)
+            .setContentTitle(run.arabic ? "وجاهة" : "WIJAHA")
+            .setContentText(run.arabic ? "لديك تحديث" : "You have an update")
+            .build();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher_foreground)
             .setContentTitle(title)
