@@ -11,3 +11,6 @@ firebase-applet-config.json
 playwright-report/
 test-results/
 evals/last-run.json
+
+# Native Firebase config stays in Google Drive, never in Git.
+/google/android/app/google-services.json
