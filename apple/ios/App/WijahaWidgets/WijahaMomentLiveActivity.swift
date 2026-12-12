@@ -108,6 +108,7 @@ private struct LockScreenMoment: View {
     let stale: Bool
     @Environment(\.isLuminanceReduced) private var dim
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.liveRenderStyle) private var style
 
     var body: some View {
         let kind = attributes.momentKind
@@ -129,6 +130,10 @@ private struct LockScreenMoment: View {
                         Label(WijahaMomentWords.emergencyShort(state.arabic), systemImage: "exclamationmark.triangle.fill")
                             .font(.system(.caption2, design: .rounded).weight(.heavy)).foregroundStyle(WijahaPalette.gold).labelStyle(.titleAndIcon)
                     } else {
+                        if let season = WijahaSeason.visual(now: Date(), stale: stale, dim: dim, big: big) {
+                            Image(systemName: season.symbol).font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(style.color(season.dark.color)).accessibilityHidden(true)
+                        }
                         Text(WijahaMomentWords.brand(state.arabic)).font(.system(.caption2, design: .rounded).weight(.heavy)).foregroundStyle(.white.opacity(0.78))
                     }
                 }
@@ -211,7 +216,7 @@ private struct MomentCard: View {
 struct WijahaMomentLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WijahaMomentAttributes.self) { context in
-            MomentCard(attributes: context.attributes, state: context.state, stale: context.isStale)
+            LiveRenderStyleReader { MomentCard(attributes: context.attributes, state: context.state, stale: context.isStale) }
                 .activityBackgroundTint(WijahaPalette.deep)
                 .activitySystemActionForegroundColor(WijahaPalette.gold)
                 .widgetURL(momentURL(context.attributes.momentKind))

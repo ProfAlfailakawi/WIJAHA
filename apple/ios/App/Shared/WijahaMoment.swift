@@ -184,6 +184,26 @@ struct WijahaEventSchedule: Equatable, Sendable {
     }
 }
 
+// MARK: - Season (phase 10, charter 4.6)
+//
+// Only Ramadan, computed on the device (kit `LiveSeasonCalendar`, no network, no server field). WIJAHA injects no exam or competition
+// windows: its event-day countdown is the person's own schedule, not a season. The touch is one small moon beside the brand on the Lock
+// Screen card; text, order, layout and the gold/navy face are unchanged. There is NO celebration here: charter 4.4 names four happy
+// endings (delivered, tested, recovered, handed in) and none is a WIJAHA card. A finished plan or a last question stays still.
+enum WijahaSeason {
+    /// Hard kill flag: one line to turn the season touch off in a build. (WIJAHA has no Live Activity control page and no App Group,
+    /// so there is no in-app switch the card could read; this flag is the switch.)
+    static let enabled = true
+
+    /// The season's look for `now`, or nil. A stale card, a dimmed Always-On screen and an accessibility-size card never show it.
+    static func visual(now: Date, stale: Bool = false, dim: Bool = false, big: Bool = false, enabled: Bool = WijahaSeason.enabled,
+                       timeZone: TimeZone = .current) -> LiveSeasonVisual? {
+        guard enabled, !stale, !dim, !big else { return nil }
+        guard LiveSeasonCalendar.current(now: now, timeZone: timeZone) == .ramadan else { return nil }
+        return LiveSeasonVisual.of(.ramadan)
+    }
+}
+
 // MARK: - Rules of the moment cards
 
 enum WijahaMomentRules {

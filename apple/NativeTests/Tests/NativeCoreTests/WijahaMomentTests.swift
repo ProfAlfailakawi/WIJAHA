@@ -228,3 +228,39 @@ final class WijahaMomentTests: XCTestCase {
         XCTAssertTrue(WijahaMomentRules.isFirstSight(previousRunId: "ev-a-1", run: "ev-a-2"))
     }
 }
+
+// MARK: - Phase 10: season touch (Ramadan only), no celebration
+
+final class WijahaSeasonTests: XCTestCase {
+    private func day(_ y: Int, _ m: Int, _ d: Int) -> Date {
+        var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Kuwait")!
+        return c.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
+    }
+    private let kw = TimeZone(identifier: "Asia/Kuwait")!
+
+    func testRamadanShowsTheMoonOnlyOnItsDays() {
+        let v = WijahaSeason.visual(now: day(2027, 2, 20), timeZone: kw)
+        XCTAssertEqual(v?.symbol, "moon.stars.fill")
+        XCTAssertNil(WijahaSeason.visual(now: day(2027, 2, 7), timeZone: kw))   // eve of 1 Ramadan 1448 (8 Feb 2027)
+        XCTAssertNotNil(WijahaSeason.visual(now: day(2027, 2, 8), timeZone: kw))
+        XCTAssertNil(WijahaSeason.visual(now: day(2027, 3, 9), timeZone: kw))   // after the 29 days
+        XCTAssertNil(WijahaSeason.visual(now: day(2027, 6, 1), timeZone: kw))
+    }
+
+    func testSwitchOffStaleDimAndBigShowNothing() {
+        let ramadan = day(2027, 2, 20)
+        XCTAssertNil(WijahaSeason.visual(now: ramadan, enabled: false, timeZone: kw))
+        XCTAssertNil(WijahaSeason.visual(now: ramadan, stale: true, timeZone: kw))
+        XCTAssertNil(WijahaSeason.visual(now: ramadan, dim: true, timeZone: kw))
+        XCTAssertNil(WijahaSeason.visual(now: ramadan, big: true, timeZone: kw))
+        XCTAssertTrue(WijahaSeason.enabled)
+    }
+
+    func testNoExamOrCompetitionSeasonIsEverShown() {
+        // WIJAHA injects no windows, so only Ramadan can ever answer; any other day is calm.
+        for m in 1...12 {
+            let v = WijahaSeason.visual(now: day(2028, m, 15), timeZone: kw)
+            XCTAssertTrue(v == nil || v?.symbol == "moon.stars.fill")
+        }
+    }
+}
