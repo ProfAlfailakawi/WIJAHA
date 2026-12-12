@@ -16,8 +16,19 @@
 # that and can lose writes. Environment changes therefore travel with the next deploy. This script only checks the
 # service read-only and prints the exact deploy command.
 #
+# `--check` (also `--print-only`): only describes resources (read-only gcloud calls) and prints the deploy command; it
+# creates, updates and binds nothing. Without it the script behaves as before.
+#
+# Written for the bash 3.2 that ships with macOS: no ${var^^}, no associative arrays, no heredoc inside <( ) or $( ).
+#
 # Always the owner's account on every call (never `gcloud config set account`).
 set -euo pipefail
+CHECK=0
+case "${1:-}" in
+  "") ;;
+  --check|--print-only) CHECK=1 ;;
+  *) echo "usage: bash scripts/setup-live-activity-wake.sh [--check]" >&2; exit 2 ;;
+esac
 ACCOUNT="${GCLOUD_ACCOUNT:-volcanokw@gmail.com}"
 PROJECT="${PROJECT:-wijaha}"
 REGION="${REGION:-europe-west1}"
@@ -31,10 +42,13 @@ G=(gcloud --account="$ACCOUNT" --project="$PROJECT")
 # Names can mislead (this service's one container has no name, another could be called "app"), so the serving container is
 # the one that declares the port; it must be exactly one.
 CURRENT="$("${G[@]}" run services describe "$SERVICE" --region="$REGION" --format=json)"
-read -r RUNTIME_SA WAKE_HOST HOST_ENV < <(python3 - <<'PY' "$CURRENT"
+# (The parser lives in a temp file: bash 3.2 cannot parse a heredoc inside <( ) and fails with "bad substitution".)
+PARSER="$(mktemp "${TMPDIR:-/tmp}/wijaha-live-wake.XXXXXX")"
+trap 'rm -f "$PARSER"' EXIT
+cat > "$PARSER" <<'PY'
 import json, sys
 from urllib.parse import urlparse
-d = json.loads(sys.argv[1])
+d = json.load(sys.stdin)
 spec = d["spec"]["template"]["spec"]
 serving = [c for c in spec["containers"] if c.get("ports")]
 if len(serving) != 1:
@@ -45,15 +59,37 @@ if not host.endswith(".run.app"):
 env = {e["name"]: e.get("value") for e in serving[0].get("env", [])}
 print(spec.get("serviceAccountName") or "-", host, env.get("LIVE_WAKE_HOSTS") or "-")
 PY
-)
+PARSED="$(printf '%s' "$CURRENT" | python3 "$PARSER")"
+read -r RUNTIME_SA WAKE_HOST HOST_ENV <<EOF_PARSED
+$PARSED
+EOF_PARSED
 [ "$RUNTIME_SA" != "-" ] || { echo "The service has no runtime service account set; stopping." >&2; exit 1; }
 WAKE_URL="https://$WAKE_HOST/internal/live-wake"
 # Not secrets: the key's id and the team id (give them as environment variables to fill them into the command below).
-APNS_KEY_ID="${APNS_KEY_ID:-<key id>}"
-APNS_TEAM_ID="${APNS_TEAM_ID:-<team id>}"
+APNS_KEY_ID="${APNS_KEY_ID:-KEY_ID}"
+APNS_TEAM_ID="${APNS_TEAM_ID:-TEAM_ID}"
 QUEUE_PATH="projects/$PROJECT/locations/$REGION/queues/$QUEUE"
 
-# --- Make what is missing --------------------------------------------------------------------------------------------
+# The env list below is joined with "#" (gcloud's ^#^ list separator), and the substitutions with ";". An "@" cannot be
+# the separator: the trigger account's email contains one. Stop if any value could collide with a separator or break the
+# single-quoted command.
+for V in "$QUEUE_PATH" "$WAKE_URL" "$SA" "$WAKE_HOST" "$APNS_KEY_ID" "$APNS_TEAM_ID"; do
+  case "$V" in
+    *"#"*|*";"*|*"'"*|*" "*) echo "A value contains '#', ';', a quote or a space, which the deploy command cannot carry: $V" >&2; exit 1 ;;
+  esac
+done
+
+# --- Make what is missing (skipped with --check) ----------------------------------------------------------------------
+SECRETS_ARG=""
+if [ "$CHECK" = 1 ]; then
+  echo "--check: read-only. Nothing is created, updated or bound; only existing resources are described." >&2
+  "${G[@]}" iam service-accounts describe "$SA" >/dev/null 2>&1 && echo "service account $SA: exists" >&2 || echo "service account $SA: missing (the real run creates it)" >&2
+  "${G[@]}" tasks queues describe "$QUEUE" --location="$REGION" >/dev/null 2>&1 && echo "queue $QUEUE: exists" >&2 || echo "queue $QUEUE: missing (the real run creates it)" >&2
+  if "${G[@]}" secrets describe wijaha-apns-key >/dev/null 2>&1; then
+    SECRETS_ARG=" --update-secrets=APNS_KEY=wijaha-apns-key:latest"
+    echo "secret wijaha-apns-key: exists" >&2
+  fi
+else
 "${G[@]}" services enable cloudtasks.googleapis.com
 
 "${G[@]}" iam service-accounts describe "$SA" >/dev/null 2>&1 || {
@@ -78,11 +114,11 @@ fi
 
 # The APNs key is the team's .p8 (one key serves every app of the team). It is a secret: it goes into Secret Manager
 # by the owner, never into git or a log. Only a read-only check and the access grant happen here.
-SECRETS_ARG=""
 if "${G[@]}" secrets describe wijaha-apns-key >/dev/null 2>&1; then
   "${G[@]}" secrets add-iam-policy-binding wijaha-apns-key \
     --member="serviceAccount:$RUNTIME_SA" --role=roles/secretmanager.secretAccessor >/dev/null
   SECRETS_ARG=" --update-secrets=APNS_KEY=wijaha-apns-key:latest"
+fi
 fi
 
 # --- What to deploy with ----------------------------------------------------------------------------------------------
@@ -97,7 +133,7 @@ Currently set on the service: LIVE_WAKE_HOSTS=$HOST_ENV
 Deploy the merged code and these settings in one step, from a clean main (the freeze-and-deploy step of cloudbuild.yaml):
 
   gcloud builds submit --config cloudbuild.yaml --project $PROJECT --account $ACCOUNT \\
-    --substitutions='^;^COMMIT_SHA='\$(git rev-parse HEAD)';_DEPLOY_FLAGS=--update-env-vars=^@^LIVE_WAKE_QUEUE=$QUEUE_PATH@LIVE_WAKE_URL=$WAKE_URL@LIVE_TRIGGER_SA=$SA@LIVE_WAKE_HOSTS=$WAKE_HOST@APNS_KEY_ID=$APNS_KEY_ID@APNS_TEAM_ID=$APNS_TEAM_ID@APNS_ENV=production$SECRETS_ARG'
+    --substitutions='^;^COMMIT_SHA='\$(git rev-parse HEAD)';_DEPLOY_FLAGS=--update-env-vars=^#^LIVE_WAKE_QUEUE=$QUEUE_PATH#LIVE_WAKE_URL=$WAKE_URL#LIVE_TRIGGER_SA=$SA#LIVE_WAKE_HOSTS=$WAKE_HOST#APNS_KEY_ID=$APNS_KEY_ID#APNS_TEAM_ID=$APNS_TEAM_ID#APNS_ENV=production$SECRETS_ARG'
 
 TXT
 if [ -z "$SECRETS_ARG" ]; then
