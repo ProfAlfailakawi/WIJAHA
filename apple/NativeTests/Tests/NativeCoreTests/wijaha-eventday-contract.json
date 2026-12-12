@@ -1,0 +1,157 @@
+{
+  "note": "Written by src/server/live/eventDay.test.ts. Do not edit.",
+  "registration": {
+    "activityId": "E1B2C3D4-0000-4000-8000-000000000001",
+    "token": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "templateId": "official-reception",
+    "schedule": "1799994600-1799996400,1799996400-1799998200,1799998200-1799999400,1799999400-1800000000,1800000000-1800001200,1800001200-1800001800,1800001800-1800004200,1800004200-1800005400,1800005400-1800006300",
+    "delayMin": "10",
+    "emergency": "1",
+    "arabic": "1",
+    "others": "2",
+    "alertOk": "1"
+  },
+  "parsedByServer": true,
+  "reading": {
+    "templateId": "official-reception",
+    "delayMin": 10,
+    "emergency": true,
+    "arabic": true,
+    "others": 2,
+    "alertOk": true,
+    "schedule": "1799994600-1799996400,1799996400-1799998200,1799998200-1799999400,1799999400-1800000000,1800000000-1800001200,1800001200-1800001800,1800001800-1800004200,1800004200-1800005400,1800005400-1800006300"
+  },
+  "cases": [
+    {
+      "label": "before the first step",
+      "nowMs": 1799992200000,
+      "action": "update",
+      "priority": 5,
+      "event": "update",
+      "hasAlert": false,
+      "state": {
+        "phase": "before",
+        "index": 0,
+        "count": 9,
+        "target": 821687400,
+        "since": 821687400,
+        "until": 821699100,
+        "delayMin": 10,
+        "emergency": true,
+        "others": 2,
+        "arabic": true
+      },
+      "staleDate": 1799994630,
+      "dismissalDate": null
+    },
+    {
+      "label": "first step running",
+      "nowMs": 1799995200000,
+      "action": "update",
+      "priority": 5,
+      "event": "update",
+      "hasAlert": false,
+      "state": {
+        "phase": "running",
+        "index": 0,
+        "count": 9,
+        "target": 821689200,
+        "since": 821687400,
+        "until": 821699100,
+        "delayMin": 10,
+        "emergency": true,
+        "others": 2,
+        "arabic": true
+      },
+      "staleDate": 1799996430,
+      "dismissalDate": null
+    },
+    {
+      "label": "the event itself starts",
+      "nowMs": 1800000001000,
+      "action": "alert",
+      "priority": 10,
+      "event": "update",
+      "hasAlert": true,
+      "state": {
+        "phase": "running",
+        "index": 4,
+        "count": 9,
+        "target": 821694000,
+        "since": 821687400,
+        "until": 821699100,
+        "delayMin": 10,
+        "emergency": true,
+        "others": 2,
+        "arabic": true
+      },
+      "staleDate": 1800001230,
+      "dismissalDate": null
+    },
+    {
+      "label": "inside the delayed step",
+      "nowMs": 1800000300000,
+      "action": "update",
+      "priority": 5,
+      "event": "update",
+      "hasAlert": false,
+      "state": {
+        "phase": "running",
+        "index": 4,
+        "count": 9,
+        "target": 821694000,
+        "since": 821687400,
+        "until": 821699100,
+        "delayMin": 10,
+        "emergency": true,
+        "others": 2,
+        "arabic": true
+      },
+      "staleDate": 1800001230,
+      "dismissalDate": null
+    },
+    {
+      "label": "a late step",
+      "nowMs": 1800003000000,
+      "action": "update",
+      "priority": 5,
+      "event": "update",
+      "hasAlert": false,
+      "state": {
+        "phase": "running",
+        "index": 6,
+        "count": 9,
+        "target": 821697000,
+        "since": 821687400,
+        "until": 821699100,
+        "delayMin": 10,
+        "emergency": true,
+        "others": 2,
+        "arabic": true
+      },
+      "staleDate": 1800004230,
+      "dismissalDate": null
+    },
+    {
+      "label": "after the last step",
+      "nowMs": 1800024000000,
+      "action": "end",
+      "priority": 5,
+      "event": "end",
+      "hasAlert": false,
+      "state": {
+        "phase": "done",
+        "index": 8,
+        "count": 9,
+        "since": 821687400,
+        "until": 821699100,
+        "delayMin": 10,
+        "emergency": true,
+        "others": 2,
+        "arabic": true
+      },
+      "staleDate": null,
+      "dismissalDate": 1800024600
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ListOrdered, Maximize2, Share2, TriangleAlert,
+  ListOrdered, Maximize2, Pin, PinOff, Share2, TriangleAlert,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
@@ -12,6 +12,7 @@ import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
 import { OpsRoom } from '../../components/visuals/OpsRoom';
 import { applyDelay, buildSchedule, EMERGENCIES, formatCountdown, statusAt, TEMPLATES, type Emergency, type Step } from '../../shared/tools/live.ts';
+import { canPin, endEventDay, loadPinned, momentAvailable, pickSaved, planPin, planUnpin, runIdFor, savePinned, stepsFromRecord, syncEventDay, type PinnedRecord } from '../../native/liveMoment.ts';
 import { btn, btnPrimary, card, input, Page, ToolHero } from './ui';
 
 function localInput(d: Date): string {
@@ -23,11 +24,19 @@ export function LivePage() {
   const { locale } = useI18n();
   const ar = locale === 'ar';
   const [params] = useSearchParams();
-  const [templateId, setTemplateId] = useState(() => (TEMPLATES.some((x) => x.id === params.get('t')) ? (params.get('t') as string) : TEMPLATES[0].id));
-  const [startStr, setStartStr] = useState(() => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(params.get('s') ?? '') ? (params.get('s') as string) : localInput(new Date(Date.now() + 130 * 60_000))));
+  // A card pinned before the person went to another tab: coming back shows the same event, pinned (iPhone app only).
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+  const saved = useRef(momentAvailable() ? pickSaved(loadPinned(), params.get('t'), params.get('s')) : null);
+  const [templateId, setTemplateId] = useState(() => (TEMPLATES.some((x) => x.id === params.get('t')) ? (params.get('t') as string) : TEMPLATES.some((x) => x.id === saved.current?.templateId) ? saved.current!.templateId : TEMPLATES[0].id));
+  const [startStr, setStartStr] = useState(() => (DATE_RE.test(params.get('s') ?? '') ? (params.get('s') as string) : saved.current && DATE_RE.test(saved.current.startStr) ? saved.current.startStr : localInput(new Date(Date.now() + 130 * 60_000))));
+  // The recorded sheet is used for as long as the page shows that run (kept, not consumed, so a double effect run in dev still restores it).
+  const restore = useRef<PinnedRecord | null>(saved.current);
+  const heldEmergency = useRef(saved.current?.emergency ?? false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [steps, setSteps] = useState<Step[]>([]);
+  // Which run `steps` was built for: the sheet is rebuilt in an effect, so for one render it can belong to the previous run.
+  const [stepsRun, setStepsRun] = useState('');
   const [delayTotal, setDelayTotal] = useState(0);
   const [emergency, setEmergency] = useState<Emergency | null>(null);
   const wake = useRef<{ release?: () => Promise<void> } | null>(null);
@@ -35,8 +44,13 @@ export function LivePage() {
   const template = TEMPLATES.find((t) => t.id === templateId) ?? TEMPLATES[0];
   useEffect(() => {
     const start = new Date(startStr);
-    setSteps(buildSchedule(template, Number.isNaN(start.getTime()) ? new Date() : start));
-    setDelayTotal(0);
+    const run = runIdFor(template.id, startStr);
+    const rec = restore.current;
+    const recorded = rec && rec.runId === run ? stepsFromRecord(template.steps, rec) : null;
+    if (!recorded) restore.current = null;
+    setSteps(recorded ?? buildSchedule(template, Number.isNaN(start.getTime()) ? new Date() : start));
+    setStepsRun(run);
+    setDelayTotal(recorded ? rec!.delayTotal : 0);
   }, [template, startStr]);
 
   useEffect(() => {
@@ -79,6 +93,61 @@ export function LivePage() {
   const title = (s: Step) => tr(locale, s.ar, s.en);
 
   const [sheet, setSheet] = useState<'none' | 'run' | 'em'>('none');
+
+  // iPhone app only: keep the run sheet on the Lock Screen. The page sends times and catalogue names; see src/native/liveMoment.ts.
+  const runId = runIdFor(templateId, startStr);
+  const [pinned, setPinned] = useState(() => saved.current?.runId === runIdFor(templateId, startStr));
+  const eventAt = steps.length > 0 ? steps[Math.max(0, template.steps.findIndex((d) => d.at === 0))]?.start : undefined;
+  const canKeep = momentAvailable() && steps.length > 0 && canPin(steps.map((s) => ({ start: s.start, end: s.end, title: '' })), now);
+  // The run the app was last told about: an old run is ended BEFORE a new one is sent, and never synced with another run's steps.
+  // A restored «emergency open» holds until the person opens or closes a plan themselves.
+  const prevEmergency = useRef(emergency);
+  useEffect(() => {
+    if (prevEmergency.current !== emergency) { heldEmergency.current = false; prevEmergency.current = emergency; }
+  }, [emergency]);
+  const sentRun = useRef<string | null>(saved.current?.runId ?? null);
+  // Coming back to a card the app already has: the first pass does not push the same sheet again.
+  const skipSync = useRef(saved.current?.runId === runId);
+  useEffect(() => {
+    if (!eventAt) return;
+    const actions = planPin({ pinned, sentRun: sentRun.current, runId, stepsRun, bridge: momentAvailable(), skipSync: skipSync.current });
+    if (actions.length > 0 || (pinned && stepsRun === runId)) skipSync.current = false;
+    for (const act of actions) {
+      if (act.type === 'end') endEventDay(act.runId);
+      else {
+        sentRun.current = act.runId;
+        syncEventDay({
+          runId, templateId, delayMin: delayTotal, emergency: emergency !== null || heldEmergency.current, eventAt, arabic: ar,
+          steps: steps.map((s) => ({ start: s.start, end: s.end, title: tr(locale, s.ar, s.en) })),
+        });
+      }
+    }
+  }, [pinned, steps, stepsRun, delayTotal, emergency, runId, templateId, eventAt, ar, locale]);
+  // The page remembers the pinned run (not the card: leaving the page never ends it).
+  useEffect(() => {
+    if (stepsRun !== runId) return;
+    if (!pinned) { restore.current = null; savePinned(null); return; }
+    const old = loadPinned();
+    savePinned({
+      runId, templateId, startStr, delayTotal, emergency: emergency !== null || heldEmergency.current,
+      steps: steps.map((st): [number, number] => [st.start.getTime(), st.end.getTime()]), pinnedAt: old?.runId === runId ? old.pinnedAt : Date.now(),
+    });
+  }, [pinned, runId, stepsRun, templateId, startStr, delayTotal, steps, emergency]);
+  // Opened with another event in the link while a card is pinned for a different one: that old run ends.
+  useEffect(() => {
+    const old = loadPinned();
+    if (momentAvailable() && old && !saved.current && old.runId !== runId) {
+      for (const act of planUnpin(old.runId)) endEventDay(act.runId);
+      savePinned(null);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const togglePin = () => {
+    if (pinned) {
+      for (const act of planUnpin(sentRun.current)) endEventDay(act.runId);
+      sentRun.current = null;
+      setPinned(false);
+    } else setPinned(true);
+  };
 
   return (
     <AppShell>
@@ -155,6 +224,12 @@ export function LivePage() {
                 <Share2 className="w-5 h-5" aria-hidden="true" />
                 {linkCopied ? (ar ? 'نُسخ' : 'Copied') : ar ? 'رابط' : 'Link'}
               </button>
+              {(canKeep || pinned) && momentAvailable() && (
+                <button type="button" className={btn} onClick={togglePin} aria-pressed={pinned} data-testid="live-pin">
+                  {pinned ? <PinOff className="w-5 h-5" aria-hidden="true" /> : <Pin className="w-5 h-5" aria-hidden="true" />}
+                  {pinned ? (ar ? 'إزالة من شاشة القفل' : 'Remove from Lock Screen') : ar ? 'ثبّت على شاشة القفل' : 'Keep on Lock Screen'}
+                </button>
+              )}
               <button type="button" className={btn} onClick={fullscreen} data-testid="live-fullscreen" aria-label={ar ? 'ملء الشاشة وإبقاؤها مضاءة' : 'Fullscreen and keep screen on'}>
                 <Maximize2 className="w-5 h-5" aria-hidden="true" />
               </button>

@@ -42,7 +42,7 @@ struct WijahaBriefing: Codable, Equatable {
 enum WijahaLink {
     static let scheme = "wijaha"
     /// The destinations a link may name, and the route each is (the page publishes these routes as its tab ids).
-    static let routes: [String: String] = ["home": "/", "projects": "/projects", "tools": "/tools", "practice": "/practice"]
+    static let routes: [String: String] = ["home": "/", "projects": "/projects", "tools": "/tools", "practice": "/practice", "live": "/live"]
 
     static func url(_ destination: String) -> URL { URL(string: "\(scheme)://open/\(destination)")! }
 

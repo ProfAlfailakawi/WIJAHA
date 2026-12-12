@@ -19,12 +19,13 @@ enum NativeBridge {
     static let downloadHandler = "nativeDownload"
     static let externalHandler = "nativeOpenExternal"
     static let printHTMLHandler = "nativePrintHTML"
+    static let momentHandler = "nativeMoment"
     private static var router: Router?
     private static var uiProxy: DialogProxy?
 
     static func install(on webView: WKWebView, host: UIViewController) {
         let controller = webView.configuration.userContentController
-        for name in [downloadHandler, externalHandler, printHTMLHandler] {
+        for name in [downloadHandler, externalHandler, printHTMLHandler, momentHandler] {
             controller.removeScriptMessageHandler(forName: name)
         }
         let r = Router(webView: webView, host: host)
@@ -32,6 +33,7 @@ enum NativeBridge {
         controller.add(r, name: downloadHandler)
         controller.add(r, name: externalHandler)
         controller.add(r, name: printHTMLHandler)
+        controller.add(r, name: momentHandler)
         let hosts = allowedHosts(extra: webView.url?.host)
         let data = (try? JSONSerialization.data(withJSONObject: hosts)) ?? Data("[]".utf8)
         let json = String(data: data, encoding: .utf8) ?? "[]"
@@ -312,6 +314,9 @@ enum NativeBridge {
                 if let body = message.body as? [String: Any], let html = body["html"] as? String {
                     printHTML(html, base: (body["base"] as? String).flatMap(URL.init(string:)) ?? webView?.url, title: body["title"] as? String)
                 }
+            case NativeBridge.momentHandler:
+                // The page's «keep on the Lock Screen» (event day): a few numbers and catalogue names; anything else is ignored whole.
+                Task { @MainActor in WijahaMoments.handle(message.body) }
             default: break
             }
         }

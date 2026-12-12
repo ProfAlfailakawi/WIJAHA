@@ -93,3 +93,62 @@ script was not run.
    `_DEPLOY_FLAGS` as the script prints. The env list inside it is joined with `^#^`, not `^@^`: the trigger account's
    email contains an `@`, which would split the value. A plain `gcloud run services update` can lose writes.
 4. Next Apple build number must exceed 2026121104 (release tooling overrides build numbers). Android versionCode is 3.
+
+# Phase 5: moment cards (event day, plan, exam)
+
+One new Live Activity type (`WijahaMomentAttributes`, widget `WijahaMomentLiveActivity`) with three kinds, built on the kit's
+calm charter. Shared rules and words: `Shared/WijahaMoment.swift`; the app side: `App/WijahaMoments.swift`; server:
+`src/server/live/eventDay.ts`, `eventDayStore.ts`, routes `POST /api/live-activity/eventday/register|unregister`,
+table `live_activity_eventday` (migration `drizzle/0003_live_activity_eventday.sql`, applied by `npm run db:migrate` at boot).
+
+| Kind | Source | Pushed by the server | Sound |
+| --- | --- | --- | --- |
+| `eventday` | the page's «Keep on Lock Screen» (iPhone app only) | yes, one wake-up per step boundary, priority 5 | one, at the event's start, priority 10, only if quiet hours and the person's switch allow |
+| `plan` | the app/page while a plan is written | no (the app moves it) | never |
+| `quiz` | the exam screen | no | never |
+
+Order when several compete (`WijahaMomentRules.candidate`, section 6.12): event day, then the practice simulation, then the exam,
+then the plan; a card in its final state («done», «ready») only follows. One card is on the Lock Screen, the rest are the «+N»
+chip («و٢ غيرها» / «+2 more»). Hide is remembered per run; the third hide of a kind asks once whether to stop it; the first pin
+asks once (never at launch) whether such updates are wanted. Counters (shown and hidden per kind) stay on the phone; a tapped counter is not recorded yet (the card's links are plain deep links).
+
+## Every string that can appear on a locked phone
+
+Fixed phrases (ar / en): وجاهة / WIJAHA; افتح / Open; إخفاء / Hide; افتح الخطة / Open the plan; تبدأ بعد / Starts in;
+التالي بعد / Next in; الخطوة N من M / Step N of M; تأخير N د / Delay N min (or تقديم / Ahead); خطة طوارئ مفتوحة / Emergency plan
+open (a yes/no: never which emergency); طوارئ / Emergency; انتهى الجدول / Run sheet complete; يوم الفعالية / Event day;
+آخر تحديث قديم / Last update is old; افتح وجاهة للتحديث / Open WIJAHA to refresh; خطتك / Your plan; الخطة جاهزة / Your plan is
+ready; الاختبار / Exam; السؤال N من M / Question N of M; «و N غيرها» / «+N more»; the push alert (the one sound): وجاهة /
+حان موعد بدء الفعالية, WIJAHA / It is time: the event starts now. Digits and countdowns. The only free strings are the step
+and stage names, from the page's own catalogue (`src/shared/tools/live.ts`), marked `privacySensitive` (redacted on a locked
+phone), and the next step's name in the same way. Never shown or sent: guest names, a title the person typed, venue, answers,
+scores, which emergency, any price. The server stores template id, times, delay, three flags and the push token, no names.
+
+## Honest limits
+
+- A countdown is the system's own `Text(timerInterval:)`. The kit's hero text is static, so a ticking timer needs its own view:
+  between the target and the next push (at most the 30-second stale grace) the system timer would read 0:00. The card hides the
+  countdown once the target has passed at render time and, at the stale date, says «last update is old / open WIJAHA».
+- A card can be pinned at most six hours before the first step (the system ends a card after eight hours); a longer wait is not
+  pinned. The practice simulation's own card carries no «+N» chip (its state is under the server contract); it is ended when the
+  event-day card outranks it.
+- Android is pending the owner's §8.6 decision; plan and exam cards have no page trigger in this PR (the Swift side, the widget and the rules
+  are in place and tested; the page hook for them is the next step).
+
+## Review round 1 changes
+- The page ends the old run before syncing another and never syncs a sheet that belongs to another run. Leaving the page does NOT end the card; the pinned run is remembered (localStorage) and restored on return.
+  The app makes a new card (not an update) when the run id of the same kind changes.
+- The practice simulation's begin / finish / leave / end now call the moment engine, so event day and practice never show two cards.
+- A failed, claimed or key-less event-day push backs off 30 s (5 min with no key), and an event-day store failure cannot break the
+  practice chain. The sound is made only within two minutes of the event's start. The stale grace is 30 s.
+- «Open» goes to `/live` (new route `live`). Lock Screen natural height measured at xxxLarge: 95 to 136 pt across all variants (limit 160).
+- Charter rule 11 (an ordinary notification when Live Activities are off) is decided by `WijahaMomentRules.fallback` and tested, but the
+  app does not schedule that notification yet: deferred.
+
+## The page forgetting a card (orphans)
+The page remembers its pinned run in localStorage (the real sheet as times, the delay, a yes/no for an open emergency, when it was
+pinned). A record is dropped, and its run ended in the app, when the sheet is over or it is older than nine hours. If site data is
+cleared or localStorage is unavailable, the page forgets the card but the card is not stuck: the server ends it at the last step and
+it lingers ten minutes, the app drops a run older than nine hours, a swipe or «Hide» removes it, pinning the same run again takes it
+over, and a different run replaces it (`needsNewCard`). A link to the same event restores the pin; a link to another event ends the
+old card. The restore keeps the recorded sheet exactly (it is not rebuilt from the total delay).

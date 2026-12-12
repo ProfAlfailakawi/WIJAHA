@@ -42,6 +42,8 @@ enum WijahaLive {
             // The person may have left, finished or started another run while the old cards were going.
             guard run.owns(runId), host.coordinator.enabled else { return }
             host.coordinator.request(WijahaLiveAttributes(scenarioTitle: title, runId: runId), content: host.content(latest ?? state))
+            // One card per app: the kit's priority order decides whether the event-day card or this one stays.
+            await WijahaMoments.recompute()
         }
         #endif
     }
@@ -70,6 +72,7 @@ enum WijahaLive {
         if let card = host.coordinator.activity(plan.keep) {
             host.coordinator.end(card, final: done, linger: WijahaLiveRules.finishedStays)
         }
+        WijahaMoments.practiceChanged()
         #endif
     }
 
@@ -81,13 +84,14 @@ enum WijahaLive {
     }
 
     /// Everything goes now, a lingering «report ready» too (sign-out, another person, the feature switched off).
-    static func end() {
+    static func end(notify: Bool = true) {
         run.reset()
         latest = nil
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
         WijahaLiveHost.shared.coordinator.endAll()
         #endif
+        if notify { WijahaMoments.practiceChanged() }
     }
 
     /// «إخفاء» on the card (a LiveActivityIntent run in the background): the card goes and the server is told before

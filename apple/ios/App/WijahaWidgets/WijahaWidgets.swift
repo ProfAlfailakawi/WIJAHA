@@ -8,6 +8,7 @@ struct WijahaWidgetsBundle: WidgetBundle {
         WijahaPracticeWidget()
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) { WijahaSimulationLiveActivity() }
+        if #available(iOS 16.2, *) { WijahaMomentLiveActivity() }
         #endif
         if #available(iOS 18.0, *) { WijahaAskControl() }
     }
