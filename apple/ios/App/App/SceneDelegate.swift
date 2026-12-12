@@ -22,7 +22,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
         // Launched from a Home Screen quick action or a Spotlight result (see ShellModel).
         if let item = connectionOptions.shortcutItem { _ = ShellModel.handle(shortcut: item) }
-        for activity in connectionOptions.userActivities { _ = ShellModel.handle(activity: activity) }
+        for activity in connectionOptions.userActivities { if !WijahaWatchLink.open(activity: activity) { _ = ShellModel.handle(activity: activity) } }
         for context in connectionOptions.urlContexts { _ = WijahaCompanion.shared.handle(url: context.url) }
     }
 
@@ -33,6 +33,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        if WijahaWatchLink.open(activity: userActivity) { return }
         if ShellModel.handle(activity: userActivity) { return }
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
     }

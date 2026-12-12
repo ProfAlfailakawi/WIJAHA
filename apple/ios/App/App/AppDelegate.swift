@@ -11,7 +11,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         if #available(iOS 17.0, *) { try? Tips.configure() }
         // Live Activity: reconcile with the cards the system still shows (a force quit leaves one behind), watch for
         // a swipe or the setting being switched off, and send any «unregister» that was waiting for a connection.
-        Task { @MainActor in WijahaLive.observe(); WijahaMoments.observe() }
+        Task { @MainActor in WijahaLive.observe(); WijahaMoments.observe(); WijahaWatchLink.shared.activate() }
+        WijahaNotifications.registerCategories()
         // Override point for customization after application launch.
         return true
     }

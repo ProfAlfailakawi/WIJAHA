@@ -316,7 +316,7 @@ enum NativeBridge {
                 }
             case NativeBridge.momentHandler:
                 // The page's «keep on the Lock Screen» (event day): a few numbers and catalogue names; anything else is ignored whole.
-                Task { @MainActor in WijahaMoments.handle(message.body) }
+                Task { @MainActor in WijahaMoments.handle(message.body); WijahaWatchLink.shared.eventChanged() }
             default: break
             }
         }
