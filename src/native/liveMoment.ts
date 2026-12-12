@@ -110,7 +110,16 @@ export interface PinnedRecord {
   templateId: string;
   startStr: string;
   delayTotal: number;
+  /** An emergency plan is open: a yes/no, never which one. */
+  emergency: boolean;
+  /** The REAL sheet at epoch milliseconds (delays already applied the way the page applied them), one pair per step. */
+  steps: Array<[number, number]>;
+  /** When the card was first pinned; a record older than the longest a card can live is dropped. */
+  pinnedAt: number;
 }
+
+/** A pinned card is never older than this (the same bound the server uses). */
+export const PIN_MAX_AGE_MS = 9 * 3_600_000;
 
 const KEY = 'wj.live.pinned';
 
@@ -122,16 +131,24 @@ function storage(): Storage | null {
   }
 }
 
-export function loadPinned(): PinnedRecord | null {
+function readPinned(): PinnedRecord | null {
   try {
     const raw = storage()?.getItem(KEY);
     if (!raw) return null;
     const r = JSON.parse(raw) as Partial<PinnedRecord>;
-    if (typeof r.runId !== 'string' || typeof r.templateId !== 'string' || typeof r.startStr !== 'string' || typeof r.delayTotal !== 'number') return null;
-    return { runId: r.runId, templateId: r.templateId, startStr: r.startStr, delayTotal: r.delayTotal };
+    const stepsOk = Array.isArray(r.steps) && r.steps.length > 0 && r.steps.length <= 24
+      && r.steps.every((p) => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0] < p[1]);
+    if (typeof r.runId !== 'string' || typeof r.templateId !== 'string' || typeof r.startStr !== 'string' || typeof r.delayTotal !== 'number'
+      || typeof r.emergency !== 'boolean' || typeof r.pinnedAt !== 'number' || !stepsOk) return null;
+    return { runId: r.runId, templateId: r.templateId, startStr: r.startStr, delayTotal: r.delayTotal, emergency: r.emergency, steps: r.steps as Array<[number, number]>, pinnedAt: r.pinnedAt };
   } catch {
     return null;
   }
+}
+
+/** Over (the last step ended) or too old: the record no longer describes a card worth keeping. */
+export function pinnedExpired(r: PinnedRecord, now: number): boolean {
+  return now >= Math.max(...r.steps.map((p) => p[1])) || now - r.pinnedAt >= PIN_MAX_AGE_MS;
 }
 
 export function savePinned(r: PinnedRecord | null): void {
@@ -143,4 +160,27 @@ export function savePinned(r: PinnedRecord | null): void {
   } catch {
     /* private mode: the card still works, the page just forgets it */
   }
+}
+
+/** The remembered pin, or null. An expired record is dropped here AND its run is ended in the app (the card would otherwise be orphaned). */
+export function loadPinned(now = Date.now()): PinnedRecord | null {
+  const r = readPinned();
+  if (!r) return null;
+  if (!pinnedExpired(r, now)) return r;
+  for (const act of planUnpin(r.runId)) endEventDay(act.runId);
+  savePinned(null);
+  return null;
+}
+
+/** The record to restore for the way the page was opened: no link, or a link to the SAME run. Any other link is another event. */
+export function pickSaved(rec: PinnedRecord | null, t: string | null, s: string | null): PinnedRecord | null {
+  if (!rec) return null;
+  if (!t && !s) return rec;
+  return t === rec.templateId && s === rec.startStr ? rec : null;
+}
+
+/** The page's steps from a record: the template's own names and notes with the recorded times, or null if the template changed. */
+export function stepsFromRecord<T extends object>(defs: T[], r: PinnedRecord): Array<T & { start: Date; end: Date; index: number }> | null {
+  if (defs.length !== r.steps.length) return null;
+  return defs.map((d, index) => ({ ...d, start: new Date(r.steps[index]![0]), end: new Date(r.steps[index]![1]), index }));
 }

@@ -144,3 +144,11 @@ scores, which emergency, any price. The server stores template id, times, delay,
 - «Open» goes to `/live` (new route `live`). Lock Screen natural height measured at xxxLarge: 95 to 136 pt across all variants (limit 160).
 - Charter rule 11 (an ordinary notification when Live Activities are off) is decided by `WijahaMomentRules.fallback` and tested, but the
   app does not schedule that notification yet: deferred.
+
+## The page forgetting a card (orphans)
+The page remembers its pinned run in localStorage (the real sheet as times, the delay, a yes/no for an open emergency, when it was
+pinned). A record is dropped, and its run ended in the app, when the sheet is over or it is older than nine hours. If site data is
+cleared or localStorage is unavailable, the page forgets the card but the card is not stuck: the server ends it at the last step and
+it lingers ten minutes, the app drops a run older than nine hours, a swipe or «Hide» removes it, pinning the same run again takes it
+over, and a different run replaces it (`needsNewCard`). A link to the same event restores the pin; a link to another event ends the
+old card. The restore keeps the recorded sheet exactly (it is not rebuilt from the total delay).

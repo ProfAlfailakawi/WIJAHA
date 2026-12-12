@@ -12,7 +12,7 @@ import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
 import { OpsRoom } from '../../components/visuals/OpsRoom';
 import { applyDelay, buildSchedule, EMERGENCIES, formatCountdown, statusAt, TEMPLATES, type Emergency, type Step } from '../../shared/tools/live.ts';
-import { canPin, endEventDay, loadPinned, momentAvailable, planPin, planUnpin, runIdFor, savePinned, syncEventDay } from '../../native/liveMoment.ts';
+import { canPin, endEventDay, loadPinned, momentAvailable, pickSaved, planPin, planUnpin, runIdFor, savePinned, stepsFromRecord, syncEventDay, type PinnedRecord } from '../../native/liveMoment.ts';
 import { btn, btnPrimary, card, input, Page, ToolHero } from './ui';
 
 function localInput(d: Date): string {
@@ -26,10 +26,12 @@ export function LivePage() {
   const [params] = useSearchParams();
   // A card pinned before the person went to another tab: coming back shows the same event, pinned (iPhone app only).
   const DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-  const saved = useRef(momentAvailable() && !params.get('t') && !params.get('s') ? loadPinned() : null);
+  const saved = useRef(momentAvailable() ? pickSaved(loadPinned(), params.get('t'), params.get('s')) : null);
   const [templateId, setTemplateId] = useState(() => (TEMPLATES.some((x) => x.id === params.get('t')) ? (params.get('t') as string) : TEMPLATES.some((x) => x.id === saved.current?.templateId) ? saved.current!.templateId : TEMPLATES[0].id));
   const [startStr, setStartStr] = useState(() => (DATE_RE.test(params.get('s') ?? '') ? (params.get('s') as string) : saved.current && DATE_RE.test(saved.current.startStr) ? saved.current.startStr : localInput(new Date(Date.now() + 130 * 60_000))));
-  const restoreDelay = useRef(saved.current?.delayTotal ?? 0);
+  // The recorded sheet is used for as long as the page shows that run (kept, not consumed, so a double effect run in dev still restores it).
+  const restore = useRef<PinnedRecord | null>(saved.current);
+  const heldEmergency = useRef(saved.current?.emergency ?? false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [steps, setSteps] = useState<Step[]>([]);
@@ -42,11 +44,13 @@ export function LivePage() {
   const template = TEMPLATES.find((t) => t.id === templateId) ?? TEMPLATES[0];
   useEffect(() => {
     const start = new Date(startStr);
-    const shift = restoreDelay.current;
-    restoreDelay.current = 0;
-    setSteps(buildSchedule(template, Number.isNaN(start.getTime()) ? new Date() : start, shift));
-    setStepsRun(runIdFor(template.id, startStr));
-    setDelayTotal(shift);
+    const run = runIdFor(template.id, startStr);
+    const rec = restore.current;
+    const recorded = rec && rec.runId === run ? stepsFromRecord(template.steps, rec) : null;
+    if (!recorded) restore.current = null;
+    setSteps(recorded ?? buildSchedule(template, Number.isNaN(start.getTime()) ? new Date() : start));
+    setStepsRun(run);
+    setDelayTotal(recorded ? rec!.delayTotal : 0);
   }, [template, startStr]);
 
   useEffect(() => {
@@ -96,6 +100,11 @@ export function LivePage() {
   const eventAt = steps.length > 0 ? steps[Math.max(0, template.steps.findIndex((d) => d.at === 0))]?.start : undefined;
   const canKeep = momentAvailable() && steps.length > 0 && canPin(steps.map((s) => ({ start: s.start, end: s.end, title: '' })), now);
   // The run the app was last told about: an old run is ended BEFORE a new one is sent, and never synced with another run's steps.
+  // A restored «emergency open» holds until the person opens or closes a plan themselves.
+  const prevEmergency = useRef(emergency);
+  useEffect(() => {
+    if (prevEmergency.current !== emergency) { heldEmergency.current = false; prevEmergency.current = emergency; }
+  }, [emergency]);
   const sentRun = useRef<string | null>(saved.current?.runId ?? null);
   // Coming back to a card the app already has: the first pass does not push the same sheet again.
   const skipSync = useRef(saved.current?.runId === runId);
@@ -108,7 +117,7 @@ export function LivePage() {
       else {
         sentRun.current = act.runId;
         syncEventDay({
-          runId, templateId, delayMin: delayTotal, emergency: emergency !== null, eventAt, arabic: ar,
+          runId, templateId, delayMin: delayTotal, emergency: emergency !== null || heldEmergency.current, eventAt, arabic: ar,
           steps: steps.map((s) => ({ start: s.start, end: s.end, title: tr(locale, s.ar, s.en) })),
         });
       }
@@ -117,8 +126,13 @@ export function LivePage() {
   // The page remembers the pinned run (not the card: leaving the page never ends it).
   useEffect(() => {
     if (stepsRun !== runId) return;
-    savePinned(pinned ? { runId, templateId, startStr, delayTotal } : null);
-  }, [pinned, runId, stepsRun, templateId, startStr, delayTotal]);
+    if (!pinned) { restore.current = null; savePinned(null); return; }
+    const old = loadPinned();
+    savePinned({
+      runId, templateId, startStr, delayTotal, emergency: emergency !== null || heldEmergency.current,
+      steps: steps.map((st): [number, number] => [st.start.getTime(), st.end.getTime()]), pinnedAt: old?.runId === runId ? old.pinnedAt : Date.now(),
+    });
+  }, [pinned, runId, stepsRun, templateId, startStr, delayTotal, steps, emergency]);
   // Opened with another event in the link while a card is pinned for a different one: that old run ends.
   useEffect(() => {
     const old = loadPinned();

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { afterEach, test } from 'node:test';
-import { buildSchedule, TEMPLATES } from '../shared/tools/live.ts';
+import { applyDelay, buildSchedule, TEMPLATES } from '../shared/tools/live.ts';
 import { scheduleText as serverText } from '../server/live/eventDay.ts';
-import { canPin, endEventDay, loadPinned, momentAvailable, PIN_WINDOW_MS, planPin, planUnpin, runIdFor, savePinned, scheduleText, syncEventDay, type MomentStep } from './liveMoment.ts';
+import { canPin, endEventDay, loadPinned, momentAvailable, pickSaved, PIN_MAX_AGE_MS, PIN_WINDOW_MS, pinnedExpired, planPin, planUnpin, runIdFor, savePinned, scheduleText, stepsFromRecord, syncEventDay, type MomentStep, type PinnedRecord } from './liveMoment.ts';
 
 const T0 = new Date('2026-12-20T18:00:00Z');
 const template = TEMPLATES[0]!;
@@ -65,19 +65,68 @@ test('the planner: unmount never ends; a run change ends the old run first; unpi
   assert.deepEqual(planUnpin(null), []);
 });
 
-test('the pinned run is remembered across a route change, safely', () => {
+const ms = (list: Array<{ start: Date; end: Date }>): MomentStep[] => list.map((x) => ({ start: x.start, end: x.end, title: '' }));
+const rec = (over: Partial<PinnedRecord> = {}): PinnedRecord => ({
+  runId: 'ev-a-1', templateId: template.id, startStr: '2026-12-20T21:00', delayTotal: 10, emergency: true,
+  steps: steps.map((s): [number, number] => [s.start.getTime(), s.end.getTime()]), pinnedAt: T0.getTime() - 3_600_000, ...over,
+});
+const memStorage = () => {
   const mem = new Map<string, string>();
   g.window = { localStorage: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) } };
-  assert.equal(loadPinned(), null);
-  savePinned({ runId: 'ev-a-1', templateId: 'official-reception', startStr: '2026-12-20T21:00', delayTotal: 10 });
-  assert.deepEqual(loadPinned(), { runId: 'ev-a-1', templateId: 'official-reception', startStr: '2026-12-20T21:00', delayTotal: 10 });
+  return mem;
+};
+
+test('the pinned run is remembered across a route change, safely', () => {
+  const mem = memStorage();
+  const now = T0.getTime() - 3_600_000;
+  assert.equal(loadPinned(now), null);
+  savePinned(rec());
+  assert.deepEqual(loadPinned(now), rec());
   mem.set('wj.live.pinned', '{"runId":5}');
-  assert.equal(loadPinned(), null, 'junk is ignored');
+  assert.equal(loadPinned(now), null, 'junk is ignored');
   savePinned(null);
   assert.equal(mem.size, 0);
   g.window = { get localStorage(): never { throw new Error('private mode'); } };
-  assert.doesNotThrow(() => savePinned({ runId: 'x', templateId: 'y', startStr: 'z', delayTotal: 0 }));
-  assert.equal(loadPinned(), null);
+  assert.doesNotThrow(() => savePinned(rec()));
+  assert.equal(loadPinned(now), null);
+});
+
+test('remount then sync posts exactly the sheet the page had before leaving, a mid-run delay included', () => {
+  // The event step (index 4) is running when +10 is applied: only the end of the running step and later steps move.
+  const before = applyDelay(buildSchedule(template, T0), new Date(T0.getTime() + 5 * 60_000), 10);
+  const r = rec({ steps: before.map((s): [number, number] => [s.start.getTime(), s.end.getTime()]) });
+  const back = stepsFromRecord(template.steps, r)!;
+  assert.equal(scheduleText(ms(back)), scheduleText(ms(before)));
+  // another delay after coming back moves the same steps the page would have moved without leaving
+  const later = new Date(T0.getTime() + 8 * 60_000);
+  assert.equal(scheduleText(ms(applyDelay(back, later, 5))), scheduleText(ms(applyDelay(before, later, 5))));
+  assert.equal(back[4]!.start.getTime(), T0.getTime(), 'the event itself keeps its true start');
+  assert.equal(stepsFromRecord(template.steps.slice(1), r), null, 'a changed template is not restored');
+});
+
+test('an expired or too old record is dropped and its run is ended in the app', () => {
+  const mem = memStorage();
+  const posts: unknown[] = [];
+  (g.window as Record<string, unknown>).webkit = { messageHandlers: { nativeMoment: { postMessage: (b: unknown) => posts.push(b) } } };
+  const last = Math.max(...rec().steps.map((p) => p[1]));
+  savePinned(rec());
+  assert.ok(loadPinned(last - 60_000), 'still running: kept');
+  assert.equal(loadPinned(last + 1000), null, 'sheet over');
+  assert.deepEqual(posts, [{ kind: 'eventday', op: 'end', runId: 'ev-a-1' }]);
+  assert.equal(mem.size, 0);
+  savePinned(rec({ pinnedAt: T0.getTime() - PIN_MAX_AGE_MS - 1 }));
+  assert.equal(loadPinned(T0.getTime()), null, 'older than a card can live');
+  assert.equal(posts.length, 2);
+  assert.equal(pinnedExpired(rec(), T0.getTime()), false);
+});
+
+test('a link to the SAME pinned event restores the pin; another event does not', () => {
+  const r = rec();
+  assert.equal(pickSaved(r, null, null), r);
+  assert.equal(pickSaved(r, template.id, '2026-12-20T21:00'), r);
+  assert.equal(pickSaved(r, template.id, '2026-12-20T22:00'), null);
+  assert.equal(pickSaved(r, 'conference', '2026-12-20T21:00'), null);
+  assert.equal(pickSaved(null, null, null), null);
 });
 
 test('the page does not end the card when it unmounts, and restores the pin when it comes back (source check)', () => {
@@ -85,5 +134,6 @@ test('the page does not end the card when it unmounts, and restores the pin when
   assert.equal(/useEffect\(\(\) => \(\) =>/.test(page), false, 'no unmount cleanup that could end the card');
   assert.match(page, /planPin\(\{ pinned, sentRun: sentRun\.current, runId, stepsRun/);
   assert.match(page, /useState\(\(\) => saved\.current\?\.runId === runIdFor\(templateId, startStr\)\)/);
-  assert.match(page, /savePinned\(pinned \?/);
+  assert.match(page, /stepsFromRecord\(template\.steps, rec\)/);
+  assert.equal(/restoreDelay/.test(page), false, 'no delay-shift rebuild');
 });
