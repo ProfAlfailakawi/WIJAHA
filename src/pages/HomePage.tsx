@@ -1,23 +1,19 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
-  Armchair, ArrowLeft, ArrowRight, Building2, CalendarDays, FolderOpen, Gift, Handshake, Mail, MapPin, PenLine, Plane, Search, ShieldCheck, Users, Utensils, type LucideIcon,
+  Armchair, ArrowLeft, ArrowRight, Building2, CalendarDays, Gift, Handshake, Mail, MapPin, PenLine, Plane, Search, ShieldCheck, Users, Utensils, type LucideIcon,
 } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { BRAND } from '../config/brand';
 import { AppShell } from '../components/layout/AppShell';
 import { WijahaEmblem } from '../components/ui/Primitives';
-import { useAuth } from '../lib/auth-client';
 import { useI18n } from '../lib/i18n';
 import { previewUnderstanding, type PreviewIcon } from '../lib/understanding-preview';
 import { NATIVE_DRAFT_EVENT } from '../native/nativeData';
-import { tipOfDay } from '../shared/today.ts';
-import type { Guest } from '../shared/visuals/precedence.ts';
 
-// The live majlis sits below the first screen: its code loads after the search, not with it.
-const LiveMajlis = lazy(() => import('../components/visuals/LiveMajlis').then((m) => ({ default: m.LiveMajlis })));
-const HomeDoors = lazy(() => import('../components/home/HomeDoors').then((m) => ({ default: m.HomeDoors })));
+// The home is the search engine only (owner, Dec 2026). The live majlis, the «اليوم» line, the
+// examples, the how-it-works link and the doors live on their own pages (see HomePage.test.ts).
 
 const DRAFT_QUERY_KEY = 'wijaha_draft_query';
 
@@ -52,7 +48,6 @@ function Pattern() {
 
 export function HomePage() {
   const { locale, dir, t } = useI18n();
-  const { state } = useAuth();
   const navigate = useNavigate();
   const reducedMotion = useReducedMotion();
   const ar = locale === 'ar';
@@ -107,17 +102,9 @@ export function HomePage() {
     else go();
   };
   const SendIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
-  const exampleIcons = [Utensils, Handshake, Plane];
-  const recent = state.authenticated ? (state.recentProjects ?? []).slice(0, 3) : [];
-  const tip = useMemo(() => tipOfDay(new Date()), []);
-  /** Sample guests for the home majlis: one per rank, so every drop teaches one rule. */
-  const sampleGuests = useMemo<Guest[]>(() => (ar
-    ? [{ id: 'g1', name: 'سالم', title: 'سفير' }, { id: 'g2', name: 'خالد', title: 'وزير' }, { id: 'g3', name: 'نورة', title: 'مستشار' }, { id: 'g4', name: 'فهد', title: 'وكيل وزارة' }]
-    : [{ id: 'g1', name: 'Salem', title: 'Ambassador' }, { id: 'g2', name: 'Khalid', title: 'Minister' }, { id: 'g3', name: 'Noura', title: 'Adviser' }, { id: 'g4', name: 'Fahad', title: 'Undersecretary' }]), [ar]);
-
   return (
     <AppShell minimalHome>
-      <section className="wj-home relative flex-1 flex flex-col items-center px-4 sm:px-6 pt-6 pb-2">
+      <section className="wj-home relative flex-1 flex flex-col items-center px-4 sm:px-6 pt-6 pb-10 sm:pb-14">
         <Pattern />
         <div className="relative w-full max-w-2xl mx-auto my-auto text-center">
           <div className="wj-home-logo inline-flex flex-col items-center gap-2">
@@ -154,73 +141,24 @@ export function HomePage() {
             </div>
 
             <div className="wj-home-chips" aria-live="polite">
-              {understood.length > 0 ? (
-                  <div className="wj-home-chiprow">
-                    <span className="text-sm font-bold text-[var(--gold-ink)] me-1">{L('فهمنا:', 'We understood:')}</span>
-                    {understood.map((c) => {
-                      const I = CHIP_ICONS[c.icon];
-                      return (
-                        <span key={c.key} className="wj-chip">
-                          <I className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
-                          {c.label}
-                        </span>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="wj-home-chiprow">
-                    {t.home.examples.map((ex, i) => {
-                      const I = exampleIcons[i % exampleIcons.length];
-                      return (
-                        <button key={i} type="button" onClick={() => { setQuery(ex.query); submitSearch(ex.query); }} className="wj-chip wj-chip-btn">
-                          <I className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
-                          {ex.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+              {understood.length > 0 && (
+                <div className="wj-home-chiprow">
+                  <span className="text-sm font-bold text-[var(--gold-ink)] me-1">{L('فهمنا:', 'We understood:')}</span>
+                  {understood.map((c) => {
+                    const I = CHIP_ICONS[c.icon];
+                    return (
+                      <span key={c.key} className="wj-chip">
+                        <I className="w-4 h-4 text-[var(--gold-ink)]" aria-hidden="true" />
+                        {c.label}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </form>
-
-          <p className="wj-today" data-testid="home-today">
-            <span className="wj-today-label">{L('اليوم', 'Today')}</span>
-            {recent.length > 0 ? (
-              <span>{L('أكمل من حيث توقفت: ', 'Pick up where you left off: ')}<Link to={`/projects/${recent[0].id}`} className="wj-today-link">{recent[0].title}</Link></span>
-            ) : (
-              <span>{ar ? tip.ar : tip.en}</span>
-            )}
-          </p>
-
-          {recent.length > 0 && (
-            <nav aria-label={t.home.recentProjects} className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {recent.map((p) => (
-                <Link key={p.id} to={`/projects/${p.id}`} className="wj-recent" title={p.title}>
-                  <FolderOpen className="w-5 h-5 text-[var(--gold-ink)] shrink-0" aria-hidden="true" />
-                  <span className="truncate">{p.title}</span>
-                </Link>
-              ))}
-            </nav>
-          )}
         </div>
-
-        <Link to="/about" className="wj-home-how">{L('كيف تعمل وجاهة؟', 'How does Wijaha work?')}</Link>
       </section>
-      <div className="wj-home-majlis px-4 sm:px-6 pb-8">
-        <div className="max-w-3xl mx-auto">
-          <Suspense fallback={<div className="wj-home-majlis-slot" aria-hidden="true" />}>
-            <LiveMajlis guests={sampleGuests} hostName={L('المضيف', 'Host')} ar={ar} maxGuests={4} />
-          </Suspense>
-          <p className="mt-3 text-center">
-            <Link to="/seating" className="wj-home-how">{L('رتّب ضيوفك أنت في مولّد الجلوس', 'Seat your own guests in the seating studio')}</Link>
-          </p>
-        </div>
-        <div className="max-w-5xl mx-auto mt-8">
-          <Suspense fallback={null}>
-            <HomeDoors ar={ar} />
-          </Suspense>
-        </div>
-      </div>
     </AppShell>
   );
 }
