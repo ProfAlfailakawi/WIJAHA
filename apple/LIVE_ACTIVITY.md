@@ -73,8 +73,11 @@ script was not run.
 ## Deploy (not done in this PR)
 
 1. Merge, then run `bash scripts/setup-live-activity-wake.sh` once (idempotent, least privilege, does not touch the
-   Cloud Run service). It prints the exact deploy command.
+   Cloud Run service). It prints the exact deploy command. `bash scripts/setup-live-activity-wake.sh --check` is
+   read-only (it only describes resources and prints the command); `bash scripts/test-setup-live-activity-wake.sh`
+   self-checks the script against a fake `gcloud` and works on macOS bash 3.2.
 2. Put the team's APNs `.p8` into Secret Manager (`wijaha-apns-key`) and re-run the script so the runtime account can read it.
 3. Deploy ONLY with `gcloud builds submit --config cloudbuild.yaml` (freeze-and-snapshot), passing the env through
-   `_DEPLOY_FLAGS` as the script prints. A plain `gcloud run services update` can lose writes.
+   `_DEPLOY_FLAGS` as the script prints. The env list inside it is joined with `^#^`, not `^@^`: the trigger account's
+   email contains an `@`, which would split the value. A plain `gcloud run services update` can lose writes.
 4. Next Apple build number must exceed 2026121104 (release tooling overrides build numbers). Android versionCode is 3.
