@@ -190,6 +190,7 @@ final class ShellModel: ObservableObject {
         }
         applyTheme(dict["themePref"] as? String)
         ShellContinuity.shared.pageChanged()
+        WijahaNotifications.shared.installIfNeeded()
         let search = (dict["search"] as? Bool) ?? false
         if search != canSearch { canSearch = search }
         if list.map(\.id) != destinations.map(\.id) || search != canSearch {

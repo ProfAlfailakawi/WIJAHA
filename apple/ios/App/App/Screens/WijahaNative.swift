@@ -203,7 +203,7 @@ final class WijahaNative: ObservableObject {
         if recentProjects != data.recentProjects { recentProjects = data.recentProjects }
         adopt(account: data.account)
         #if os(iOS)
-        if data.account != nil { WijahaCompanion.shared.update(account: data.account, arabic: data.arabic, recent: data.recentProjects) }
+        if data.account != nil { WijahaCompanion.shared.update(account: data.account, arabic: data.arabic, recent: data.recentProjects); WijahaWatchLink.shared.readingChanged() }
         #endif
         if !settled { settled = true }
     }
@@ -223,7 +223,7 @@ final class WijahaNative: ObservableObject {
                 store.eraseAll()
                 UserDefaults.standard.removeObject(forKey: Self.lastAccountKey)
                 #if os(iOS)
-                WijahaCompanion.shared.forget()
+                WijahaCompanion.shared.forget(); WijahaWatchLink.shared.signedOut()
                 #endif
                 sawSignedIn = false
             }

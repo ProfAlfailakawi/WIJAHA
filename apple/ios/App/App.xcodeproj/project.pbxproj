@@ -85,6 +85,48 @@
 		D60000000000000000000503 /* LiveKitCelebrationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D60000000000000000000501 /* LiveKitCelebrationViews.swift */; };
 		D5000000000000000000010C /* LiveKitCalmState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5000000000000000000010B /* LiveKitCalmState.swift */; };
 		D5000000000000000000010D /* LiveKitCalmState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5000000000000000000010B /* LiveKitCalmState.swift */; };
+		C9E1D2000000000000000001 /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000002 /* WatchKitSnapshot.swift */; };
+		C9E1D2000000000000000003 /* WatchKitLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000004 /* WatchKitLink.swift */; };
+		C9E1D2000000000000000005 /* WijahaWrist.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000006 /* WijahaWrist.swift */; };
+		C9E1D2000000000000000007 /* WijahaWatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000008 /* WijahaWatchLink.swift */; };
+		C9E1D2000000000000000009 /* WijahaNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000000A /* WijahaNotifications.swift */; };
+		C9E1D200000000000000000B /* WijahaNotificationRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000000C /* WijahaNotificationRules.swift */; };
+		C9E1D200000000000000000D /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000002 /* WatchKitSnapshot.swift */; };
+		C9E1D200000000000000000E /* WatchKitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000000F /* WatchKitStore.swift */; };
+		C9E1D2000000000000000010 /* WatchKitWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000011 /* WatchKitWords.swift */; };
+		C9E1D2000000000000000012 /* WatchKitFreshness.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000013 /* WatchKitFreshness.swift */; };
+		C9E1D2000000000000000014 /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000015 /* WatchKitHaptics.swift */; };
+		C9E1D2000000000000000016 /* WatchKitHapticPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000017 /* WatchKitHapticPlayer.swift */; };
+		C9E1D2000000000000000018 /* WatchKitLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000004 /* WatchKitLink.swift */; };
+		C9E1D2000000000000000019 /* WatchKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000001A /* WatchKitPatterns.swift */; };
+		C9E1D200000000000000001B /* WatchKitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000001C /* WatchKitTheme.swift */; };
+		C9E1D200000000000000001D /* WatchKitStateCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000001E /* WatchKitStateCard.swift */; };
+		C9E1D200000000000000001F /* WatchKitPatternViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000020 /* WatchKitPatternViews.swift */; };
+		C9E1D2000000000000000021 /* WijahaWrist.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000006 /* WijahaWrist.swift */; };
+		C9E1D2000000000000000022 /* WijahaWristText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000023 /* WijahaWristText.swift */; };
+		C9E1D2000000000000000024 /* WijahaWristCues.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000025 /* WijahaWristCues.swift */; };
+		C9E1D2000000000000000026 /* WijahaWristStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000027 /* WijahaWristStyle.swift */; };
+		C9E1D2000000000000000028 /* WijahaWristSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000029 /* WijahaWristSample.swift */; };
+		C9E1D200000000000000002A /* WijahaWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000002B /* WijahaWatchApp.swift */; };
+		C9E1D200000000000000002C /* WijahaWristViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000002D /* WijahaWristViews.swift */; };
+		C9E1D200000000000000002E /* WijahaWristEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000002F /* WijahaWristEngine.swift */; };
+		C9E1D2000000000000000030 /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000015 /* WatchKitHaptics.swift */; };
+		C9E1D2000000000000000031 /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000002 /* WatchKitSnapshot.swift */; };
+		C9E1D2000000000000000032 /* WatchKitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000000F /* WatchKitStore.swift */; };
+		C9E1D2000000000000000033 /* WatchKitWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000011 /* WatchKitWords.swift */; };
+		C9E1D2000000000000000034 /* WatchKitFreshness.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000013 /* WatchKitFreshness.swift */; };
+		C9E1D2000000000000000035 /* WatchKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000001A /* WatchKitPatterns.swift */; };
+		C9E1D2000000000000000036 /* WatchKitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000001C /* WatchKitTheme.swift */; };
+		C9E1D2000000000000000037 /* WijahaWrist.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000006 /* WijahaWrist.swift */; };
+		C9E1D2000000000000000038 /* WijahaWristText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000023 /* WijahaWristText.swift */; };
+		C9E1D2000000000000000039 /* WijahaWristStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000027 /* WijahaWristStyle.swift */; };
+		C9E1D200000000000000003A /* WijahaWristSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000029 /* WijahaWristSample.swift */; };
+		C9E1D200000000000000003B /* WijahaWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000003C /* WijahaWatchWidgets.swift */; };
+		C9E1D200000000000000003D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C9E1D200000000000000003E /* Assets.xcassets */; };
+		C9E1D200000000000000003F /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000040 /* InfoPlist.strings */; };
+		C9E1D2000000000000000041 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000040 /* InfoPlist.strings */; };
+		C9E1D2000000000000000042 /* WijahaWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000043 /* WijahaWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C9E1D2000000000000000044 /* WijahaWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C9E1D2000000000000000045 /* WijahaWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -94,6 +136,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 4F7BD94C2558946F65C1232B;
 			remoteInfo = WijahaWidgets;
+		};
+		C9E1D2000000000000000055 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C9E1D2000000000000000056;
+			remoteInfo = WijahaWatch;
+		};
+		C9E1D2000000000000000057 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C9E1D2000000000000000058;
+			remoteInfo = WijahaWatchWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -105,6 +161,28 @@
 			dstSubfolderSpec = 13;
 			files = (
 				F7153C96BD3CC77F1A868227 /* WijahaWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9E1D2000000000000000059 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				C9E1D2000000000000000042 /* WijahaWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9E1D200000000000000005A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C9E1D2000000000000000044 /* WijahaWatchWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -180,6 +258,39 @@
 		D60000000000000000000501 /* LiveKitCelebrationViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCelebrationViews.swift; sourceTree = "<group>"; };
 		D50000000000000000000108 /* LiveKitCalm.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCalm.swift; sourceTree = "<group>"; };
 		D5000000000000000000010B /* LiveKitCalmState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCalmState.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000002 /* WatchKitSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitSnapshot.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000000F /* WatchKitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitStore.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000011 /* WatchKitWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitWords.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000013 /* WatchKitFreshness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitFreshness.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000015 /* WatchKitHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitHaptics.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000017 /* WatchKitHapticPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitHapticPlayer.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000004 /* WatchKitLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitLink.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000001A /* WatchKitPatterns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitPatterns.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000001C /* WatchKitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitTheme.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000001E /* WatchKitStateCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitStateCard.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000020 /* WatchKitPatternViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitPatternViews.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000006 /* WijahaWrist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaWrist.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000023 /* WijahaWristText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaWristText.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000025 /* WijahaWristCues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaWristCues.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000027 /* WijahaWristStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaWristStyle.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000029 /* WijahaWristSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaWristSample.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000002B /* WijahaWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaWatchApp.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000002D /* WijahaWristViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaWristViews.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000002F /* WijahaWristEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaWristEngine.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000003C /* WijahaWatchWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaWatchWidgets.swift; sourceTree = "<group>"; };
+		C9E1D2000000000000000008 /* WijahaWatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaWatchLink.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000000A /* WijahaNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaNotifications.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000000C /* WijahaNotificationRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WijahaNotificationRules.swift; sourceTree = "<group>"; };
+		C9E1D200000000000000003E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C9E1D2000000000000000046 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C9E1D2000000000000000047 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C9E1D2000000000000000048 /* WijahaWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WijahaWatch.entitlements; sourceTree = "<group>"; };
+		C9E1D2000000000000000049 /* WijahaWatchWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WijahaWatchWidgets.entitlements; sourceTree = "<group>"; };
+		C9E1D200000000000000004A /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		C9E1D200000000000000004B /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		C9E1D200000000000000004C /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		C9E1D2000000000000000043 /* WijahaWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WijahaWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C9E1D2000000000000000045 /* WijahaWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WijahaWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -196,6 +307,20 @@
 			buildActionMask = 2147483647;
 			files = (
 				67A2EECAE6D0464282C4FEDF /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9E1D200000000000000005B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9E1D200000000000000005C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -252,6 +377,8 @@
 				829C9B03592C651EF3826853 /* Shared */,
 				C1D2E3F4A5B6071829304E01 /* LiveActivityKit */,
 				1BACB8EEAFAD53549F36D129 /* WijahaWidgets */,
+				C9E1D2000000000000000054 /* Watch */,
+				C9E1D200000000000000004F /* WatchKit */,
 			);
 			sourceTree = "<group>";
 		};
@@ -260,6 +387,8 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				04BBE5F5192C04D46F0F6CA1 /* WijahaWidgets.appex */,
+				C9E1D2000000000000000043 /* WijahaWatch.app */,
+				C9E1D2000000000000000045 /* WijahaWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -294,6 +423,8 @@
 				B70EF5373B50A427CC542448 /* WijahaLiveController.swift */,
 				D50000000000000000000104 /* WijahaMoments.swift */,
 				27AFE91062741B11FC357C6A /* ShellContinuity.swift */,
+				C9E1D2000000000000000008 /* WijahaWatchLink.swift */,
+				C9E1D200000000000000000A /* WijahaNotifications.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -307,6 +438,7 @@
 				FA913831B7EBC1C7760EC632 /* WijahaControl.swift */,
 				A1B2C3D4E5F6071829304A01 /* WijahaPractice.swift */,
 				5F3BB7A7E39EBE3D52C3C91B /* WijahaShared.swift */,
+				C9E1D200000000000000000C /* WijahaNotificationRules.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -359,6 +491,99 @@
 			path = ../../LiveActivityKit/Sources;
 			sourceTree = "<group>";
 		};
+		C9E1D200000000000000004D /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				C9E1D2000000000000000002 /* WatchKitSnapshot.swift */,
+				C9E1D200000000000000000F /* WatchKitStore.swift */,
+				C9E1D2000000000000000011 /* WatchKitWords.swift */,
+				C9E1D2000000000000000013 /* WatchKitFreshness.swift */,
+				C9E1D2000000000000000015 /* WatchKitHaptics.swift */,
+				C9E1D2000000000000000017 /* WatchKitHapticPlayer.swift */,
+				C9E1D2000000000000000004 /* WatchKitLink.swift */,
+				C9E1D200000000000000001A /* WatchKitPatterns.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		C9E1D200000000000000004E /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				C9E1D200000000000000001C /* WatchKitTheme.swift */,
+				C9E1D200000000000000001E /* WatchKitStateCard.swift */,
+				C9E1D2000000000000000020 /* WatchKitPatternViews.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		C9E1D200000000000000004F /* WatchKit */ = {
+			isa = PBXGroup;
+			children = (
+				C9E1D200000000000000004D /* Core */,
+				C9E1D200000000000000004E /* Views */,
+			);
+			name = WatchKit;
+			path = ../../WatchKit/Sources;
+			sourceTree = "<group>";
+		};
+		C9E1D2000000000000000050 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				C9E1D2000000000000000006 /* WijahaWrist.swift */,
+				C9E1D2000000000000000023 /* WijahaWristText.swift */,
+				C9E1D2000000000000000025 /* WijahaWristCues.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C9E1D2000000000000000051 /* Common */ = {
+			isa = PBXGroup;
+			children = (
+				C9E1D2000000000000000027 /* WijahaWristStyle.swift */,
+				C9E1D2000000000000000029 /* WijahaWristSample.swift */,
+			);
+			path = Common;
+			sourceTree = "<group>";
+		};
+		C9E1D2000000000000000052 /* Watch App */ = {
+			isa = PBXGroup;
+			children = (
+				C9E1D200000000000000002B /* WijahaWatchApp.swift */,
+				C9E1D200000000000000002D /* WijahaWristViews.swift */,
+				C9E1D200000000000000002F /* WijahaWristEngine.swift */,
+				C9E1D200000000000000003E /* Assets.xcassets */,
+				C9E1D2000000000000000040 /* InfoPlist.strings */,
+				C9E1D2000000000000000046 /* Info.plist */,
+				C9E1D2000000000000000048 /* WijahaWatch.entitlements */,
+			);
+			name = "Watch App";
+			path = App;
+			sourceTree = "<group>";
+		};
+		C9E1D2000000000000000053 /* Watch Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				C9E1D200000000000000003C /* WijahaWatchWidgets.swift */,
+				C9E1D2000000000000000047 /* Info.plist */,
+				C9E1D2000000000000000049 /* WijahaWatchWidgets.entitlements */,
+			);
+			name = "Watch Widgets";
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		C9E1D2000000000000000054 /* Watch */ = {
+			isa = PBXGroup;
+			children = (
+				C9E1D200000000000000004C /* README.md */,
+				C9E1D2000000000000000050 /* Shared */,
+				C9E1D2000000000000000051 /* Common */,
+				C9E1D2000000000000000052 /* Watch App */,
+				C9E1D2000000000000000053 /* Watch Widgets */,
+			);
+			name = Watch;
+			path = ../../watch;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -387,11 +612,13 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				C0AF868D8871888F1888B42B /* Embed Foundation Extensions */,
+				C9E1D2000000000000000059 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				668DCB3A9C0DE8F7D041858C /* PBXTargetDependency */,
+				C9E1D2000000000000000064 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -400,6 +627,42 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		C9E1D2000000000000000056 /* WijahaWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C9E1D2000000000000000061 /* Build configuration list for PBXNativeTarget "WijahaWatch" */;
+			buildPhases = (
+				C9E1D200000000000000005D /* Sources */,
+				C9E1D200000000000000005B /* Frameworks */,
+				C9E1D200000000000000005F /* Resources */,
+				C9E1D200000000000000005A /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C9E1D2000000000000000062 /* PBXTargetDependency */,
+			);
+			name = WijahaWatch;
+			productName = WijahaWatch;
+			productReference = C9E1D2000000000000000043 /* WijahaWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C9E1D2000000000000000058 /* WijahaWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C9E1D2000000000000000063 /* Build configuration list for PBXNativeTarget "WijahaWatchWidgets" */;
+			buildPhases = (
+				C9E1D200000000000000005E /* Sources */,
+				C9E1D200000000000000005C /* Frameworks */,
+				C9E1D2000000000000000060 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WijahaWatchWidgets;
+			productName = WijahaWatchWidgets;
+			productReference = C9E1D2000000000000000045 /* WijahaWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -436,6 +699,8 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				4F7BD94C2558946F65C1232B /* WijahaWidgets */,
+				C9E1D2000000000000000056 /* WijahaWatch */,
+				C9E1D2000000000000000058 /* WijahaWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -460,6 +725,23 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9E1D200000000000000005F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C9E1D200000000000000003D /* Assets.xcassets in Resources */,
+				C9E1D200000000000000003F /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9E1D2000000000000000060 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C9E1D2000000000000000041 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -497,6 +779,12 @@
 				58D3CC37849E9A9AF89210EC /* WijahaBriefing.swift in Sources */,
 				8EDD89D0FF901992498C2539 /* WijahaShared.swift in Sources */,
 				0DD2BC8A5BBCFA40BE9783E9 /* WijahaCompanion.swift in Sources */,
+				C9E1D2000000000000000001 /* WatchKitSnapshot.swift in Sources */,
+				C9E1D2000000000000000003 /* WatchKitLink.swift in Sources */,
+				C9E1D2000000000000000005 /* WijahaWrist.swift in Sources */,
+				C9E1D2000000000000000007 /* WijahaWatchLink.swift in Sources */,
+				C9E1D2000000000000000009 /* WijahaNotifications.swift in Sources */,
+				C9E1D200000000000000000B /* WijahaNotificationRules.swift in Sources */,
 				A1B2C3D4E5F6071829304A05 /* WijahaIntents.swift in Sources */,
 				92BC1AFABC811A22D1E83B3D /* WijahaLive.swift in Sources */,
 				6474D624C80118554DE82F4F /* WijahaControl.swift in Sources */,
@@ -547,6 +835,51 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C9E1D200000000000000005D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C9E1D200000000000000000D /* WatchKitSnapshot.swift in Sources */,
+				C9E1D200000000000000000E /* WatchKitStore.swift in Sources */,
+				C9E1D2000000000000000010 /* WatchKitWords.swift in Sources */,
+				C9E1D2000000000000000012 /* WatchKitFreshness.swift in Sources */,
+				C9E1D2000000000000000014 /* WatchKitHaptics.swift in Sources */,
+				C9E1D2000000000000000016 /* WatchKitHapticPlayer.swift in Sources */,
+				C9E1D2000000000000000018 /* WatchKitLink.swift in Sources */,
+				C9E1D2000000000000000019 /* WatchKitPatterns.swift in Sources */,
+				C9E1D200000000000000001B /* WatchKitTheme.swift in Sources */,
+				C9E1D200000000000000001D /* WatchKitStateCard.swift in Sources */,
+				C9E1D200000000000000001F /* WatchKitPatternViews.swift in Sources */,
+				C9E1D2000000000000000021 /* WijahaWrist.swift in Sources */,
+				C9E1D2000000000000000022 /* WijahaWristText.swift in Sources */,
+				C9E1D2000000000000000024 /* WijahaWristCues.swift in Sources */,
+				C9E1D2000000000000000026 /* WijahaWristStyle.swift in Sources */,
+				C9E1D2000000000000000028 /* WijahaWristSample.swift in Sources */,
+				C9E1D200000000000000002A /* WijahaWatchApp.swift in Sources */,
+				C9E1D200000000000000002C /* WijahaWristViews.swift in Sources */,
+				C9E1D200000000000000002E /* WijahaWristEngine.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9E1D200000000000000005E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C9E1D2000000000000000030 /* WatchKitHaptics.swift in Sources */,
+				C9E1D2000000000000000031 /* WatchKitSnapshot.swift in Sources */,
+				C9E1D2000000000000000032 /* WatchKitStore.swift in Sources */,
+				C9E1D2000000000000000033 /* WatchKitWords.swift in Sources */,
+				C9E1D2000000000000000034 /* WatchKitFreshness.swift in Sources */,
+				C9E1D2000000000000000035 /* WatchKitPatterns.swift in Sources */,
+				C9E1D2000000000000000036 /* WatchKitTheme.swift in Sources */,
+				C9E1D2000000000000000037 /* WijahaWrist.swift in Sources */,
+				C9E1D2000000000000000038 /* WijahaWristText.swift in Sources */,
+				C9E1D2000000000000000039 /* WijahaWristStyle.swift in Sources */,
+				C9E1D200000000000000003A /* WijahaWristSample.swift in Sources */,
+				C9E1D200000000000000003B /* WijahaWatchWidgets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -555,6 +888,16 @@
 			name = WijahaWidgets;
 			target = 4F7BD94C2558946F65C1232B /* WijahaWidgets */;
 			targetProxy = D7DA3F728BAF853B097850B6 /* PBXContainerItemProxy */;
+		};
+		C9E1D2000000000000000064 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C9E1D2000000000000000056 /* WijahaWatch */;
+			targetProxy = C9E1D2000000000000000055 /* PBXContainerItemProxy */;
+		};
+		C9E1D2000000000000000062 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C9E1D2000000000000000058 /* WijahaWatchWidgets */;
+			targetProxy = C9E1D2000000000000000057 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -581,6 +924,15 @@
 				5A1A0E0A5C0000000000A002 /* ar */,
 			);
 			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
+		C9E1D2000000000000000040 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C9E1D200000000000000004A /* ar */,
+				C9E1D200000000000000004B /* en */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
@@ -804,6 +1156,114 @@
 			};
 			name = Debug;
 		};
+		C9E1D2000000000000000065 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ../../watch/App/WijahaWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.wijaha.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		C9E1D2000000000000000066 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ../../watch/App/WijahaWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.wijaha.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+		C9E1D2000000000000000067 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = ../../watch/Widgets/WijahaWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.wijaha.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		C9E1D2000000000000000068 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = ../../watch/Widgets/WijahaWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.wijaha.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -830,6 +1290,24 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C9E1D2000000000000000061 /* Build configuration list for PBXNativeTarget "WijahaWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C9E1D2000000000000000065 /* Debug */,
+				C9E1D2000000000000000066 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C9E1D2000000000000000063 /* Build configuration list for PBXNativeTarget "WijahaWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C9E1D2000000000000000067 /* Debug */,
+				C9E1D2000000000000000068 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
