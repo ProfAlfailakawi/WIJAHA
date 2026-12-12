@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ListOrdered, Maximize2, Share2, TriangleAlert,
+  ListOrdered, Maximize2, Pin, PinOff, Share2, TriangleAlert,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
@@ -12,6 +12,7 @@ import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
 import { OpsRoom } from '../../components/visuals/OpsRoom';
 import { applyDelay, buildSchedule, EMERGENCIES, formatCountdown, statusAt, TEMPLATES, type Emergency, type Step } from '../../shared/tools/live.ts';
+import { canPin, endEventDay, momentAvailable, runIdFor, syncEventDay } from '../../native/liveMoment.ts';
 import { btn, btnPrimary, card, input, Page, ToolHero } from './ui';
 
 function localInput(d: Date): string {
@@ -79,6 +80,27 @@ export function LivePage() {
   const title = (s: Step) => tr(locale, s.ar, s.en);
 
   const [sheet, setSheet] = useState<'none' | 'run' | 'em'>('none');
+
+  // iPhone app only: keep the run sheet on the Lock Screen. The page sends times and catalogue names; see src/native/liveMoment.ts.
+  const [pinned, setPinned] = useState(false);
+  const runId = runIdFor(templateId, startStr);
+  const eventAt = steps.length > 0 ? steps[Math.max(0, template.steps.findIndex((d) => d.at === 0))]?.start : undefined;
+  const canKeep = momentAvailable() && steps.length > 0 && canPin(steps.map((s) => ({ start: s.start, end: s.end, title: '' })), now);
+  useEffect(() => {
+    if (!pinned || !eventAt) return;
+    syncEventDay({
+      runId, templateId, delayMin: delayTotal, emergency: emergency !== null, eventAt, arabic: ar,
+      steps: steps.map((s) => ({ start: s.start, end: s.end, title: tr(locale, s.ar, s.en) })),
+    });
+  }, [pinned, steps, delayTotal, emergency, runId, templateId, eventAt, ar, locale]);
+  // A different event or start time is a different moment: the old card goes.
+  useEffect(() => () => { if (pinned) endEventDay(runId); }, [runId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const togglePin = () => {
+    if (pinned) {
+      endEventDay(runId);
+      setPinned(false);
+    } else setPinned(true);
+  };
 
   return (
     <AppShell>
@@ -155,6 +177,12 @@ export function LivePage() {
                 <Share2 className="w-5 h-5" aria-hidden="true" />
                 {linkCopied ? (ar ? 'نُسخ' : 'Copied') : ar ? 'رابط' : 'Link'}
               </button>
+              {canKeep && (
+                <button type="button" className={btn} onClick={togglePin} aria-pressed={pinned} data-testid="live-pin">
+                  {pinned ? <PinOff className="w-5 h-5" aria-hidden="true" /> : <Pin className="w-5 h-5" aria-hidden="true" />}
+                  {pinned ? (ar ? 'إزالة من شاشة القفل' : 'Remove from Lock Screen') : ar ? 'ثبّت على شاشة القفل' : 'Keep on Lock Screen'}
+                </button>
+              )}
               <button type="button" className={btn} onClick={fullscreen} data-testid="live-fullscreen" aria-label={ar ? 'ملء الشاشة وإبقاؤها مضاءة' : 'Fullscreen and keep screen on'}>
                 <Maximize2 className="w-5 h-5" aria-hidden="true" />
               </button>

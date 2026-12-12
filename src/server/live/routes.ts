@@ -3,6 +3,8 @@
  *
  *   POST /api/live-activity/register    the app: «this card has this push token and this reading»
  *   POST /api/live-activity/unregister  the app: «this card is gone» (also from the app's outbox after a sign-out)
+ *   POST /api/live-activity/eventday/register    the app: the event-day card, its token and its run sheet (eventDay.ts)
+ *   POST /api/live-activity/eventday/unregister  the app: «that card is gone»
  *   POST /internal/live-wake            Cloud Tasks only (Google ID token of the trigger service account)
  *
  * They are mounted before the snapshot hold on purpose: a card row is short-lived, so its writes must not each cost a
@@ -12,12 +14,14 @@
 import express, { type Express, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { parseRegistration, parseUnregistration } from './liveCard.ts';
+import { parseEventRegistration } from './eventDay.ts';
 import { createLiveService, type LiveService } from './liveService.ts';
 import { createWakeRunner } from './wakeRunner.ts';
 import { googleIdTokenVerifier, liveWakeAuth, type TriggerClaims } from './wakeAuth.ts';
 import { createApnsSender } from './apns.ts';
 import { createWakeBooker } from './cloudTasks.ts';
 import { createLiveStore } from './liveStore.ts';
+import { createEventDayStore } from './eventDayStore.ts';
 
 export type LiveRouteOptions = {
   isFrozen: () => boolean;
@@ -30,7 +34,7 @@ const tooMany = { ok: false, error: 'Too many requests' };
 
 export function registerLiveActivityRoutes(app: Express, options: LiveRouteOptions) {
   const env = options.env ?? process.env;
-  const service = options.service ?? createLiveService({ store: createLiveStore(), apns: createApnsSender(env), booker: createWakeBooker(env) });
+  const service = options.service ?? createLiveService({ store: createLiveStore(), eventDay: createEventDayStore(), apns: createApnsSender(env), booker: createWakeBooker(env) });
   const json = express.json({ limit: '4kb' });
   const noStore = (res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -74,6 +78,39 @@ export function registerLiveActivityRoutes(app: Express, options: LiveRouteOptio
       res.json({ ok: true });
     } catch (error) {
       console.warn('[LiveActivity] unregister failed:', error instanceof Error ? error.message : error);
+      res.status(503).json({ ok: false, error: 'Unavailable' });
+    }
+  });
+
+  // The event-day card: one write per change of the run sheet (a delay, an emergency, the chip), so the same generous limits.
+  app.post('/api/live-activity/eventday/register', registerLimiter, json, async (req: Request, res: Response) => {
+    noStore(res);
+    if (options.isFrozen()) return frozen(res);
+    const parsed = parseEventRegistration(req.body, Date.now());
+    if (!parsed) return void res.status(400).json({ ok: false, error: 'Invalid registration' });
+    try {
+      const result = await service.registerEventDay(parsed);
+      if (result === 'full') {
+        res.setHeader('Retry-After', '600');
+        return void res.status(429).json({ ok: false, error: 'Try again later' });
+      }
+      res.json({ ok: true });
+    } catch (error) {
+      console.warn('[LiveActivity] event-day register failed:', error instanceof Error ? error.message : error);
+      res.status(503).json({ ok: false, error: 'Unavailable' });
+    }
+  });
+
+  app.post('/api/live-activity/eventday/unregister', unregisterLimiter, json, async (req: Request, res: Response) => {
+    noStore(res);
+    if (options.isFrozen()) return frozen(res);
+    const parsed = parseUnregistration(req.body);
+    if (!parsed) return void res.status(400).json({ ok: false, error: 'Invalid request' });
+    try {
+      await service.unregisterEventDay(parsed.activityId, parsed.token);
+      res.json({ ok: true });
+    } catch (error) {
+      console.warn('[LiveActivity] event-day unregister failed:', error instanceof Error ? error.message : error);
       res.status(503).json({ ok: false, error: 'Unavailable' });
     }
   });

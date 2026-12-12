@@ -156,6 +156,36 @@ export const liveActivityCards = pgTable(
   (t) => [index('live_activity_cards_used_idx').on(t.usedAt)],
 );
 
+/**
+ * The event-day Live Activity (src/server/live/eventDay.ts): one row per card, so a locked phone can move at each step
+ * boundary. The run sheet is a list of `start-end` seconds, the template is a fixed catalogue key, `emergency` is a yes or
+ * no. Nothing about the person, the guests or the event. A row is removed when its card ends, and at the latest nine
+ * hours after it was made.
+ */
+export const liveActivityEventDay = pgTable(
+  'live_activity_eventday',
+  {
+    /** sha256 of «eventday:» and the system's activity id. */
+    id: text('id').primaryKey(),
+    token: text('token').notNull(),
+    templateId: text('template_id').notNull(),
+    schedule: text('schedule').notNull(),
+    delayMin: integer('delay_min').notNull(),
+    emergency: boolean('emergency').notNull(),
+    arabic: boolean('arabic').notNull(),
+    others: integer('others').notNull().default(0),
+    alertOk: boolean('alert_ok').notNull(),
+    alerted: boolean('alerted').notNull().default(false),
+    /** When the state changes next; 0 when nothing is left to push. */
+    nextAt: bigint('next_at', { mode: 'number' }).notNull(),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    usedAt: bigint('used_at', { mode: 'number' }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    claimUntil: bigint('claim_until', { mode: 'number' }).notNull().default(0),
+  },
+  (t) => [index('live_activity_eventday_next_idx').on(t.nextAt)],
+);
+
 // ---------------------------------------------------------------------------
 // 2. Protocol Knowledge Base & Dictionaries
 // ---------------------------------------------------------------------------

@@ -67,6 +67,14 @@
 		C1D2E3F4A5B6071829304C04 /* LiveKitCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B6071829304B04 /* LiveKitCoordinator.swift */; };
 		C1D2E3F4A5B6071829304D01 /* LiveKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B6071829304B01 /* LiveKitCore.swift */; };
 		C1D2E3F4A5B6071829304D02 /* LiveKitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B6071829304B02 /* LiveKitViews.swift */; };
+		D50000000000000000000102 /* WijahaMoment.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50000000000000000000101 /* WijahaMoment.swift */; };
+		D50000000000000000000103 /* WijahaMoment.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50000000000000000000101 /* WijahaMoment.swift */; };
+		D50000000000000000000105 /* WijahaMoments.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50000000000000000000104 /* WijahaMoments.swift */; };
+		D50000000000000000000107 /* WijahaMomentLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50000000000000000000106 /* WijahaMomentLiveActivity.swift */; };
+		D50000000000000000000109 /* LiveKitCalm.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50000000000000000000108 /* LiveKitCalm.swift */; };
+		D5000000000000000000010A /* LiveKitCalm.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50000000000000000000108 /* LiveKitCalm.swift */; };
+		D5000000000000000000010C /* LiveKitCalmState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5000000000000000000010B /* LiveKitCalmState.swift */; };
+		D5000000000000000000010D /* LiveKitCalmState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5000000000000000000010B /* LiveKitCalmState.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -152,6 +160,11 @@
 		C1D2E3F4A5B6071829304B02 /* LiveKitViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitViews.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B6071829304B03 /* LiveKitOutbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitOutbox.swift; sourceTree = "<group>"; };
 		C1D2E3F4A5B6071829304B04 /* LiveKitCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCoordinator.swift; sourceTree = "<group>"; };
+		D50000000000000000000101 /* WijahaMoment.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WijahaMoment.swift; sourceTree = "<group>"; };
+		D50000000000000000000104 /* WijahaMoments.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WijahaMoments.swift; sourceTree = "<group>"; };
+		D50000000000000000000106 /* WijahaMomentLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WijahaMomentLiveActivity.swift; sourceTree = "<group>"; };
+		D50000000000000000000108 /* LiveKitCalm.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCalm.swift; sourceTree = "<group>"; };
+		D5000000000000000000010B /* LiveKitCalmState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCalmState.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -188,6 +201,7 @@
 				6A60DFC929A5AA576C4D3181 /* WijahaWidgets.swift */,
 				A1B2C3D4E5F6071829304A06 /* WijahaPracticeWidget.swift */,
 				C0593521051BA4A3C11C5926 /* WijahaLiveActivity.swift */,
+				D50000000000000000000106 /* WijahaMomentLiveActivity.swift */,
 				5DAA40E863DCB88B4FE36AA0 /* WijahaAskControl.swift */,
 				BCE312184AAF2D33CB365F13 /* Info.plist */,
 				2FEBA8463A5254EA774FCDC1 /* WijahaWidgets.entitlements */,
@@ -263,6 +277,7 @@
 				2A1C8B873A5DBED2E5E9FBB8 /* WijahaCompanion.swift */,
 				A1B2C3D4E5F6071829304A04 /* WijahaIntents.swift */,
 				B70EF5373B50A427CC542448 /* WijahaLiveController.swift */,
+				D50000000000000000000104 /* WijahaMoments.swift */,
 				27AFE91062741B11FC357C6A /* ShellContinuity.swift */,
 			);
 			path = App;
@@ -273,6 +288,7 @@
 			children = (
 				AA10926956D4F743DB9E7A46 /* WijahaBriefing.swift */,
 				FCC8A769943C0F1A23D9FA68 /* WijahaLive.swift */,
+				D50000000000000000000101 /* WijahaMoment.swift */,
 				FA913831B7EBC1C7760EC632 /* WijahaControl.swift */,
 				A1B2C3D4E5F6071829304A01 /* WijahaPractice.swift */,
 				5F3BB7A7E39EBE3D52C3C91B /* WijahaShared.swift */,
@@ -316,6 +332,8 @@
 				C1D2E3F4A5B6071829304B02 /* LiveKitViews.swift */,
 				C1D2E3F4A5B6071829304B03 /* LiveKitOutbox.swift */,
 				C1D2E3F4A5B6071829304B04 /* LiveKitCoordinator.swift */,
+				D50000000000000000000108 /* LiveKitCalm.swift */,
+				D5000000000000000000010B /* LiveKitCalmState.swift */,
 			);
 			name = LiveActivityKit;
 			path = ../../LiveActivityKit/Sources;
@@ -468,6 +486,10 @@
 				C1D2E3F4A5B6071829304C02 /* LiveKitViews.swift in Sources */,
 				C1D2E3F4A5B6071829304C03 /* LiveKitOutbox.swift in Sources */,
 				C1D2E3F4A5B6071829304C04 /* LiveKitCoordinator.swift in Sources */,
+				D5000000000000000000010C /* LiveKitCalmState.swift in Sources */,
+				D50000000000000000000109 /* LiveKitCalm.swift in Sources */,
+				D50000000000000000000105 /* WijahaMoments.swift in Sources */,
+				D50000000000000000000102 /* WijahaMoment.swift in Sources */,
 				149CA25DF7E01D20EF00AB24 /* ShellContinuity.swift in Sources */,
 				B3AA8F0FCBEFE131C287F12A /* KitContinuity.swift in Sources */,
 			);
@@ -488,6 +510,10 @@
 				884738A2AA0DB8FF9B0E13E1 /* WijahaShared.swift in Sources */,
 				C1D2E3F4A5B6071829304D01 /* LiveKitCore.swift in Sources */,
 				C1D2E3F4A5B6071829304D02 /* LiveKitViews.swift in Sources */,
+				D5000000000000000000010D /* LiveKitCalmState.swift in Sources */,
+				D5000000000000000000010A /* LiveKitCalm.swift in Sources */,
+				D50000000000000000000107 /* WijahaMomentLiveActivity.swift in Sources */,
+				D50000000000000000000103 /* WijahaMoment.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

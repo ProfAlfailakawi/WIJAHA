@@ -50,3 +50,24 @@ struct HideWijahaLiveActivityIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/// «إخفاء» on an event-day, plan or exam card: this card goes, the hide is remembered for this moment only. The app runs it
+/// (the extension compiles an empty body). The server is told the card is gone; nothing is scored or deleted.
+@available(iOS 17.0, *)
+struct HideWijahaMomentIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "إخفاء البطاقة"
+    static var description = IntentDescription("تخفي بطاقة يوم الفعالية أو الخطة أو الاختبار من شاشة القفل والجزيرة التفاعلية.")
+    static var isDiscoverable = false
+
+    @Parameter(title: "النوع") var kind: String
+
+    init() { kind = "" }
+    init(kind: String) { self.kind = kind }
+
+    func perform() async throws -> some IntentResult {
+        #if !WIJAHA_WIDGETS_EXTENSION && canImport(ActivityKit)
+        await WijahaMoments.hide(kind: kind)
+        #endif
+        return .result()
+    }
+}
