@@ -26,7 +26,10 @@ push token, step and total, start time, language, and bookkeeping times. Nothing
 ## When it starts and ends
 
 - Starts: when the person starts a simulation in the app (iOS foreground; a local card). Nothing else starts one,
-  and the server never does.
+  and the server never does. Every earlier card of the app goes first, a lingering «report ready» too, and the new one
+  is requested only after they are gone: never two cards at once.
+- One run owns the card (`WijahaLiveRunGuard`): a screen of an earlier run closing after the next one began, or a late
+  step of it, changes nothing.
 - Moves: the app updates it as the person moves between situations.
 - Ends: «إخفاء»; leaving the simulation before the end; sign-out; the app being launched again (a run does not
   survive its process, so any card found at launch is ended); the system's own 8-hour limit; and, for a card
@@ -53,6 +56,15 @@ post and asked once, at the first run. Promoted ongoing (Android 16 Live Updates
 grants it. No server involvement. The Gradle CI job compiled and linted it, and the pure logic's JUnit test
 (`WijahaLiveLogicTest`) ran there. Not exercised on a device or emulator. Follow-up: the notification's small icon reuses
 the launcher foreground (no new image assets, logos are frozen); a dedicated monochrome status-bar icon would be better.
+
+## Tests
+
+- `src/server/live/live.test.ts` compares the server's contract output with the committed
+  `apple/NativeTests/Tests/NativeCoreTests/wijaha-live-contract.json` and fails on any difference. After a deliberate
+  contract change regenerate it with `UPDATE_LIVE_CONTRACT=1 npm test` and commit it with the Swift side.
+- `src/native/liveCardLayout.test.ts` checks the card's source (what it reads, `privacySensitive` on the title, no timer
+  on Always-On or at accessibility sizes, type caps), since the widget target is not rendered in CI.
+- `WijahaLiveRunGuardTests` (swift test) cover the run ownership rules.
 
 ## What is still unverified
 

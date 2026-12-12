@@ -12,7 +12,10 @@ import ActivityKit
 /// and the system ends it by itself after eight hours.
 @MainActor
 enum WijahaLive {
-    private static var finished = false
+    /// Which run the card belongs to (the screens of an earlier run may still be closing when the next one begins).
+    private static var run = WijahaLiveRunGuard()
+    /// The newest reading of the current run, so a step taken while the earlier cards are still going is not lost.
+    private static var latest: WijahaLiveState?
 
     /// From launch (`didFinishLaunching`). A simulation does not survive its app's launch, so every live card found
     /// now belongs to a run that is gone (a force quit, a crash, a memory kill): it ends. A «report ready» card that is
@@ -26,20 +29,27 @@ enum WijahaLive {
         #endif
     }
 
-    /// A run has started: any earlier live card goes, a new one begins.
+    /// A run has started: every earlier card goes (a lingering «report ready» too: one card per person), and only
+    /// then is the new one requested, so two cards are never on the Lock Screen and the kit never sees a duplicate.
     static func begin(title: String, runId: String, state: WijahaLiveState) {
-        finished = false
+        run.begin(runId)
+        latest = state
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
-        let host = WijahaLiveHost.shared
-        host.endLiveCards()
-        guard host.coordinator.enabled else { return }
-        host.coordinator.request(WijahaLiveAttributes(scenarioTitle: title, runId: runId), content: host.content(state))
+        Task { @MainActor in
+            let host = WijahaLiveHost.shared
+            await host.clearCards()
+            // The person may have left, finished or started another run while the old cards were going.
+            guard run.owns(runId), host.coordinator.enabled else { return }
+            host.coordinator.request(WijahaLiveAttributes(scenarioTitle: title, runId: runId), content: host.content(latest ?? state))
+        }
         #endif
     }
 
-    /// The person moved to another situation.
-    static func update(_ state: WijahaLiveState) {
+    /// The person moved to another situation of run `runId`.
+    static func update(runId: String?, _ state: WijahaLiveState) {
+        guard run.canUpdate(runId) else { return }
+        latest = state
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
         let host = WijahaLiveHost.shared
@@ -50,8 +60,8 @@ enum WijahaLive {
     }
 
     /// The last situation was answered: «report ready» stays a few minutes, then the system removes it.
-    static func finish(_ state: WijahaLiveState) {
-        finished = true
+    static func finish(runId: String?, _ state: WijahaLiveState) {
+        guard run.finish(runId) else { return }
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
         let host = WijahaLiveHost.shared
@@ -63,14 +73,17 @@ enum WijahaLive {
         #endif
     }
 
-    /// The person left the simulation before the end: nothing stays on the Lock Screen.
-    static func leave() {
-        guard !finished else { return }
+    /// The person left run `runId` before the end: nothing stays on the Lock Screen. A screen of an earlier run closing
+    /// after the next one began changes nothing.
+    static func leave(runId: String?) {
+        guard run.leave(runId) else { return }
         end()
     }
 
     /// Everything goes now, a lingering «report ready» too (sign-out, another person, the feature switched off).
     static func end() {
+        run.reset()
+        latest = nil
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
         WijahaLiveHost.shared.coordinator.endAll()
@@ -117,6 +130,17 @@ final class WijahaLiveHost: LiveHost {
         let plan = LiveReconcile.plan(coordinator.cards(), desired: nil)
         for id in plan.forget { coordinator.unregister(id) }
         for id in plan.end { coordinator.end(coordinator.activity(id)) }
+    }
+
+    /// Every card of this app goes before a new run's card is requested, and this waits until they are gone.
+    /// A card already ended but still lingering on the Lock Screen («report ready») is dismissed too.
+    func clearCards() async {
+        var going: [Activity<WijahaLiveAttributes>] = []
+        for card in coordinator.activities where card.activityState != .dismissed {
+            coordinator.end(card)   // the kit's bookkeeping: not a swipe, the token is given back to the server
+            going.append(card)
+        }
+        for card in going { await card.end(nil, dismissalPolicy: .immediate) }
     }
 
     // MARK: LiveHost

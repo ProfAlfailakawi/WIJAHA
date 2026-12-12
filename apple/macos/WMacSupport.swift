@@ -51,10 +51,12 @@ enum WMacPages {
 /// (WMacLiveStatus), in memory only. Step, count, start time and the catalogue title; never an answer or score.
 @MainActor
 enum WijahaLive {
-    static func begin(title: String, runId: String, state: WijahaLiveState) { WMacLiveStatus.shared.begin(title: title, state: state) }
-    static func update(_ state: WijahaLiveState) { WMacLiveStatus.shared.update(state) }
-    static func finish(_ state: WijahaLiveState) { WMacLiveStatus.shared.update(WijahaLiveRules.finished(from: state)) }
-    static func leave() { WMacLiveStatus.shared.clear() }
+    /// A closing screen of an earlier run must not clear the next run's line (same rule as the iPhone card).
+    private static var run = WijahaLiveRunGuard()
+    static func begin(title: String, runId: String, state: WijahaLiveState) { run.begin(runId); WMacLiveStatus.shared.begin(title: title, state: state) }
+    static func update(runId: String?, _ state: WijahaLiveState) { if run.canUpdate(runId) { WMacLiveStatus.shared.update(state) } }
+    static func finish(runId: String?, _ state: WijahaLiveState) { if run.finish(runId) { WMacLiveStatus.shared.update(WijahaLiveRules.finished(from: state)) } }
+    static func leave(runId: String?) { if run.leave(runId) { WMacLiveStatus.shared.clear() } }
 }
 
 // MARK: - وجاهة on the Mac: the web's own tokens (DESIGN.md), nothing new

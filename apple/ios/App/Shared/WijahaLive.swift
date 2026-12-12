@@ -56,6 +56,41 @@ enum WijahaLiveRules {
     }
 }
 
+// MARK: - Which run owns the card
+
+/// One card for one run. A screen that is closing (`onDisappear`) or a late answer can belong to a run that is already
+/// over while the next run has begun, so every move names its run and is ignored when it is not the current one.
+/// Without this, a closing screen of run A ended the card of run B that had just begun.
+struct WijahaLiveRunGuard: Equatable {
+    private(set) var runId: String?
+    private(set) var finished = false
+
+    func owns(_ id: String?) -> Bool { id != nil && id == runId }
+
+    /// A new run replaces whatever came before it.
+    mutating func begin(_ id: String) { runId = id; finished = false }
+
+    /// The card of `id` may move to another situation.
+    func canUpdate(_ id: String?) -> Bool { owns(id) && !finished }
+
+    /// The last situation of `id` was answered; false when that run is not the current one.
+    mutating func finish(_ id: String?) -> Bool {
+        guard owns(id), !finished else { return false }
+        finished = true
+        return true
+    }
+
+    /// The person left `id` before its end: true when its card must go now. A «report ready» card keeps its time.
+    mutating func leave(_ id: String?) -> Bool {
+        guard owns(id), !finished else { return false }
+        runId = nil
+        return true
+    }
+
+    /// Everything goes (sign-out, another person, the feature switched off).
+    mutating func reset() { runId = nil; finished = false }
+}
+
 // MARK: - What the server is told
 
 /// The two requests the app makes to its own server about a card (through the kit's native POST, not the page).

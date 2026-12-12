@@ -174,7 +174,7 @@ final class WijahaRunner: ObservableObject {
                               ruleIds: r.stepFeedback.ruleIds ?? [], finished: r.finished, nextNodeId: r.nextNodeId)
             KitHaptics.success()
             if r.finished {
-                WijahaLive.finish(liveState())
+                WijahaLive.finish(runId: runId, liveState())
                 #if os(iOS)
                 WijahaCompanion.shared.practiceFinished()
                 #endif
@@ -196,7 +196,7 @@ final class WijahaRunner: ObservableObject {
         if outcome.finished { return runId }
         if let next = outcome.nextNodeId {
             nodeId = next; optionId = ""; freeText = ""; self.outcome = nil
-            WijahaLive.update(liveState())
+            WijahaLive.update(runId: runId, liveState())
         }
         return nil
     }
@@ -226,7 +226,7 @@ struct WijahaRunnerScreen: View {
         .navigationTitle(scenario.title(arabic: ar))
         .wijahaTitleDisplay(large: false)
         .task { if run.runId == nil { await run.start(scenarioId: scenario.id) } }
-        .onDisappear { WijahaLive.leave() }
+        .onDisappear { WijahaLive.leave(runId: run.runId) }
     }
 
     @ViewBuilder
