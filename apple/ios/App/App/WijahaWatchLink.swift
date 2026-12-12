@@ -6,7 +6,7 @@ import Foundation
 //   • the event-day run sheet the page pinned (`WijahaMomentRun`, already stored for the Lock Screen card: step times with
 //     the page's delays applied, and the catalogue's step names). Read-only: the page owns the sheet;
 //   • three counts the widgets already store (recent projects, practised today, the streak);
-//   • for an expert or administrator, the number of new service requests.
+//   • (an expert's «new requests» count is not sent yet: it needs a lightweight server count endpoint).
 // Never: an account, a cookie, a token, a project title, a guest, a venue, a score, which emergency is open.
 // How it crosses is the kit's `WatchKitPhoneLink` (application context, complication transfer, answer to the watch's request).
 // The watch makes no network calls. See apple/watch/README.md.
@@ -84,25 +84,29 @@ final class WijahaWatchLink {
         return WatchSnapshot.outgoing(reading: reading, forgotten: false, at: now, zone: zone)
     }
 
-    // MARK: Experts: how many requests are new (a number only)
+    // MARK: Experts: the role only (daily), no request count
+    //
+    // The wrist's «طلبات جديدة: N» face needs a count. The only endpoint that has one today is /api/admin/overview, which
+    // writes an audit row on every call and reads the whole table for one number, so it is NOT called here. Until the server
+    // has a lightweight count endpoint (a server request, not done), `newRequests` stays nil and an expert sees the practice
+    // face. The daily role check is kept so the count can be switched on without touching the wrist.
 
     private struct ExpertState: Codable {
         var account: String
         var isExpert: Bool
         var roleCheckedAt: Date
         var count: Int?
-        var countAt: Date?
     }
 
     private var expertBusy = false
     private static let expertRoles: Set<String> = ["expert", "senior_reviewer", "platform_admin"]
     private static let roleEvery: TimeInterval = 24 * 3600
-    private static let countEvery: TimeInterval = 60 * 60
 
     private func expertState(account: String) -> ExpertState? {
         UserDefaults.standard.data(forKey: Self.expertKey).flatMap { try? JSONDecoder().decode(ExpertState.self, from: $0) }.flatMap { $0.account == account ? $0 : nil }
     }
 
+    /// Always nil until a count endpoint exists (see above).
     private func expertCount(account: String) -> Int? {
         guard let s = expertState(account: account), s.isExpert else { return nil }
         return s.count
@@ -112,34 +116,19 @@ final class WijahaWatchLink {
         guard let account = WijahaNative.shared.account, !expertBusy else { return }
         let now = Date()
         var state = expertState(account: account) ?? ExpertState(account: account, isExpert: false, roleCheckedAt: .distantPast)
-        let roleDue = now.timeIntervalSince(state.roleCheckedAt) > Self.roleEvery
-        let countDue = state.isExpert && now.timeIntervalSince(state.countAt ?? .distantPast) > Self.countEvery
-        guard roleDue || countDue else { return }
+        guard now.timeIntervalSince(state.roleCheckedAt) > Self.roleEvery else { return }
         expertBusy = true
+        // A failure is not retried on every publish: the next try is a day away.
+        state.roleCheckedAt = now
         Task { @MainActor in
             defer { self.expertBusy = false }
-            let api = WijahaNative.shared.api
             do {
-                if roleDue {
-                    struct Me: Decodable { struct A: Decodable { let platformRole: String? }; let actor: A? }
-                    let me: Me = try await api.get("/api/auth/me")
-                    state.isExpert = Self.expertRoles.contains(me.actor?.platformRole ?? "")
-                    state.roleCheckedAt = now
-                    if !state.isExpert { state.count = nil }
-                }
-                if state.isExpert {
-                    // The existing admin overview (the page's own): only the number of requests marked new is kept.
-                    struct Overview: Decodable { struct R: Decodable { let status: String? }; let serviceRequests: [R]? }
-                    let o: Overview = try await api.get("/api/admin/overview", retries: 0)
-                    state.count = (o.serviceRequests ?? []).filter { $0.status == "new" }.count
-                    state.countAt = now
-                }
-                guard WijahaNative.shared.account == account else { return }
-                if let data = try? JSONEncoder().encode(state) { UserDefaults.standard.set(data, forKey: Self.expertKey) }
-                WatchKitPhoneLink.shared.schedulePush()
-            } catch {
-                // Offline, forbidden, a server hiccup: the watch keeps what it has; the next publish tries again.
-            }
+                struct Me: Decodable { struct A: Decodable { let platformRole: String? }; let actor: A? }
+                let me: Me = try await WijahaNative.shared.api.get("/api/auth/me", retries: 0)
+                state.isExpert = Self.expertRoles.contains(me.actor?.platformRole ?? "")
+            } catch {}
+            guard WijahaNative.shared.account == account else { return }
+            if let data = try? JSONEncoder().encode(state) { UserDefaults.standard.set(data, forKey: Self.expertKey) }
         }
     }
 

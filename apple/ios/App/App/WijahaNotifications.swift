@@ -16,7 +16,7 @@ final class WijahaNotifications: NSObject, UNUserNotificationCenterDelegate {
         let open = UNNotificationAction(identifier: WijahaNotificationRules.openAction, title: WijahaNotificationRules.openTitle(arabic: arabic), options: [.foreground])
         let remind = UNNotificationAction(identifier: WijahaNotificationRules.remindAction, title: WijahaNotificationRules.remindTitle(arabic: arabic), options: [])
         let category = UNNotificationCategory(identifier: WijahaNotificationRules.categoryID, actions: [open, remind], intentIdentifiers: [],
-                                              hiddenPreviewsBodyPlaceholder: WijahaNotificationRules.hiddenPlaceholder, options: [])
+                                              hiddenPreviewsBodyPlaceholder: WijahaNotificationRules.hiddenPlaceholder(arabic: arabic), options: [])
         let center = UNUserNotificationCenter.current()
         center.getNotificationCategories { existing in
             var all = existing.filter { $0.identifier != WijahaNotificationRules.categoryID }
@@ -25,12 +25,24 @@ final class WijahaNotifications: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// Wraps Capacitor's router once it is the delegate (and again if it installs a new one). Idempotent.
+    private var observing = false
+
+    /// Called at launch (AppDelegate), so a tap on «ذكّرني بعد 10» that launches a killed app is answered, and again whenever the
+    /// app becomes active and from the page updates: Capacitor's router may take the delegate after launch, and each call
+    /// wraps whoever holds it then (Capacitor's handler stays the inner delegate and still gets every other tap). Idempotent.
     func installIfNeeded() {
         let center = UNUserNotificationCenter.current()
-        guard let current = center.delegate, current !== self else { return }
-        inner = current
-        center.delegate = self
+        if let current = center.delegate, current !== self { inner = current }
+        if center.delegate !== self { center.delegate = self }
+        guard !observing else { return }
+        observing = true
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.installIfNeeded() }
+        }
+        // Capacitor's bridge sets its router a moment after launch: wrap it again once it has.
+        for delay in [0.5, 2.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.installIfNeeded() }
+        }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,

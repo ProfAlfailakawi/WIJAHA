@@ -6,8 +6,8 @@ enum WijahaWristSample {
     /// A catalogue-style run sheet: twelve steps of ten minutes, the fourth running at `now`.
     static func steps(at now: Date, arabic: Bool) -> [WijahaEventStep] {
         let names = arabic
-            ? ["جاهزية القاعة", "إحاطة الفريق", "وصول المدعوين", "الاصطفاف", "وصول الضيف الرئيسي", "الاصطحاب", "الكلمات", "الضيافة", "الصور التذكارية", "التوديع", "ختام الفعالية", "الإغلاق"]
-            : ["Hall ready", "Team briefing", "Invitees arrive", "Line-up", "Principal guest arrives", "Escort", "Speeches", "Refreshments", "Group photo", "Farewell", "Close", "Wrap-up"]
+            ? ["جاهزية التجهيز", "إحاطة الفريق", "وصول الحضور", "الاصطفاف", "الوصول الرئيسي", "الاصطحاب", "الكلمات", "الضيافة", "الصور التذكارية", "التوديع", "ختام الفعالية", "الإغلاق"]
+            : ["Setup ready", "Team briefing", "Arrivals", "Line-up", "Main arrival", "Escort", "Speeches", "Refreshments", "Group photo", "Farewell", "Close", "Wrap-up"]
         let first = now.addingTimeInterval(-(3 * 600 + 240))
         return names.enumerated().map { i, n in
             let s = first.addingTimeInterval(TimeInterval(i * 600))

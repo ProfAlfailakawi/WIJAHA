@@ -189,10 +189,18 @@ final class WijahaWristTests: XCTestCase {
         XCTAssertNil(WijahaNotificationRules.destination(["destination": "https://evil.example"]))
         XCTAssertNil(WijahaNotificationRules.destination(["destination": "../x"]))
         XCTAssertNil(WijahaNotificationRules.destination([:]))
-        for arabic in [true, false] {
-            let text = WijahaNotificationRules.reminderTitle(arabic: arabic) + WijahaNotificationRules.reminderBody(arabic: arabic)
-            XCTAssertFalse(text.contains("{"), "no placeholders to fill with someone's words")
-        }
+        // The exact words, so a change that copies the original notification's text into the reminder fails here.
+        XCTAssertEqual(WijahaNotificationRules.reminderTitle(arabic: true), "تذكير من وجاهة")
+        XCTAssertEqual(WijahaNotificationRules.reminderBody(arabic: true), "افتح التطبيق للمتابعة.")
+        XCTAssertEqual(WijahaNotificationRules.reminderTitle(arabic: false), "A reminder from WIJAHA")
+        XCTAssertEqual(WijahaNotificationRules.reminderBody(arabic: false), "Open the app to continue.")
+        XCTAssertEqual(WijahaNotificationRules.openTitle(arabic: true), "فتح")
+        XCTAssertEqual(WijahaNotificationRules.remindTitle(arabic: true), "ذكّرني بعد 10")
+        XCTAssertEqual(WijahaNotificationRules.openTitle(arabic: false), "Open")
+        XCTAssertEqual(WijahaNotificationRules.remindTitle(arabic: false), "Remind me in 10")
+        XCTAssertEqual(WijahaNotificationRules.hiddenPlaceholder(arabic: true), "إشعار جديد")
+        XCTAssertEqual(WijahaNotificationRules.hiddenPlaceholder(arabic: false), "New notification")
+        XCTAssertEqual(WijahaNotificationRules.categoryID, "WIJAHA_ALERT")
         XCTAssertEqual(WijahaNotificationRules.remindAfter, 600)
         XCTAssertEqual(WijahaNotificationRules.reminderID(for: "a/b c#1"), "wijaha.remind.abc1")
         XCTAssertEqual(WijahaNotificationRules.reminderID(for: "x"), WijahaNotificationRules.reminderID(for: "x"), "a second tap replaces the first")

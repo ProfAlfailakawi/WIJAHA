@@ -16,7 +16,7 @@ enum WijahaNotificationRules {
 
     static func openTitle(arabic: Bool) -> String { arabic ? "فتح" : "Open" }
     static func remindTitle(arabic: Bool) -> String { arabic ? "ذكّرني بعد 10" : "Remind me in 10" }
-    static let hiddenPlaceholder = "إشعار جديد"
+    static func hiddenPlaceholder(arabic: Bool) -> String { arabic ? "إشعار جديد" : "New notification" }
 
     /// The only text a reminder ever carries.
     static func reminderTitle(arabic: Bool) -> String { arabic ? "تذكير من وجاهة" : "A reminder from WIJAHA" }

@@ -13,6 +13,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // a swipe or the setting being switched off, and send any «unregister» that was waiting for a connection.
         Task { @MainActor in WijahaLive.observe(); WijahaMoments.observe(); WijahaWatchLink.shared.activate() }
         WijahaNotifications.registerCategories()
+        MainActor.assumeIsolated { WijahaNotifications.shared.installIfNeeded() }
         // Override point for customization after application launch.
         return true
     }
