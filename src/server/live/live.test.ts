@@ -23,13 +23,18 @@ const body = (over: Record<string, unknown> = {}) => ({
 // The contract with Swift
 // ---------------------------------------------------------------------------------------------------------------------
 
-test('the contract file for the Swift tests is written from this code', () => {
+// The committed file is what the Swift tests decode. This test COMPARES the server's output to it and fails on any
+// difference; it never rewrites the file by itself. After a deliberate contract change regenerate it on purpose with
+// `UPDATE_LIVE_CONTRACT=1 npm test` and commit the new file together with the Swift side.
+test('the contract file the Swift tests decode equals what this server code produces', () => {
   const registration = body();
   const parsed = parseRegistration(registration, NOW);
   assert.ok(parsed, 'the server parses the registration the app builds');
   const end = endPayload({ position: 3, total: 7, startedAtMs: NOW, arabic: true }, NOW / 1000);
   const file = path.join(process.cwd(), 'apple/NativeTests/Tests/NativeCoreTests/wijaha-live-contract.json');
-  fs.writeFileSync(file, `${JSON.stringify({ note: 'Written by src/server/live/live.test.ts. Do not edit.', registration, parsedByServer: true, end }, null, 2)}\n`);
+  const expected = `${JSON.stringify({ note: 'Written by src/server/live/live.test.ts. Do not edit.', registration, parsedByServer: true, end }, null, 2)}\n`;
+  if (process.env.UPDATE_LIVE_CONTRACT === '1') fs.writeFileSync(file, expected);
+  assert.equal(fs.readFileSync(file, 'utf8'), expected, 'the committed contract differs from the server: regenerate it deliberately with UPDATE_LIVE_CONTRACT=1');
   assert.equal(end.aps.event, 'end');
   assert.equal(end.aps['dismissal-date'], NOW / 1000);
   assert.deepEqual(Object.keys(end.aps['content-state']).sort(), ['arabic', 'phase', 'position', 'startedAt', 'total']);

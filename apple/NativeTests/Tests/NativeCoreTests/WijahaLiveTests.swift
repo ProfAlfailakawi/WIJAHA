@@ -101,3 +101,41 @@ final class WijahaLiveTests: XCTestCase {
         XCTAssertNil(WijahaLink.scenario(from: url), "a report link does not start a scenario")
     }
 }
+
+// MARK: - Which run owns the card
+
+final class WijahaLiveRunGuardTests: XCTestCase {
+    func testAClosingScreenOfAnEarlierRunCannotEndTheNextRunsCard() {
+        var g = WijahaLiveRunGuard()
+        g.begin("A")
+        XCTAssertTrue(g.finish("A"))
+        g.begin("B")
+        XCTAssertFalse(g.leave("A"), "the screen of run A closing after B began changes nothing")
+        XCTAssertTrue(g.owns("B")); XCTAssertTrue(g.canUpdate("B"))
+        XCTAssertTrue(g.leave("B"))
+        XCTAssertFalse(g.owns("B"), "once left, a late begin-task for B finds it no longer owns the card")
+    }
+
+    func testAFinishedRunKeepsItsReportCardWhenItsScreenCloses() {
+        var g = WijahaLiveRunGuard()
+        g.begin("A")
+        XCTAssertTrue(g.finish("A"))
+        XCTAssertFalse(g.finish("A"), "finishing twice is one finish")
+        XCTAssertFalse(g.leave("A"), "«report ready» keeps its few minutes")
+        XCTAssertFalse(g.canUpdate("A"), "a finished run does not move again")
+    }
+
+    func testOnlyTheCurrentRunMovesTheCard() {
+        var g = WijahaLiveRunGuard()
+        XCTAssertFalse(g.canUpdate(nil)); XCTAssertFalse(g.leave(nil)); XCTAssertFalse(g.finish(nil))
+        g.begin("A"); g.begin("B")
+        XCTAssertFalse(g.canUpdate("A")); XCTAssertFalse(g.finish("A")); XCTAssertTrue(g.canUpdate("B"))
+    }
+
+    func testResetDropsEveryRun() {
+        var g = WijahaLiveRunGuard()
+        g.begin("A"); g.reset()
+        XCTAssertFalse(g.owns("A")); XCTAssertFalse(g.canUpdate("A"))
+        XCTAssertEqual(g, WijahaLiveRunGuard())
+    }
+}
