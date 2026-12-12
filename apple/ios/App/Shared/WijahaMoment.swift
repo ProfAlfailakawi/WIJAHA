@@ -225,6 +225,9 @@ enum WijahaMomentRules {
     /// old one, because the card's attributes (run id, step names) are fixed when it is requested.
     static func needsNewCard(existingRunId: String?, run: String) -> Bool { existingRunId != nil && existingRunId != run }
 
+    /// The page came back and sent the same run again (a harmless re-sync): it keeps the start time and asks nothing a second time.
+    static func isFirstSight(previousRunId: String?, run: String) -> Bool { previousRunId != run }
+
     /// Charter rule 11 as a policy: when the person has no card (Live Activities off), the one decisive moment may become an ordinary
     /// notification, once, and never while a card for it is visible. The app does not schedule it yet (deferred); the decision is here
     /// so the wiring is one call.

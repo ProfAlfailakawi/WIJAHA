@@ -221,4 +221,10 @@ final class WijahaMomentTests: XCTestCase {
         settings.fallback.enabled = false
         XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: false, alreadyNotified: false, alertOk: true, settings: settings), .nothing)
     }
+
+    func testReSyncOfTheSameRunIsNotFirstSight() {
+        XCTAssertTrue(WijahaMomentRules.isFirstSight(previousRunId: nil, run: "ev-a-1"))
+        XCTAssertFalse(WijahaMomentRules.isFirstSight(previousRunId: "ev-a-1", run: "ev-a-1"), "no second permission question, same card")
+        XCTAssertTrue(WijahaMomentRules.isFirstSight(previousRunId: "ev-a-1", run: "ev-a-2"))
+    }
 }

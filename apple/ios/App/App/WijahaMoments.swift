@@ -90,7 +90,7 @@ enum WijahaMoments {
         all[kind] = run
         runs = all
         Task { @MainActor in
-            if message.kind == .eventDay, previous?.runId != message.runId { await askOnce() }
+            if message.kind == .eventDay, WijahaMomentRules.isFirstSight(previousRunId: previous?.runId, run: message.runId) { await askOnce() }
             await recompute()
         }
     }

@@ -81,3 +81,66 @@ export function syncEventDay(r: EventDayReading): boolean {
 export function endEventDay(runId: string): boolean {
   return post({ kind: 'eventday', op: 'end', runId });
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// What the page does about the card: a pure decision, and a small memory so the page remembers it after a route change
+// ---------------------------------------------------------------------------------------------------------------------
+
+export type PinAction = { type: 'end'; runId: string } | { type: 'sync'; runId: string };
+
+/**
+ * What to post now. Leaving the page is NOT an input: the card belongs to the person's day, not to this page, so unmounting
+ * never ends it. It ends on an explicit unpin (`planUnpin`), when the run changes (old run first), or in the app/server.
+ */
+export function planPin(i: { pinned: boolean; sentRun: string | null; runId: string; stepsRun: string; bridge: boolean; skipSync?: boolean }): PinAction[] {
+  if (!i.bridge || !i.pinned || i.stepsRun !== i.runId) return [];
+  const actions: PinAction[] = [];
+  if (i.sentRun && i.sentRun !== i.runId) actions.push({ type: 'end', runId: i.sentRun });
+  // A page that only came back to a card the app already has (same run) does not push the same sheet again.
+  if (!(i.skipSync && i.sentRun === i.runId)) actions.push({ type: 'sync', runId: i.runId });
+  return actions;
+}
+
+export function planUnpin(sentRun: string | null): PinAction[] {
+  return sentRun ? [{ type: 'end', runId: sentRun }] : [];
+}
+
+export interface PinnedRecord {
+  runId: string;
+  templateId: string;
+  startStr: string;
+  delayTotal: number;
+}
+
+const KEY = 'wj.live.pinned';
+
+function storage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function loadPinned(): PinnedRecord | null {
+  try {
+    const raw = storage()?.getItem(KEY);
+    if (!raw) return null;
+    const r = JSON.parse(raw) as Partial<PinnedRecord>;
+    if (typeof r.runId !== 'string' || typeof r.templateId !== 'string' || typeof r.startStr !== 'string' || typeof r.delayTotal !== 'number') return null;
+    return { runId: r.runId, templateId: r.templateId, startStr: r.startStr, delayTotal: r.delayTotal };
+  } catch {
+    return null;
+  }
+}
+
+export function savePinned(r: PinnedRecord | null): void {
+  try {
+    const s = storage();
+    if (!s) return;
+    if (r) s.setItem(KEY, JSON.stringify(r));
+    else s.removeItem(KEY);
+  } catch {
+    /* private mode: the card still works, the page just forgets it */
+  }
+}

@@ -136,7 +136,7 @@ scores, which emergency, any price. The server stores template id, times, delay,
   are in place and tested; the page hook for them is the next step).
 
 ## Review round 1 changes
-- The page ends the old run before syncing another, never syncs a sheet that belongs to another run, and ends the card when it unmounts.
+- The page ends the old run before syncing another and never syncs a sheet that belongs to another run. Leaving the page does NOT end the card; the pinned run is remembered (localStorage) and restored on return.
   The app makes a new card (not an update) when the run id of the same kind changes.
 - The practice simulation's begin / finish / leave / end now call the moment engine, so event day and practice never show two cards.
 - A failed, claimed or key-less event-day push backs off 30 s (5 min with no key), and an event-day store failure cannot break the

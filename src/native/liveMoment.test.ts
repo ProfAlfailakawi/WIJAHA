@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { afterEach, test } from 'node:test';
 import { buildSchedule, TEMPLATES } from '../shared/tools/live.ts';
 import { scheduleText as serverText } from '../server/live/eventDay.ts';
-import { canPin, endEventDay, momentAvailable, PIN_WINDOW_MS, runIdFor, scheduleText, syncEventDay, type MomentStep } from './liveMoment.ts';
+import { canPin, endEventDay, loadPinned, momentAvailable, PIN_WINDOW_MS, planPin, planUnpin, runIdFor, savePinned, scheduleText, syncEventDay, type MomentStep } from './liveMoment.ts';
 
 const T0 = new Date('2026-12-20T18:00:00Z');
 const template = TEMPLATES[0]!;
@@ -48,12 +48,42 @@ test('a card is offered only from six hours before the first step until the shee
 test('the page has one pin control, shown only when the bridge exists', () => {
   const page = fs.readFileSync('src/pages/tools/LivePage.tsx', 'utf8');
   assert.equal(page.match(/data-testid="live-pin"/g)?.length, 1);
-  assert.match(page, /\{canKeep && \(/);
+  assert.match(page, /\(canKeep || pinned\) && momentAvailable\(\)/);
 });
 
-test('the page ends the old run before syncing a new one and never mixes runs (source check)', () => {
+test('the planner: unmount never ends; a run change ends the old run first; unpin ends; no sync until the sheet matches the run', () => {
+  const base = { pinned: true, sentRun: null as string | null, runId: 'ev-a-1', stepsRun: 'ev-a-1', bridge: true };
+  assert.deepEqual(planPin(base), [{ type: 'sync', runId: 'ev-a-1' }]);
+  assert.deepEqual(planPin({ ...base, sentRun: 'ev-a-1' }), [{ type: 'sync', runId: 'ev-a-1' }], 'same run again is a harmless re-sync');
+  assert.deepEqual(planPin({ ...base, sentRun: 'ev-a-0' }), [{ type: 'end', runId: 'ev-a-0' }, { type: 'sync', runId: 'ev-a-1' }]);
+  assert.deepEqual(planPin({ ...base, stepsRun: 'ev-a-0', sentRun: 'ev-a-0' }), [], 'the sheet still belongs to the old run');
+  assert.deepEqual(planPin({ ...base, pinned: false, sentRun: 'ev-a-1' }), [], 'not pinned: nothing is posted (no end on unmount either)');
+  assert.deepEqual(planPin({ ...base, bridge: false }), []);
+  assert.deepEqual(planPin({ ...base, sentRun: 'ev-a-1', skipSync: true }), [], 'back on the page: the app already has this sheet');
+  assert.deepEqual(planPin({ ...base, sentRun: 'ev-a-0', skipSync: true }), [{ type: 'end', runId: 'ev-a-0' }, { type: 'sync', runId: 'ev-a-1' }]);
+  assert.deepEqual(planUnpin('ev-a-1'), [{ type: 'end', runId: 'ev-a-1' }]);
+  assert.deepEqual(planUnpin(null), []);
+});
+
+test('the pinned run is remembered across a route change, safely', () => {
+  const mem = new Map<string, string>();
+  g.window = { localStorage: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) } };
+  assert.equal(loadPinned(), null);
+  savePinned({ runId: 'ev-a-1', templateId: 'official-reception', startStr: '2026-12-20T21:00', delayTotal: 10 });
+  assert.deepEqual(loadPinned(), { runId: 'ev-a-1', templateId: 'official-reception', startStr: '2026-12-20T21:00', delayTotal: 10 });
+  mem.set('wj.live.pinned', '{"runId":5}');
+  assert.equal(loadPinned(), null, 'junk is ignored');
+  savePinned(null);
+  assert.equal(mem.size, 0);
+  g.window = { get localStorage(): never { throw new Error('private mode'); } };
+  assert.doesNotThrow(() => savePinned({ runId: 'x', templateId: 'y', startStr: 'z', delayTotal: 0 }));
+  assert.equal(loadPinned(), null);
+});
+
+test('the page does not end the card when it unmounts, and restores the pin when it comes back (source check)', () => {
   const page = fs.readFileSync('src/pages/tools/LivePage.tsx', 'utf8');
-  assert.match(page, /stepsRun !== runId\) return;/);
-  assert.match(page, /sentRun\.current !== runId\) endEventDay\(sentRun\.current\);\n\s+sentRun\.current = runId;/);
-  assert.match(page, /\(\) => \{ if \(sentRun\.current\) endEventDay\(sentRun\.current\); \}, \[\]/);
+  assert.equal(/useEffect\(\(\) => \(\) =>/.test(page), false, 'no unmount cleanup that could end the card');
+  assert.match(page, /planPin\(\{ pinned, sentRun: sentRun\.current, runId, stepsRun/);
+  assert.match(page, /useState\(\(\) => saved\.current\?\.runId === runIdFor\(templateId, startStr\)\)/);
+  assert.match(page, /savePinned\(pinned \?/);
 });
