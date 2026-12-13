@@ -24,6 +24,7 @@ public class WijahaEventDayPlugin extends Plugin {
     private static final String PREFS = "wijaha.eventday";
     private static final String API = "https://wijaha.web.app/api/live-activity/eventday/register";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private static final Object OP_LOCK = new Object();
 
     @PluginMethod public void syncEventDay(PluginCall call) {
         if (Build.VERSION.SDK_INT >= 33 && !WijahaLiveNotice.allowed(getContext())) {
@@ -46,20 +47,27 @@ public class WijahaEventDayPlugin extends Plugin {
             String schedule = call.getString("schedule", "");
             if (!WijahaLiveLogic.safeId(runId) || template.isEmpty() || schedule.isEmpty()) { call.reject("Invalid event-day card"); return; }
             android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            String activityId = runId.equals(prefs.getString("sourceRunId", "")) ? prefs.getString("activityId", "") : "";
-            boolean sameEvent = !activityId.isEmpty();
-            if (activityId.isEmpty()) activityId = java.util.UUID.randomUUID().toString();
-            String previous = prefs.getString("registration", null);
+            final long generation;
+            final String activityId, previous;
+            final boolean sameEvent;
+            synchronized (OP_LOCK) {
+                generation = prefs.getLong("operationGeneration", 0) + 1;
+                String existingActivityId = runId.equals(prefs.getString("sourceRunId", "")) ? prefs.getString("activityId", "") : "";
+                sameEvent = !existingActivityId.isEmpty();
+                activityId = sameEvent ? existingActivityId : java.util.UUID.randomUUID().toString();
+                previous = prefs.getString("registration", null);
+                body.put("activityId", activityId); body.put("templateId", template); body.put("schedule", schedule);
+                body.put("delayMin", call.getInt("delayMin", 0)); body.put("emergency", call.getBoolean("emergency", false));
+                body.put("arabic", call.getBoolean("arabic", true)); body.put("others", 0); body.put("alertOk", false);
+                android.content.SharedPreferences.Editor edit = prefs.edit().putLong("operationGeneration", generation)
+                    .putString("registration", body.toString()).putString("sourceRunId", runId).putString("activityId", activityId)
+                    .putBoolean("remoteActive", false);
+                if (!sameEvent) edit.putString("key", eventKey(activityId)).putLong("revision", 0).remove("eventAt").remove("hiddenKey");
+                edit.apply();
+            }
             if (!sameEvent && previous != null) IO.execute(() -> unregisterRegistration(context, previous));
-            body.put("activityId", activityId); body.put("templateId", template); body.put("schedule", schedule);
-            body.put("delayMin", call.getInt("delayMin", 0)); body.put("emergency", call.getBoolean("emergency", false));
-            body.put("arabic", call.getBoolean("arabic", true)); body.put("others", 0); body.put("alertOk", false);
-            android.content.SharedPreferences.Editor edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString("registration", body.toString()).putString("sourceRunId", runId).putString("activityId", activityId)
-                .putBoolean("remoteActive", false);
-            if (!sameEvent) edit.putString("key", eventKey(activityId)).putLong("revision", 0).remove("eventAt").remove("hiddenKey");
-            edit.apply();
             FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+                if (!isCurrent(prefs, generation)) { call.resolve(); return; }
                 if (!task.isSuccessful() || task.getResult() == null) { call.reject("Push registration unavailable"); return; }
                 String token = task.getResult();
                 String deviceKey = deviceKey(getContext());
@@ -67,11 +75,18 @@ public class WijahaEventDayPlugin extends Plugin {
                 catch (Exception invalid) { call.reject("Push registration unavailable"); return; }
                 IO.execute(() -> {
                     try {
+                        if (!isCurrent(prefs, generation)) { call.resolve(); return; }
                         boolean remote = postRegistration(body);
                         if (remote) {
-                            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("remoteActive", true).apply();
-                            if (WijahaLiveNotice.allowed(context)) WijahaEventDayFcmService.showPinned(context, call.getBoolean("arabic", true));
-                            call.resolve();
+                            boolean current;
+                            synchronized (OP_LOCK) {
+                                current = isCurrent(prefs, generation);
+                                if (current) {
+                                    prefs.edit().putBoolean("remoteActive", true).apply();
+                                    if (WijahaLiveNotice.allowed(context)) WijahaEventDayFcmService.showPinned(context, call.getBoolean("arabic", true));
+                                }
+                            }
+                            if (current) call.resolve(); else { unregisterRegistration(context, body.toString()); call.resolve(); }
                         } else call.reject("Event-day sync unavailable");
                     } catch (Exception network) { call.reject("Event-day sync unavailable"); }
                 });
@@ -107,22 +122,42 @@ public class WijahaEventDayPlugin extends Plugin {
     static void refreshRegistration(Context context, String token) {
         if (token == null || token.length() < 80 || token.length() > 4096) return;
         android.content.SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String raw = p.getString("registration", null); if (raw == null) return;
+        final String raw;
+        final long generation;
+        synchronized (OP_LOCK) { raw = p.getString("registration", null); generation = p.getLong("operationGeneration", 0); }
+        if (raw == null) return;
         IO.execute(() -> {
             try {
+                if (!isCurrent(p, generation)) return;
                 JSONObject body = new JSONObject(raw).put("token", "").put("androidToken", token).put("androidDeviceKey", deviceKey(context));
-                postRegistration(body);
+                if (postRegistration(body) && !isCurrent(p, generation)) unregisterRegistration(context, raw);
             } catch (Exception ignored) { }
         });
     }
 
     static void stopFromNotification(Context context) {
         android.content.SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String key = p.getString("key", ""), raw = p.getString("registration", null);
-        p.edit().remove("registration").remove("activityId").remove("sourceRunId").putBoolean("remoteActive", false).putString("hiddenKey", key).apply();
-        WijahaEventDayFcmService.cancel(context);
+        String key, raw;
+        synchronized (OP_LOCK) {
+            nextGeneration(p);
+            key = p.getString("key", ""); raw = p.getString("registration", null);
+            p.edit().remove("registration").remove("activityId").remove("sourceRunId").putBoolean("remoteActive", false).putString("hiddenKey", key).apply();
+            WijahaEventDayFcmService.cancel(context);
+        }
         if (raw == null) return;
         IO.execute(() -> unregisterRegistration(context, raw));
+    }
+
+    private static long nextGeneration(android.content.SharedPreferences prefs) {
+        synchronized (OP_LOCK) {
+            long generation = prefs.getLong("operationGeneration", 0) + 1;
+            prefs.edit().putLong("operationGeneration", generation).apply();
+            return generation;
+        }
+    }
+
+    private static boolean isCurrent(android.content.SharedPreferences prefs, long generation) {
+        synchronized (OP_LOCK) { return prefs.getLong("operationGeneration", 0) == generation; }
     }
 
     private static void unregisterRegistration(Context context, String raw) {
