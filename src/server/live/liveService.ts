@@ -187,7 +187,10 @@ export function createLiveService(deps: LiveDeps) {
 
   async function registerEventDay(input: EventRegistration): Promise<RegisterResult> {
     const store = deps.eventDay;
-    if (!store || (!deps.apns.configured() && !deps.fcm?.configured()) || !deps.booker.configured()) return 'idle';
+    if (!store || !deps.booker.configured()) return 'idle';
+    const apnsReady = Boolean(input.token) && deps.apns.configured();
+    const fcmReady = Boolean(input.androidToken) && deps.fcm?.configured() === true;
+    if (!apnsReady && !fcmReady) return 'idle';
     const id = eventCardId(input.activityId);
     const t = now();
     if ((await store.count()) >= EVENTDAY_MAX_CARDS) {
@@ -196,8 +199,8 @@ export function createLiveService(deps: LiveDeps) {
     }
     const nextAt = firstWakeAt(input.steps, t);
     await store.upsert({
-      id, token: input.token, templateId: input.templateId, steps: input.steps, delayMin: input.delayMin,
-      androidToken: input.androidToken ?? null, androidDeviceHash: input.androidDeviceHash ?? null, revision: 0,
+      id, token: apnsReady ? input.token : '', templateId: input.templateId, steps: input.steps, delayMin: input.delayMin,
+      androidToken: fcmReady ? input.androidToken ?? null : null, androidDeviceHash: fcmReady ? input.androidDeviceHash ?? null : null, revision: 0,
       emergency: input.emergency, arabic: input.arabic, others: input.others, alertOk: input.alertOk,
       nextAt, alerted: false, createdAt: t, usedAt: t, attempts: 0, claimUntil: 0,
     });

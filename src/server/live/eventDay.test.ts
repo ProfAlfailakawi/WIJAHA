@@ -310,6 +310,12 @@ test('without pushes, wake-ups or the store, nothing is kept', async () => {
   assert.equal(h.rows.size, 0);
 });
 
+test('an Android token is not reported active while its FCM feature flag is off', async () => {
+  const h = harness({ configured: true });
+  assert.equal(await h.service.registerEventDay(reg({ token: '', androidToken: 'F'.repeat(120), androidDeviceKey: 'a'.repeat(64) })), 'idle');
+  assert.equal(h.rows.size, 0);
+});
+
 test('a registration still succeeds when the booking fails', async () => {
   const h = harness({ bookOk: false });
   assert.equal(await h.service.registerEventDay(reg()), 'ok');
