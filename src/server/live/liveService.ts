@@ -36,6 +36,8 @@ import {
   type EventRow,
 } from './eventDay.ts';
 import type { ApnsSender } from './apns.ts';
+import type { FcmSender } from './fcm.ts';
+import { eventDayFcmData } from './fcm.ts';
 import type { WakeBooker } from './cloudTasks.ts';
 
 /**
@@ -46,12 +48,13 @@ export interface EventDayStore {
   count(): Promise<number>;
   upsert(row: EventRow): Promise<void>;
   removeIfToken(id: string, token: string): Promise<boolean>;
+  removeIfDeviceHash(id: string, deviceHash: string): Promise<boolean>;
   removeMany(ids: string[]): Promise<void>;
   /** Rows whose `nextAt` has come (and is not 0), or that were created before `createdBefore`; oldest `nextAt` first. */
   due(nextBefore: number, createdBefore: number, limit: number): Promise<EventRow[]>;
   claim(id: string, now: number, until: number): Promise<boolean>;
   /** After a successful update push: the next time, and that the one sound was made when it was. */
-  advance(id: string, nextAt: number, alerted: boolean): Promise<void>;
+  advance(id: string, nextAt: number, alerted: boolean, revision?: number): Promise<void>;
   release(id: string, attempts: number): Promise<void>;
   /** The earliest `nextAt` of any row still waiting for a push; null when none. */
   earliestNextAt(): Promise<number | null>;
@@ -78,6 +81,7 @@ export type LiveDeps = {
   /** Optional: without it the event-day card is not served (register answers `idle`). */
   eventDay?: EventDayStore;
   apns: ApnsSender;
+  fcm?: FcmSender;
   booker: WakeBooker;
   now?: () => number;
   /** Bounds the booking inside a registration request. */
@@ -183,7 +187,7 @@ export function createLiveService(deps: LiveDeps) {
 
   async function registerEventDay(input: EventRegistration): Promise<RegisterResult> {
     const store = deps.eventDay;
-    if (!store || !deps.apns.configured() || !deps.booker.configured()) return 'idle';
+    if (!store || (!deps.apns.configured() && !deps.fcm?.configured()) || !deps.booker.configured()) return 'idle';
     const id = eventCardId(input.activityId);
     const t = now();
     if ((await store.count()) >= EVENTDAY_MAX_CARDS) {
@@ -193,6 +197,7 @@ export function createLiveService(deps: LiveDeps) {
     const nextAt = firstWakeAt(input.steps, t);
     await store.upsert({
       id, token: input.token, templateId: input.templateId, steps: input.steps, delayMin: input.delayMin,
+      androidToken: input.androidToken ?? null, androidDeviceHash: input.androidDeviceHash ?? null, revision: 0,
       emergency: input.emergency, arabic: input.arabic, others: input.others, alertOk: input.alertOk,
       nextAt, alerted: false, createdAt: t, usedAt: t, attempts: 0, claimUntil: 0,
     });
@@ -203,6 +208,10 @@ export function createLiveService(deps: LiveDeps) {
 
   async function unregisterEventDay(activityId: string, token: string): Promise<void> {
     await deps.eventDay?.removeIfToken(eventCardId(activityId), token);
+  }
+
+  async function unregisterAndroidEventDay(activityId: string, deviceHash: string): Promise<void> {
+    await deps.eventDay?.removeIfDeviceHash(eventCardId(activityId), deviceHash);
   }
 
   /** The event-day half of a wake-up: pushes what is due, and answers when the next wake-up is needed (null: none). */
@@ -225,24 +234,29 @@ export function createLiveService(deps: LiveDeps) {
       const action = planEventRow(row, t);
       if (action.kind === 'wait') return;
       if (!(await store.claim(row.id, t, t + 60_000))) { backoff = Math.max(backoff, 30_000); return; }
-      const result = await deps.apns.send(row.token, action.payload, action.priority);
-      if (result.sent || result.dead) {
-        if (!result.sent || action.kind === 'end') {
+      const apns = row.token ? await deps.apns.send(row.token, action.payload, action.priority) : { sent: false, reason: 'APNS_NOT_CONFIGURED' };
+      const nextRevision = (row.revision ?? 0) + 1;
+      const fcmData = deps.fcm && row.androidToken ? eventDayFcmData(row, action, nextRevision, t + 15 * 60_000) : null;
+      const fcm = fcmData && deps.fcm ? await deps.fcm.send(row.androidToken!, fcmData, action.priority === 10) : { sent: false, reason: 'FCM_NOT_CONFIGURED' };
+      const sent = apns.sent || fcm.sent;
+      const dead = (!row.token || apns.dead) && (!row.androidToken || fcm.dead);
+      if (sent || dead) {
+        if (!sent || action.kind === 'end') {
           drop.push(row.id);
-          if (result.sent) ended += 1;
+          if (sent && action.kind === 'end') ended += 1;
           return;
         }
         pushed += 1;
-        await store.advance(row.id, action.ev.nextAtMs ?? 0, row.alerted || action.kind === 'alert');
+        await store.advance(row.id, action.ev.nextAtMs ?? 0, row.alerted || action.kind === 'alert', nextRevision);
         return;
       }
-      if (result.reason === 'APNS_NOT_CONFIGURED') { await store.release(row.id, row.attempts); backoff = Math.max(backoff, 300_000); return; }
+      if (apns.reason === 'APNS_NOT_CONFIGURED' && fcm.reason === 'FCM_NOT_CONFIGURED') { await store.release(row.id, row.attempts); backoff = Math.max(backoff, 300_000); return; }
       failed += 1;
       backoff = Math.max(backoff, 30_000);
       const attempts = row.attempts + 1;
       if (attempts >= EVENTDAY_MAX_ATTEMPTS) drop.push(row.id);
       else await store.release(row.id, attempts);
-      warn(`[LiveActivity] event-day push failed: ${result.reason}`);
+      warn(`[LiveActivity] event-day push failed: ${apns.reason || fcm.reason}`);
     };
     for (let i = 0; i < rows.length; i += 8) await Promise.all(rows.slice(i, i + 8).map(send));
     if (drop.length) await store.removeMany(drop);
@@ -253,7 +267,7 @@ export function createLiveService(deps: LiveDeps) {
     return { pushed, ended, failed, next };
   }
 
-  return { register, unregister, wake, registerEventDay, unregisterEventDay };
+  return { register, unregister, wake, registerEventDay, unregisterEventDay, unregisterAndroidEventDay };
 }
 
 export type LiveService = ReturnType<typeof createLiveService>;

@@ -48,14 +48,17 @@ Table: `live_activity_cards` (migration `0002_live_activity_cards`). Free tier o
 
 ## Android
 
-`WijahaLivePlugin` + `WijahaLiveNotice` (src in `google/android/.../wijahaos/app`): a local ongoing notification
-driven by the practice page (`src/native/liveSimulation.ts`, Android only). Chronometer, step bar, «افتح» /
-«شاهد التقرير» / «إخفاء», private on a locked screen with a public version showing only the state, silent, times out
-by itself at 45 minutes, cancelled on a fresh launch. The POST_NOTIFICATIONS permission is checked before every
-post and asked once, at the first run. Promoted ongoing (Android 16 Live Updates) is requested where the system
-grants it. No server involvement. The Gradle CI job compiled and linted it, and the pure logic's JUnit test
-(`WijahaLiveLogicTest`) ran there. Not exercised on a device or emulator. Follow-up: the notification's small icon reuses
-the launcher foreground (no new image assets, logos are frozen); a dedicated monochrome status-bar icon would be better.
+The practice notification remains local and client-driven. The event-day card now uses FCM data-only updates from the same
+server schedule as iPhone (`WijahaEventDayPlugin`, `WijahaEventDayFcmService`, and `src/server/live/fcm.ts`). It is user-pinned
+only; nothing starts while the app is closed. Android stores a random per-install proof locally; the server stores its hash,
+the FCM token and a monotonic revision. Payloads contain fixed phase/index/count/language values only, never names, template
+titles, venue, or free text. A single private notification ID is updated and ends with the server schedule. The feature flag
+`WIJAHA_ANDROID_LIVE_FCM` is off by default; the owner deploys the server and applies migration `0004_eventday_android_fcm`
+before enabling it. Android event-day alerts stay quiet until a user-facing alert preference exists. Version 1.0.3 / versionCode 5.
+
+The small notification icon is a dedicated monochrome vector. `google-services.json` remains local/ignored and is not committed.
+CI compiles Android; local Android Gradle was not run. No real-device, Doze, FCM-delivery, screenshot, or Google Play validation
+was performed. The local practice notification's device validation is also still outstanding.
 
 ## Tests
 
@@ -74,8 +77,8 @@ script was not run.
 
 ## Not applicable (and why)
 
-- Server-driven updates while the app is closed: a simulation is a conversation with the app on screen. There is no
-  event the server could report that the app does not already know, so no push-to-update path is built.
+- Server-driven updates while the app is closed apply only to the user-pinned event-day card. Practice simulation remains
+  a conversation with the app on screen and has no push-to-update path.
 - Push-to-start: nothing on the server starts a simulation.
 - Mac app: Live Activities do not exist on macOS (the Mac mirrors iPhone activities in the menu bar by itself).
   `WMacSupport.swift` only had its `begin` signature kept in step.
@@ -92,7 +95,7 @@ script was not run.
 3. Deploy ONLY with `gcloud builds submit --config cloudbuild.yaml` (freeze-and-snapshot), passing the env through
    `_DEPLOY_FLAGS` as the script prints. The env list inside it is joined with `^#^`, not `^@^`: the trigger account's
    email contains an `@`, which would split the value. A plain `gcloud run services update` can lose writes.
-4. Next Apple build number must exceed 2026121104 (release tooling overrides build numbers). Android versionCode is 3.
+4. Next Apple build number must exceed 2026121104 (release tooling overrides build numbers). Android versionCode is 5.
 
 # Phase 5: moment cards (event day, plan, exam)
 
@@ -132,7 +135,7 @@ scores, which emergency, any price. The server stores template id, times, delay,
 - A card can be pinned at most six hours before the first step (the system ends a card after eight hours); a longer wait is not
   pinned. The practice simulation's own card carries no «+N» chip (its state is under the server contract); it is ended when the
   event-day card outranks it.
-- Android is pending the owner's §8.6 decision; plan and exam cards have no page trigger in this PR (the Swift side, the widget and the rules
+- Plan and exam cards have no page trigger in this PR (the Swift side, the widget and the rules
   are in place and tested; the page hook for them is the next step).
 
 ## Review round 1 changes

@@ -51,7 +51,7 @@ export type EventReading = {
   alertOk: boolean;
 };
 
-export type EventRegistration = EventReading & { activityId: string; token: string };
+export type EventRegistration = EventReading & { activityId: string; token: string; androidToken?: string; androidDeviceHash?: string };
 
 const TOKEN = /^[a-f0-9]{16,200}$/;
 const ACTIVITY = /^[A-Za-z0-9-]{8,64}$/;
@@ -86,8 +86,12 @@ export function parseEventRegistration(body: unknown, now: number): EventRegistr
   if (!body || typeof body !== 'object') return null;
   const b = body as Record<string, unknown>;
   const token = typeof b.token === 'string' ? b.token.toLowerCase() : '';
+  const androidToken = typeof b.androidToken === 'string' ? b.androidToken.trim() : '';
+  const androidDeviceKey = typeof b.androidDeviceKey === 'string' ? b.androidDeviceKey.trim() : '';
   const activityId = typeof b.activityId === 'string' ? b.activityId : '';
-  if (!TOKEN.test(token) || !ACTIVITY.test(activityId)) return null;
+  const validAndroid = androidToken.length >= 80 && androidToken.length <= 4096 && /^[A-Za-z0-9_:-]+$/.test(androidToken)
+    && /^[a-f0-9]{48,128}$/.test(androidDeviceKey);
+  if ((!TOKEN.test(token) && !validAndroid) || (androidToken && !validAndroid) || !ACTIVITY.test(activityId)) return null;
   const template = templateById(b.templateId);
   const steps = parseSchedule(b.schedule);
   if (!template || !steps || steps.length !== template.steps.length) return null;
@@ -105,7 +109,8 @@ export function parseEventRegistration(body: unknown, now: number): EventRegistr
   const arabic = flag(b.arabic);
   const alertOk = flag(b.alertOk);
   if (delayMin === null || others === null || emergency === null || arabic === null || alertOk === null) return null;
-  return { activityId, token, templateId: template.id, steps, delayMin, emergency, arabic, others, alertOk };
+  return { activityId, token: TOKEN.test(token) ? token : '', ...(validAndroid ? { androidToken, androidDeviceHash: createHash('sha256').update(androidDeviceKey).digest('hex') } : {}),
+    templateId: template.id, steps, delayMin, emergency, arabic, others, alertOk };
 }
 
 export const eventCardId = (activityId: string): string => createHash('sha256').update(`eventday:${activityId}`).digest('hex');
@@ -206,6 +211,9 @@ export function eventEndPayload(reading: EventReading, ev: EventEvaluation, nowS
 export type EventRow = EventReading & {
   id: string;
   token: string;
+  androidToken?: string | null;
+  androidDeviceHash?: string | null;
+  revision?: number;
   /** When the state changes next; 0 once there is nothing left to push. */
   nextAt: number;
   alerted: boolean;

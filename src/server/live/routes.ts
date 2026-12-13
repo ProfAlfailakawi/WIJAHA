@@ -22,6 +22,8 @@ import { createApnsSender } from './apns.ts';
 import { createWakeBooker } from './cloudTasks.ts';
 import { createLiveStore } from './liveStore.ts';
 import { createEventDayStore } from './eventDayStore.ts';
+import { createFcmSender } from './fcm.ts';
+import { createHash } from 'node:crypto';
 
 export type LiveRouteOptions = {
   isFrozen: () => boolean;
@@ -34,7 +36,7 @@ const tooMany = { ok: false, error: 'Too many requests' };
 
 export function registerLiveActivityRoutes(app: Express, options: LiveRouteOptions) {
   const env = options.env ?? process.env;
-  const service = options.service ?? createLiveService({ store: createLiveStore(), eventDay: createEventDayStore(), apns: createApnsSender(env), booker: createWakeBooker(env) });
+  const service = options.service ?? createLiveService({ store: createLiveStore(), eventDay: createEventDayStore(), apns: createApnsSender(env), fcm: createFcmSender({ enabled: () => env.WIJAHA_ANDROID_LIVE_FCM === '1', projectId: () => env.WIJAHA_FCM_PROJECT_ID?.trim() || env.GOOGLE_CLOUD_PROJECT?.trim() || '' }), booker: createWakeBooker(env) });
   const json = express.json({ limit: '4kb' });
   const noStore = (res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -94,7 +96,7 @@ export function registerLiveActivityRoutes(app: Express, options: LiveRouteOptio
         res.setHeader('Retry-After', '600');
         return void res.status(429).json({ ok: false, error: 'Try again later' });
       }
-      res.json({ ok: true });
+      res.json({ ok: true, remote: result !== 'idle' });
     } catch (error) {
       console.warn('[LiveActivity] event-day register failed:', error instanceof Error ? error.message : error);
       res.status(503).json({ ok: false, error: 'Unavailable' });
@@ -111,6 +113,21 @@ export function registerLiveActivityRoutes(app: Express, options: LiveRouteOptio
       res.json({ ok: true });
     } catch (error) {
       console.warn('[LiveActivity] event-day unregister failed:', error instanceof Error ? error.message : error);
+      res.status(503).json({ ok: false, error: 'Unavailable' });
+    }
+  });
+
+  app.post('/api/live-activity/eventday/android-unregister', unregisterLimiter, json, async (req: Request, res: Response) => {
+    noStore(res);
+    if (options.isFrozen()) return frozen(res);
+    const activityId = typeof req.body?.activityId === 'string' ? req.body.activityId : '';
+    const key = typeof req.body?.androidDeviceKey === 'string' ? req.body.androidDeviceKey : '';
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(activityId) || !/^[a-f0-9]{48,128}$/.test(key)) return void res.status(400).json({ ok: false, error: 'Invalid request' });
+    try {
+      await service.unregisterAndroidEventDay(activityId, createHash('sha256').update(key).digest('hex'));
+      res.json({ ok: true });
+    } catch (error) {
+      console.warn('[LiveActivity] Android event-day unregister failed:', error instanceof Error ? error.message : error);
       res.status(503).json({ ok: false, error: 'Unavailable' });
     }
   });
