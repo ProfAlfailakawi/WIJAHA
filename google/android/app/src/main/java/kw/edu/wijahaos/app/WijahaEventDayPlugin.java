@@ -40,21 +40,25 @@ public class WijahaEventDayPlugin extends Plugin {
     private void register(PluginCall call) {
         final JSONObject body = new JSONObject();
         try {
+            Context context = getContext();
             String runId = call.getString("runId", "");
             String template = call.getString("templateId", "");
             String schedule = call.getString("schedule", "");
             if (!WijahaLiveLogic.safeId(runId) || template.isEmpty() || schedule.isEmpty()) { call.reject("Invalid event-day card"); return; }
-            android.content.SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             String activityId = runId.equals(prefs.getString("sourceRunId", "")) ? prefs.getString("activityId", "") : "";
+            boolean sameEvent = !activityId.isEmpty();
             if (activityId.isEmpty()) activityId = java.util.UUID.randomUUID().toString();
+            String previous = prefs.getString("registration", null);
+            if (!sameEvent && previous != null) IO.execute(() -> unregisterRegistration(context, previous));
             body.put("activityId", activityId); body.put("templateId", template); body.put("schedule", schedule);
             body.put("delayMin", call.getInt("delayMin", 0)); body.put("emergency", call.getBoolean("emergency", false));
             body.put("arabic", call.getBoolean("arabic", true)); body.put("others", 0); body.put("alertOk", false);
-            Context context = getContext();
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("registration", body.toString())
-                .putString("sourceRunId", runId).putString("activityId", activityId)
-                .putString("key", eventKey(activityId)).putLong("revision", 0).putLong("eventAt", System.currentTimeMillis())
-                .putBoolean("remoteActive", false).remove("hiddenKey").apply();
+            android.content.SharedPreferences.Editor edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString("registration", body.toString()).putString("sourceRunId", runId).putString("activityId", activityId)
+                .putBoolean("remoteActive", false);
+            if (!sameEvent) edit.putString("key", eventKey(activityId)).putLong("revision", 0).remove("eventAt").remove("hiddenKey");
+            edit.apply();
             FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
                 if (!task.isSuccessful() || task.getResult() == null) { call.reject("Push registration unavailable"); return; }
                 String token = task.getResult();
@@ -118,18 +122,20 @@ public class WijahaEventDayPlugin extends Plugin {
         p.edit().remove("registration").remove("activityId").remove("sourceRunId").putBoolean("remoteActive", false).putString("hiddenKey", key).apply();
         WijahaEventDayFcmService.cancel(context);
         if (raw == null) return;
-        IO.execute(() -> {
-            try {
-                JSONObject registration = new JSONObject(raw);
-                String activityId = registration.optString("activityId", "");
-                if (!activityId.matches("[A-Za-z0-9-]{8,64}")) return;
-                JSONObject body = new JSONObject().put("activityId", activityId).put("androidDeviceKey", deviceKey(context));
-                HttpURLConnection connection = (HttpURLConnection) new URL("https://wijaha.web.app/api/live-activity/eventday/android-unregister").openConnection();
-                connection.setRequestMethod("POST"); connection.setConnectTimeout(8000); connection.setReadTimeout(8000); connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type", "application/json"); connection.getOutputStream().write(body.toString().getBytes(StandardCharsets.UTF_8));
-                connection.getResponseCode(); connection.disconnect();
-            } catch (Exception ignored) { }
-        });
+        IO.execute(() -> unregisterRegistration(context, raw));
+    }
+
+    private static void unregisterRegistration(Context context, String raw) {
+        try {
+            JSONObject registration = new JSONObject(raw);
+            String activityId = registration.optString("activityId", "");
+            if (!activityId.matches("[A-Za-z0-9-]{8,64}")) return;
+            JSONObject body = new JSONObject().put("activityId", activityId).put("androidDeviceKey", deviceKey(context));
+            HttpURLConnection connection = (HttpURLConnection) new URL("https://wijaha.web.app/api/live-activity/eventday/android-unregister").openConnection();
+            connection.setRequestMethod("POST"); connection.setConnectTimeout(8000); connection.setReadTimeout(8000); connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json"); connection.getOutputStream().write(body.toString().getBytes(StandardCharsets.UTF_8));
+            connection.getResponseCode(); connection.disconnect();
+        } catch (Exception ignored) { }
     }
 
     private static boolean postRegistration(JSONObject body) throws Exception {
