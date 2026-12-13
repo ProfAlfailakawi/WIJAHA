@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { applyDelay, buildSchedule, statusAt, TEMPLATES } from '../../shared/tools/live.ts';
 import {
@@ -11,6 +12,7 @@ import {
 import { createLiveService, type EventDayStore, type LiveStore } from './liveService.ts';
 import { fallbackWakeAt } from './liveCard.ts';
 import type { ApnsResult, ApnsSender } from './apns.ts';
+import type { FcmSender, LiveFcmData } from './fcm.ts';
 
 const MIN = 60_000;
 const T0 = 1_800_000_000_000; // the event itself (a whole minute)
@@ -102,6 +104,15 @@ test('a registration is accepted whole or refused whole', () => {
   const sneaky = parseEventRegistration(wire({ stepTitles: 'step names', guest: 'x', email: 'a@b.c', emergencyKind: 'medical' }), NOW) as object;
   for (const key of ['stepTitles', 'guest', 'email', 'emergencyKind']) assert.equal(key in sneaky, false, `${key} is never kept`);
   assert.equal(EVENTDAY_PIN_WINDOW_MS, 6 * 3_600_000);
+});
+
+test('Android event-day registration is accepted with a per-install proof and stores only its hash', () => {
+  const key = 'a'.repeat(64);
+  const parsed = parseEventRegistration(wire({ token: '', androidToken: 'F'.repeat(120), androidDeviceKey: key }), NOW);
+  assert.ok(parsed);
+  assert.equal(parsed.token, '');
+  assert.equal(parsed.androidDeviceHash, createHash('sha256').update(key).digest('hex'));
+  assert.equal(parseEventRegistration(wire({ token: '', androidToken: 'bad', androidDeviceKey: key }), NOW), null);
 });
 
 test('the card id is its own: a practice card with the same activity id does not collide', async () => {
@@ -227,12 +238,13 @@ function memory() {
     async count() { return rows.size; },
     async upsert(r) { const old = rows.get(r.id); rows.set(r.id, { ...r, createdAt: old?.createdAt ?? r.createdAt, alerted: old?.alerted ?? false, attempts: 0, claimUntil: 0 }); },
     async removeIfToken(id, token) { const r = rows.get(id); if (r && r.token === token) { rows.delete(id); return true; } return false; },
+    async removeIfDeviceHash(id, deviceHash) { const r = rows.get(id); if (r && r.androidDeviceHash === deviceHash) { rows.delete(id); return true; } return false; },
     async removeMany(ids) { ids.forEach((id) => rows.delete(id)); },
     async due(nextBefore, createdBefore, limit) {
       return [...rows.values()].filter((r) => (r.nextAt > 0 && r.nextAt <= nextBefore) || r.createdAt <= createdBefore).sort((a, b) => a.nextAt - b.nextAt).slice(0, limit);
     },
     async claim(id, now, until) { const r = rows.get(id); if (!r || r.claimUntil > now) return false; r.claimUntil = until; return true; },
-    async advance(id, nextAt, alerted) { const r = rows.get(id); if (r) { r.nextAt = nextAt; r.alerted = alerted; r.attempts = 0; r.claimUntil = 0; } },
+    async advance(id, nextAt, alerted, revision) { const r = rows.get(id); if (r) { r.nextAt = nextAt; r.alerted = alerted; if (revision !== undefined) r.revision = revision; r.attempts = 0; r.claimUntil = 0; } },
     async release(id, attempts) { const r = rows.get(id); if (r) { r.claimUntil = 0; r.attempts = attempts; } },
     async earliestNextAt() { const all = [...rows.values()].map((r) => r.nextAt).filter((n) => n > 0); return all.length ? Math.min(...all) : null; },
     async purgeOlderThan(createdBefore) { for (const [id, r] of rows) if (r.createdAt <= createdBefore) rows.delete(id); },
@@ -245,7 +257,7 @@ const idle: LiveStore = {
   async claim() { return true; }, async release() {}, async oldestUsedAt() { return null; }, async purgeOlderThan() {},
 };
 
-function harness(opts: { result?: () => ApnsResult; configured?: boolean; bookOk?: boolean; noEventDay?: boolean } = {}) {
+function harness(opts: { result?: () => ApnsResult; configured?: boolean; bookOk?: boolean; noEventDay?: boolean; fcm?: FcmSender } = {}) {
   const { rows, store } = memory();
   const sent: Array<{ token: string; payload: any; priority: number }> = [];
   const booked: number[] = [];
@@ -255,19 +267,36 @@ function harness(opts: { result?: () => ApnsResult; configured?: boolean; bookOk
     async send(token, payload, priority) { sent.push({ token, payload, priority }); return opts.result ? opts.result() : { sent: true }; },
   };
   const service = createLiveService({
-    store: idle, eventDay: opts.noEventDay ? undefined : store, apns, now: () => clock, warn: () => {},
+    store: idle, eventDay: opts.noEventDay ? undefined : store, apns, fcm: opts.fcm, now: () => clock, warn: () => {},
     booker: { configured: () => opts.configured !== false, async book(at) { booked.push(at); return opts.bookOk !== false; } },
   });
   return { rows, sent, booked, service, at: (ms: number) => { clock = ms; } };
 }
+
+test('an Android-only pin advances from the existing event wake chain through the injected FCM sender', async () => {
+  const sent: LiveFcmData[] = [];
+  const fcm: FcmSender = { configured: () => true, async send(_token, data) { sent.push(data); return { sent: true }; } };
+  const h = harness({ configured: true, fcm });
+  const registration = reg({ token: '', androidToken: 'F'.repeat(120), androidDeviceKey: 'a'.repeat(64) });
+  assert.equal(await h.service.registerEventDay(registration), 'ok');
+  h.at(sheet()[0]![0]);
+  await h.service.wake();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0]?.liveKind, 'eventday');
+  assert.equal(sent[0]?.liveAction, 'update');
+  assert.equal(sent[0]?.liveRevision, '1');
+});
 const reg = (over: Record<string, unknown> = {}) => parseEventRegistration(wire(over), NOW)!;
 
-test('a registration books the wake-up for the next boundary and stores nothing but the sheet', async () => {
+test('a registration books the wake-up for the next boundary and stores the bounded sheet plus push binding', async () => {
   const h = harness();
   assert.equal(await h.service.registerEventDay(reg()), 'ok');
   assert.equal(h.rows.size, 1);
   const stored = [...h.rows.values()][0]!;
-  assert.deepEqual(Object.keys(stored).sort(), ['alertOk', 'alerted', 'arabic', 'attempts', 'claimUntil', 'createdAt', 'delayMin', 'emergency', 'id', 'nextAt', 'others', 'steps', 'templateId', 'token', 'usedAt']);
+  assert.deepEqual(Object.keys(stored).sort(), ['alertOk', 'alerted', 'androidDeviceHash', 'androidToken', 'arabic', 'attempts', 'claimUntil', 'createdAt', 'delayMin', 'emergency', 'id', 'nextAt', 'others', 'revision', 'steps', 'templateId', 'token', 'usedAt']);
+  assert.equal(stored.androidToken, null);
+  assert.equal(stored.androidDeviceHash, null);
+  assert.equal(stored.revision, 0);
   assert.equal(stored.nextAt, sheet()[0]![0]);
   assert.deepEqual(h.booked, [sheet()[0]![0]]);
   assert.equal(stored.id, eventCardId(ACTIVITY));
@@ -278,6 +307,12 @@ test('without pushes, wake-ups or the store, nothing is kept', async () => {
   assert.equal(await harness({ configured: false }).service.registerEventDay(reg()), 'idle');
   const h = harness({ noEventDay: true });
   assert.equal(await h.service.registerEventDay(reg()), 'idle');
+  assert.equal(h.rows.size, 0);
+});
+
+test('an Android token is not reported active while its FCM feature flag is off', async () => {
+  const h = harness({ configured: true });
+  assert.equal(await h.service.registerEventDay(reg({ token: '', androidToken: 'F'.repeat(120), androidDeviceKey: 'a'.repeat(64) })), 'idle');
   assert.equal(h.rows.size, 0);
 });
 
@@ -409,6 +444,7 @@ test('the event-day routes answer as documented (real express app, fake service)
     register: async () => 'ok' as const, unregister: async () => {}, wake: async () => ({ ended: 0, dropped: 0, failed: 0, next: null }),
     registerEventDay: async (r: { steps: unknown[] }) => { calls.push(`register:${r.steps.length}`); return 'ok' as const; },
     unregisterEventDay: async () => { calls.push('unregister'); },
+    unregisterAndroidEventDay: async () => { calls.push('android-unregister'); },
   };
   const app = express();
   registerLiveActivityRoutes(app, { isFrozen: () => frozen, service, env: {} as NodeJS.ProcessEnv });
@@ -424,12 +460,14 @@ test('the event-day routes answer as documented (real express app, fake service)
     assert.equal(ok.headers.get('cache-control'), 'no-store');
     assert.equal((await post('/api/live-activity/eventday/register', { token: 'x' })).status, 400);
     assert.equal((await post('/api/live-activity/eventday/unregister', { activityId: ACTIVITY, token: TOKEN })).status, 200);
+    assert.equal((await post('/api/live-activity/eventday/android-unregister', { activityId: ACTIVITY, androidDeviceKey: 'a'.repeat(64) })).status, 200);
+    assert.equal((await post('/api/live-activity/eventday/android-unregister', { activityId: ACTIVITY, androidDeviceKey: 'bad' })).status, 400);
     assert.equal((await post('/api/live-activity/eventday/unregister', { activityId: ACTIVITY })).status, 400);
     frozen = true;
     const during = await post('/api/live-activity/eventday/register', wire({ schedule: scheduleText(live) }));
     assert.equal(during.status, 503);
     assert.equal(during.headers.get('retry-after'), '60');
-    assert.deepEqual(calls, ['register:9', 'unregister']);
+    assert.deepEqual(calls, ['register:9', 'unregister', 'android-unregister']);
   } finally {
     server.close();
   }

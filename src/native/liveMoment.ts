@@ -26,6 +26,7 @@ export interface EventDayReading {
 export const PIN_WINDOW_MS = 6 * 3_600_000;
 
 type Handler = { postMessage?: (body: unknown) => void };
+type AndroidMoment = { syncEventDay?: (body: Record<string, unknown>) => Promise<unknown>; endEventDay?: (body: Record<string, unknown>) => Promise<unknown> };
 
 function handler(): Handler | null {
   try {
@@ -37,8 +38,15 @@ function handler(): Handler | null {
   }
 }
 
+function androidPlugin(): AndroidMoment | null {
+  try {
+    const cap = (window as unknown as { Capacitor?: { getPlatform?: () => string; Plugins?: { WijahaMoment?: AndroidMoment } } }).Capacitor;
+    return cap?.getPlatform?.() === 'android' ? cap.Plugins?.WijahaMoment ?? null : null;
+  } catch { return null; }
+}
+
 export function momentAvailable(): boolean {
-  return handler() !== null;
+  return handler() !== null || androidPlugin() !== null;
 }
 
 /** A page-made id for one run: letters, digits, `-`, `_`; it is never shown. */
@@ -72,13 +80,18 @@ function post(body: unknown): boolean {
 
 export function syncEventDay(r: EventDayReading): boolean {
   if (r.steps.length === 0 || !canPin(r.steps, new Date(Date.now()))) return false;
-  return post({
+  const body = {
     kind: 'eventday', op: 'sync', runId: r.runId, arabic: r.arabic, templateId: r.templateId, schedule: scheduleText(r.steps),
     titles: r.steps.map((s) => s.title), delayMin: Math.round(r.delayMin), emergency: r.emergency, eventAt: Math.round(r.eventAt.getTime() / 1000),
-  });
+  };
+  const android = androidPlugin();
+  if (android?.syncEventDay) { void android.syncEventDay(body).catch(() => {}); return true; }
+  return post(body);
 }
 
 export function endEventDay(runId: string): boolean {
+  const android = androidPlugin();
+  if (android?.endEventDay) { void android.endEventDay({ runId }).catch(() => {}); return true; }
   return post({ kind: 'eventday', op: 'end', runId });
 }
 

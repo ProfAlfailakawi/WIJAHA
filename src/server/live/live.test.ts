@@ -427,6 +427,7 @@ test('the routes answer as documented (real express app, fake service, no networ
     wake: async () => { calls.push('wake'); return { ended: 0, dropped: 0, failed: 0, next: null }; },
     registerEventDay: async () => 'ok' as const,
     unregisterEventDay: async () => {},
+    unregisterAndroidEventDay: async () => {},
   };
   const app = express();
   registerLiveActivityRoutes(app, {

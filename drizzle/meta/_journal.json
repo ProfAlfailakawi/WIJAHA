@@ -29,6 +29,13 @@
       "when": 1797051111427,
       "tag": "0003_live_activity_eventday",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797120000000,
+      "tag": "0004_eventday_android_fcm",
+      "breakpoints": true
     }
   ]
 }

@@ -39,12 +39,18 @@ final class WijahaLiveNotice {
     }
 
     static void hide(Context context, String runId) {
+        if (eventDayPinned(context)) return;
         prefs(context).edit().putString("hidden", runId).apply();
         cancel(context);
     }
 
     static void cancel(Context context) {
+        if (eventDayPinned(context)) return;
         NotificationManagerCompat.from(context).cancel(ID);
+    }
+
+    private static boolean eventDayPinned(Context context) {
+        return context.getSharedPreferences("wijaha.eventday", Context.MODE_PRIVATE).getBoolean("remoteActive", false);
     }
 
     /** A new run begins: the person's earlier «إخفاء» no longer applies. */
@@ -54,6 +60,7 @@ final class WijahaLiveNotice {
     }
 
     static void show(Context context, WijahaLiveLogic.Run run, boolean finished) {
+        if (eventDayPinned(context)) return;
         if (!allowed(context)) return;
         if (WijahaLiveLogic.hidden(run.runId, prefs(context).getString("hidden", ""))) return;
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);

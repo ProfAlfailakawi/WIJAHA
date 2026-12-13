@@ -168,6 +168,9 @@ export const liveActivityEventDay = pgTable(
     /** sha256 of «eventday:» and the system's activity id. */
     id: text('id').primaryKey(),
     token: text('token').notNull(),
+    androidToken: text('android_token'),
+    androidDeviceHash: text('android_device_hash'),
+    revision: bigint('revision', { mode: 'number' }).notNull().default(0),
     templateId: text('template_id').notNull(),
     schedule: text('schedule').notNull(),
     delayMin: integer('delay_min').notNull(),
