@@ -14,7 +14,8 @@ const action = { kind: 'update', priority: 5, payload: {} as any, ev: { phase: '
 test('FCM contains only fixed event-day state and a device-key hash', () => {
   const data = eventDayFcmData(row, action, 1, 90_000);
   assert.ok(data);
-  assert.deepEqual(Object.keys(data).sort(), ['liveAction', 'liveArabic', 'liveAt', 'liveCount', 'liveDelay', 'liveDeviceKeyHash', 'liveEmergency', 'liveExpiresAt', 'liveIndex', 'liveKey', 'liveKind', 'liveOthers', 'livePhase', 'liveRevision', 'liveTargetAt', 'liveVersion'].sort());
+  assert.deepEqual(Object.keys(data).sort(), ['liveAction', 'liveArabic', 'liveAt', 'liveCount', 'liveDelay', 'liveDeviceKeyHash', 'liveEmergency', 'liveExpiresAt', 'liveIndex', 'liveKey', 'liveKind', 'liveOthers', 'livePhase', 'liveRevision', 'liveStaleAt', 'liveTargetAt', 'liveVersion'].sort());
+  assert.equal(data.liveStaleAt, '32000');
   const encoded = JSON.stringify(data);
   for (const forbidden of ['private-template-name', 'sensitive', 'private location', 'do not send']) assert.equal(encoded.includes(forbidden), false);
   assert.equal(eventDayFcmData({ ...row, androidDeviceHash: null }, action, 1, 90_000), null);

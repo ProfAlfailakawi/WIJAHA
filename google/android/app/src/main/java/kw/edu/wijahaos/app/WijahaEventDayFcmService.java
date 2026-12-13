@@ -41,6 +41,11 @@ public class WijahaEventDayFcmService extends FirebaseMessagingService {
         if (!parsed.key.equals(prefs.getString("key", ""))) return;
         long revision = number(data.get("liveRevision"), 0, Long.MAX_VALUE);
         long eventAt = number(data.get("liveAt"), 0, Long.MAX_VALUE);
+        long now = System.currentTimeMillis();
+        long noticeUntil;
+        try { noticeUntil = Long.parseLong(data.get("liveStaleAt")); }
+        catch (Exception invalidExpiry) { return; }
+        if (noticeUntil <= now || noticeUntil > now + 9L * 60 * 60 * 1000) return;
         String priorKey = prefs.getString("key", "");
         if (eventAt < prefs.getLong("eventAt", 0) || (parsed.key.equals(priorKey) && revision <= prefs.getLong("revision", 0))) return;
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
@@ -58,7 +63,7 @@ public class WijahaEventDayFcmService extends FirebaseMessagingService {
         LiveChannels.ensure(this, CHANNEL, CHANNEL + "_alert", ar ? "يوم الفعالية" : "Event day", ar ? "موعد الفعالية" : "Event alert");
         try {
             NotificationManagerCompat.from(this).cancel(ID);
-            android.app.Notification n = buildNotice(this, title, detail, parsed.expiresAtMillis, ar);
+            android.app.Notification n = buildNotice(this, title, detail, noticeUntil, ar);
             NotificationManagerCompat.from(this).notify(ID, n);
             prefs.edit().putString("key", parsed.key).putLong("revision", revision).putLong("eventAt", eventAt).apply();
         } catch (SecurityException refused) { Log.w(TAG, "Notification permission was refused"); }
@@ -70,7 +75,8 @@ public class WijahaEventDayFcmService extends FirebaseMessagingService {
         String title = arabic ? "يوم الفعالية" : "Event day";
         String detail = arabic ? "البطاقة مفعّلة" : "Your live card is active";
         android.app.Notification notice = buildNotice(context, title, detail, System.currentTimeMillis() + 9L * 60 * 60 * 1000, arabic);
-        NotificationManagerCompat.from(context).notify(ID, notice);
+        try { NotificationManagerCompat.from(context).notify(ID, notice); }
+        catch (SecurityException refused) { Log.w(TAG, "Notification permission was refused"); }
     }
     private static android.app.Notification buildNotice(Context context, String title, String detail, long expiresAt, boolean arabic) {
         android.app.Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL)

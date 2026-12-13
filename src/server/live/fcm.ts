@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { EventAction, EventRow } from './eventDay.ts';
+import { EVENTDAY_LINGER_MS, EVENTDAY_STALE_GRACE_MS, type EventAction, type EventRow } from './eventDay.ts';
 
 export type LiveFcmData = Record<string, string>;
 export type FcmResult = { sent: boolean; dead?: boolean; reason?: string };
@@ -21,6 +21,7 @@ export function eventDayFcmData(row: EventRow, action: Exclude<EventAction, { ki
     liveIndex: String(Math.max(0, Math.min(23, ev.index))), liveCount: String(Math.max(1, Math.min(24, ev.count))),
     liveAt: String(Math.max(0, Math.floor(Date.now()))),
     liveTargetAt: ev.targetMs === null ? '' : String(Math.max(0, Math.floor(ev.targetMs))),
+    liveStaleAt: String(Math.max(0, Math.floor(ev.targetMs === null ? expiresAtMs + EVENTDAY_LINGER_MS : ev.targetMs + EVENTDAY_STALE_GRACE_MS))),
     liveDelay: String(Math.max(-240, Math.min(600, Math.floor(row.delayMin)))),
     liveEmergency: row.emergency ? '1' : '0', liveOthers: String(Math.max(0, Math.min(9, row.others))),
   };
