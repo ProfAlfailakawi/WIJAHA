@@ -7,14 +7,14 @@ import {
 import { useReducedMotion } from 'motion/react';
 import { BRAND } from '../config/brand';
 import { AppShell } from '../components/layout/AppShell';
-import { BrandLookbook } from '../components/home/BrandLookbook';
+import { ExploreButton } from '../components/home/ExploreButton';
 import { WijahaEmblem } from '../components/ui/Primitives';
 import { useI18n } from '../lib/i18n';
 import { previewUnderstanding, type PreviewIcon } from '../lib/understanding-preview';
 import { NATIVE_DRAFT_EVENT } from '../native/nativeData';
 
-// The home is the search engine only (owner, Dec 2026). The live majlis, the «اليوم» line, the
-// examples, the how-it-works link and the doors live on their own pages (see HomePage.test.ts).
+// The home stays focused on search. The live majlis, «اليوم», examples, how-it-works and visual
+// doors are available from the separate Explore page (see HomePage.test.ts).
 
 const DRAFT_QUERY_KEY = 'wijaha_draft_query';
 
@@ -111,7 +111,7 @@ export function HomePage() {
           <div className="wj-home-logo inline-flex flex-col items-center gap-2">
             <div className="inline-flex items-center justify-center gap-2.5">
               <WijahaEmblem className="w-14 h-14 sm:w-16 sm:h-16" />
-              <BrandLookbook />
+              <ExploreButton />
             </div>
             <span className="wj-home-wordmark wj-display text-4xl sm:text-5xl leading-none text-[var(--ink)]">
               {ar ? BRAND.nameAr : BRAND.nameEn}

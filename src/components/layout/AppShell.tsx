@@ -319,12 +319,12 @@ export function AppShell({
   const navigate = useNavigate();
   const destinations = useDestinations();
   useKeepPlace();
-  const searchOnlyApp = isNativeApp();
+  const compactNativeShell = isNativeApp();
   const [miniQuery, setMiniQuery] = useState('');
   const isActive = (d: { to: string; exact?: boolean }) =>
     d.exact ? location.pathname === '/' || location.pathname.startsWith('/r/') : location.pathname.startsWith(d.to);
 
-  // تطبيق الهاتف مخصّص لمحرك البحث؛ وجهات الموقع تبقى في الويب فقط.
+  // يبدأ التطبيق بالبحث؛ الخصائص تبقى خلف صفحة «اكتشف» من دون شريط وجهات دائم.
   const actorRole = state.actor?.platformRole;
   useEffect(() => {
     const sym: Record<string, string> = { '/': 'magnifyingglass', '/projects': 'folder', '/tools': 'square.grid.2x2', '/practice': 'rosette', '/account': 'person.crop.circle' };
@@ -341,12 +341,12 @@ export function AppShell({
       null;
     publishNativeNav(
       {
-        items: searchOnlyApp ? [] : [
+        items: compactNativeShell ? [] : [
           ...destinations.filter((d) => d.to !== '/account').map((d) => ({ id: d.to, label: d.label, symbol: sym[d.to] ?? 'circle', tab: true })),
           ...secondary.map((d) => ({ id: d.to, label: d.label, symbol: d.symbol, group: d.group })),
         ],
         // The person's choice, not the resolved mode: "auto" lets the native bars follow the device as the page does.
-        active: searchOnlyApp ? null : active,
+        active: compactNativeShell ? null : active,
         path: location.pathname, themePref: theme === 'system' ? 'auto' : theme, search: false,
       },
       {
@@ -373,7 +373,7 @@ export function AppShell({
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [destinations.map((d) => d.label).join('|'), location.pathname, theme, navigate, state.authenticated, actorRole, searchOnlyApp]);
+  }, [destinations.map((d) => d.label).join('|'), location.pathname, theme, navigate, state.authenticated, actorRole, compactNativeShell]);
 
   const toggleLanguage = () => setLocale(locale === 'ar' ? 'en' : 'ar');
 
@@ -437,7 +437,7 @@ export function AppShell({
             </span>
           </Link>
 
-          {!minimalHome && !searchOnlyApp && (
+          {!minimalHome && !compactNativeShell && (
             <form onSubmit={submitMini} className="wj-mini-search hidden md:flex flex-1 min-w-0 max-w-sm" role="search">
               <Search className="w-5 h-5 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
               <label htmlFor="wj-mini-search" className="sr-only">{locale === 'ar' ? 'بحث' : 'Search'}</label>
@@ -452,7 +452,7 @@ export function AppShell({
             </form>
           )}
 
-          {!searchOnlyApp && (
+          {!compactNativeShell && (
             <nav aria-label={locale === 'ar' ? 'التنقل الرئيسي' : 'Primary navigation'} className="wj-desk-nav hidden md:flex items-center gap-1">
               {destinations.slice(1, state.authenticated ? 4 : 5).map((d) => (
                 <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} className="wj-desk-link">
@@ -463,8 +463,18 @@ export function AppShell({
           )}
 
           <div className="flex items-center gap-1 shrink-0">
+            {compactNativeShell && !minimalHome && location.pathname !== '/explore' && (
+              <Link
+                to="/explore"
+                aria-label={locale === 'ar' ? 'اكتشف وجاهة' : 'Explore WIJAHA'}
+                title={locale === 'ar' ? 'اكتشف وجاهة' : 'Explore WIJAHA'}
+                className="wj-icon-btn border border-[var(--line)] bg-[var(--surface)]"
+              >
+                <LayoutGrid className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
+              </Link>
+            )}
             <ThemeMenu />
-            {!searchOnlyApp && <div className="hidden md:flex items-center gap-1">
+            {!compactNativeShell && <div className="hidden md:flex items-center gap-1">
             <button
               type="button"
               onClick={toggleLanguage}
@@ -488,14 +498,14 @@ export function AppShell({
           </div>
         </div>
       </header>
-      {!searchOnlyApp && <StarThread />}
+      {!compactNativeShell && <StarThread />}
 
       <main id="main-content" className="wj-main flex-1 flex flex-col">
         {children}
       </main>
 
       {/* One line. Hidden on phones, where the same links sit in «My account». */}
-      {!searchOnlyApp && <footer className="wj-footer no-print border-t border-[var(--line)] bg-[var(--bg)] mt-auto">
+      {!compactNativeShell && <footer className="wj-footer no-print border-t border-[var(--line)] bg-[var(--bg)] mt-auto">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-center gap-x-6 text-sm text-[var(--ink-3)]">
           <Link to="/about" className="wj-foot-link">{t.footer.about}</Link>
           <Link to="/legal/privacy" className="wj-foot-link">{t.footer.privacy}</Link>
@@ -505,7 +515,7 @@ export function AppShell({
 
       {/* iPhone Duo only (hidden elsewhere by src/styles/duo.css): the page title for the clock strip
           and the same five destinations as the phone tab bar. */}
-      {!searchOnlyApp && <div className="wj-duo-dock no-print">
+      {!compactNativeShell && <div className="wj-duo-dock no-print">
         <span className="wj-duo-title">{duoTitle}</span>
         <nav className="wj-duo-bar" aria-label={locale === 'ar' ? 'شريط التنقل' : 'Navigation bar'}>
           {destinations.map((d) => {
@@ -521,7 +531,7 @@ export function AppShell({
       </div>}
 
       {/* Phones (not the iPhone Duo, which has its own dock): the five destinations. */}
-      {!searchOnlyApp && (
+      {!compactNativeShell && (
         <GlassTabBar
           destinations={destinations}
           active={destinations.find((d) => isActive(d))?.to ?? null}
