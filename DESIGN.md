@@ -162,6 +162,8 @@ motion: { hover: ".15s ease", progress: ".25s ease", query-transition: "320ms cu
 **الورقة** (`src/components/ui/Sheet.tsx`): سفلية على الهاتف بزاوية 28px، وجانبية
 `min(560px, 92vw)` من 768px؛ الستارة `--fx-navy` 45%. **الحالات** `.wj-state`: أيقونة في ختم + عنوان + زر.
 
+**لمحة وجاهة** (`src/components/home/BrandLookbook.tsx`): زرّ `Sparkles` هادئ بجوار الشعار في الرئيسية؛ يفتح `Sheet` غير تنقّلية تعرض ملامح الهوية وأيقوناتها، ويعيد التركيز إلى الزر عند الإغلاق. على iPhone Duo المفتوح تظهر في الورقة المقابلة عبر `pane`.
+
 ## ٥) مبادئ التخطيط
 
 - **عرض القشرة:** `max-w-6xl` (72rem) ثم `mx-auto`؛ الحواف `px-4` ثم `sm:px-6`.

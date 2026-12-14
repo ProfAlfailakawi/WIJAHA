@@ -7,6 +7,7 @@ import {
 import { useReducedMotion } from 'motion/react';
 import { BRAND } from '../config/brand';
 import { AppShell } from '../components/layout/AppShell';
+import { BrandLookbook } from '../components/home/BrandLookbook';
 import { WijahaEmblem } from '../components/ui/Primitives';
 import { useI18n } from '../lib/i18n';
 import { previewUnderstanding, type PreviewIcon } from '../lib/understanding-preview';
@@ -108,8 +109,11 @@ export function HomePage() {
         <Pattern />
         <div className="relative w-full max-w-2xl mx-auto my-auto text-center">
           <div className="wj-home-logo inline-flex flex-col items-center gap-2">
-            <WijahaEmblem className="w-14 h-14 sm:w-16 sm:h-16" />
-            <span className="wj-display text-4xl sm:text-5xl leading-none text-[var(--ink)]">
+            <div className="inline-flex items-center justify-center gap-2.5">
+              <WijahaEmblem className="w-14 h-14 sm:w-16 sm:h-16" />
+              <BrandLookbook />
+            </div>
+            <span className="wj-home-wordmark wj-display text-4xl sm:text-5xl leading-none text-[var(--ink)]">
               {ar ? BRAND.nameAr : BRAND.nameEn}
             </span>
           </div>
