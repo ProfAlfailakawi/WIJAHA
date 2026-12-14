@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct WijahaMacApp: App {
     static let menuBarKey = "wijaha.mac.menuBarStatus"
-    @AppStorage(WijahaMacApp.menuBarKey) private var showsMenuBar = true
+    @State private var showsMenuBar = UserDefaults.standard.object(forKey: WijahaMacApp.menuBarKey) as? Bool ?? true
 
     init() {
         // The shared screens' identity (colours, address, cache) and the results list, before any window.
@@ -22,7 +22,7 @@ struct WijahaMacApp: App {
         .windowToolbarStyle(.unified)
         .commands { WMacCommands() }
 
-        Settings { WMacSettings() }
+        Settings { WMacSettings(showsMenuBar: $showsMenuBar) }
 
         // «وجاهة الآن»: the simulation in progress, else the latest result, while the app is open.
         MenuBarExtra(isInserted: $showsMenuBar) {
@@ -96,7 +96,7 @@ struct WMacCommands: Commands {
 
 struct WMacSettings: View {
     @AppStorage(WMacAppearance.key) private var theme = KitThemeMode.auto.rawValue
-    @AppStorage(WijahaMacApp.menuBarKey) private var showsMenuBar = true
+    @Binding var showsMenuBar: Bool
     @ObservedObject private var native = WijahaNative.shared
     private var ar: Bool { native.arabic }
 
@@ -130,6 +130,9 @@ struct WMacSettings: View {
         }
         .formStyle(.grouped)
         .frame(width: 460)
+        .onChange(of: showsMenuBar) { value in
+            UserDefaults.standard.set(value, forKey: WijahaMacApp.menuBarKey)
+        }
         .environment(\.layoutDirection, ar ? .rightToLeft : .leftToRight)
         .onChange(of: theme) { _, v in WMacAppearance.apply(v) }
     }
