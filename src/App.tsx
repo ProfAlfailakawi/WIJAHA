@@ -9,6 +9,7 @@ import { HomePage } from './pages/HomePage';
 
 /* Only the home page ships in the first bundle; every other route loads on demand. */
 const EventPage = lazy(() => import('./pages/tools/EventPage').then((m) => ({ default: m.EventPage })));
+const ExplorePage = lazy(() => import('./pages/ExplorePage').then((m) => ({ default: m.ExplorePage })));
 const ReviewPage = lazy(() => import('./pages/tools/ReviewPage').then((m) => ({ default: m.ReviewPage })));
 const ShowcasePage = lazy(() => import('./pages/tools/ShowcasePage').then((m) => ({ default: m.ShowcasePage })));
 const PosturePage = lazy(() => import('./pages/tools/PosturePage').then((m) => ({ default: m.PosturePage })));
@@ -76,13 +77,14 @@ function RouteFallback() {
   return <div className="min-h-[60vh] flex items-center justify-center" role="status" aria-label="…"><span className="w-8 h-8 rounded-full border-2 border-[var(--line)] border-t-[var(--gold)] animate-spin" /></div>;
 }
 
-/** The installed app exposes the search and its results; the full navigation stays on the website. */
-function NativeSearchOnlyBoundary({ children }: { children: React.ReactNode }) {
+/** The app opens on search; its feature spaces are reachable from the separate Explore page. */
+function NativeFeatureBoundary({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const searchRoute = pathname === '/' || /^\/r\/[^/]+\/?$/.test(pathname);
   const legalRoute = /^\/legal\/(?:terms|privacy|disclaimer|delete-account)\/?$/.test(pathname);
   const nativeAuthRoute = pathname === '/auth/native';
-  if (isNativeApp() && !searchRoute && !legalRoute && !nativeAuthRoute) {
+  const featureRoute = /^\/(?:explore|projects|share|visuals|seating|occasions|tools|showcase|posture|tent|event|review|live|voice|photo-check|org-protocol|learn|verify|practice|check|experts|request|pricing|account|org|invite|about|methodology)(?:\/|$)/.test(pathname);
+  if (isNativeApp() && !searchRoute && !featureRoute && !legalRoute && !nativeAuthRoute) {
     return <Navigate to="/" replace />;
   }
   return <>{children}</>;
@@ -117,10 +119,11 @@ export default function App() {
         <BrowserRouter>
           <AiConsentProvider>
           <NativeDataPublisher />
-          <NativeSearchOnlyBoundary>
+          <NativeFeatureBoundary>
           <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/explore" element={<ExplorePage />} />
             <Route path="/r/:resultId" element={<ResultPage />} />
 
             <Route path="/projects" element={<ProjectsListPage />} />
@@ -175,7 +178,7 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
           </Suspense>
-          </NativeSearchOnlyBoundary>
+          </NativeFeatureBoundary>
           </AiConsentProvider>
         </BrowserRouter>
       </AuthProvider>
