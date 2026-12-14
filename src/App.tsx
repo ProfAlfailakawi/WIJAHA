@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/auth-client';
 import { AiConsentProvider } from './lib/ai-consent';
+import { isNativeApp } from './lib/native-auth';
 import { NativeDataPublisher } from './native/NativeDataPublisher';
 import { I18nProvider, useI18n } from './lib/i18n';
 import { HomePage } from './pages/HomePage';
@@ -75,6 +76,18 @@ function RouteFallback() {
   return <div className="min-h-[60vh] flex items-center justify-center" role="status" aria-label="…"><span className="w-8 h-8 rounded-full border-2 border-[var(--line)] border-t-[var(--gold)] animate-spin" /></div>;
 }
 
+/** The installed app exposes the search and its results; the full navigation stays on the website. */
+function NativeSearchOnlyBoundary({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  const searchRoute = pathname === '/' || /^\/r\/[^/]+\/?$/.test(pathname);
+  const legalRoute = /^\/legal\/(?:terms|privacy|disclaimer|delete-account)\/?$/.test(pathname);
+  const nativeAuthRoute = pathname === '/auth/native';
+  if (isNativeApp() && !searchRoute && !legalRoute && !nativeAuthRoute) {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+}
+
 
 /**
  * Supports optional /ar/* and /en/* locale prefixes cleanly while keeping canonical paths crisp
@@ -104,6 +117,7 @@ export default function App() {
         <BrowserRouter>
           <AiConsentProvider>
           <NativeDataPublisher />
+          <NativeSearchOnlyBoundary>
           <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -161,6 +175,7 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
           </Suspense>
+          </NativeSearchOnlyBoundary>
           </AiConsentProvider>
         </BrowserRouter>
       </AuthProvider>

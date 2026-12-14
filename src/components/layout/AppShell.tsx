@@ -319,13 +319,12 @@ export function AppShell({
   const navigate = useNavigate();
   const destinations = useDestinations();
   useKeepPlace();
+  const searchOnlyApp = isNativeApp();
   const [miniQuery, setMiniQuery] = useState('');
   const isActive = (d: { to: string; exact?: boolean }) =>
     d.exact ? location.pathname === '/' || location.pathname.startsWith('/r/') : location.pathname.startsWith(d.to);
 
-  // تطبيق Apple (NativeShell.swift): الوجهات نفسها شريطَ تبويبات أصليًّا على iPhone وشريطًا جانبيًّا على iPad والماك؛
-  // اختيارها ينادي navigate نفسها. تُنشر لكل الحالات (زائر، جارٍ التحميل، مسجّل بأي دور)؛ القشرة لا تقرّر ما يحقّ لأحد فتحه.
-  // وجهات الدور (المؤسسة، الإدارة) تظهر بالشرط نفسه الذي تظهر به روابطها في «حسابي»، ولا يُفتح بها شيء جديد.
+  // تطبيق الهاتف مخصّص لمحرك البحث؛ وجهات الموقع تبقى في الويب فقط.
   const actorRole = state.actor?.platformRole;
   useEffect(() => {
     const sym: Record<string, string> = { '/': 'magnifyingglass', '/projects': 'folder', '/tools': 'square.grid.2x2', '/practice': 'rosette', '/account': 'person.crop.circle' };
@@ -342,12 +341,13 @@ export function AppShell({
       null;
     publishNativeNav(
       {
-        items: [
+        items: searchOnlyApp ? [] : [
           ...destinations.filter((d) => d.to !== '/account').map((d) => ({ id: d.to, label: d.label, symbol: sym[d.to] ?? 'circle', tab: true })),
           ...secondary.map((d) => ({ id: d.to, label: d.label, symbol: d.symbol, group: d.group })),
         ],
         // The person's choice, not the resolved mode: "auto" lets the native bars follow the device as the page does.
-        active, path: location.pathname, themePref: theme === 'system' ? 'auto' : theme, search: false,
+        active: searchOnlyApp ? null : active,
+        path: location.pathname, themePref: theme === 'system' ? 'auto' : theme, search: false,
       },
       {
         open: (id) => navigate(id),
@@ -373,7 +373,7 @@ export function AppShell({
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [destinations.map((d) => d.label).join('|'), location.pathname, theme, navigate, state.authenticated, actorRole]);
+  }, [destinations.map((d) => d.label).join('|'), location.pathname, theme, navigate, state.authenticated, actorRole, searchOnlyApp]);
 
   const toggleLanguage = () => setLocale(locale === 'ar' ? 'en' : 'ar');
 
@@ -437,7 +437,7 @@ export function AppShell({
             </span>
           </Link>
 
-          {!minimalHome && (
+          {!minimalHome && !searchOnlyApp && (
             <form onSubmit={submitMini} className="wj-mini-search hidden md:flex flex-1 min-w-0 max-w-sm" role="search">
               <Search className="w-5 h-5 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
               <label htmlFor="wj-mini-search" className="sr-only">{locale === 'ar' ? 'بحث' : 'Search'}</label>
@@ -452,17 +452,19 @@ export function AppShell({
             </form>
           )}
 
-          <nav aria-label={locale === 'ar' ? 'التنقل الرئيسي' : 'Primary navigation'} className="wj-desk-nav hidden md:flex items-center gap-1">
-            {destinations.slice(1, state.authenticated ? 4 : 5).map((d) => (
-              <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} className="wj-desk-link">
-                {d.label}
-              </Link>
-            ))}
-          </nav>
+          {!searchOnlyApp && (
+            <nav aria-label={locale === 'ar' ? 'التنقل الرئيسي' : 'Primary navigation'} className="wj-desk-nav hidden md:flex items-center gap-1">
+              {destinations.slice(1, state.authenticated ? 4 : 5).map((d) => (
+                <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} className="wj-desk-link">
+                  {d.label}
+                </Link>
+              ))}
+            </nav>
+          )}
 
           <div className="flex items-center gap-1 shrink-0">
             <ThemeMenu />
-            <div className="hidden md:flex items-center gap-1">
+            {!searchOnlyApp && <div className="hidden md:flex items-center gap-1">
             <button
               type="button"
               onClick={toggleLanguage}
@@ -477,7 +479,7 @@ export function AppShell({
                 <span className="hidden lg:inline max-w-[130px] truncate">{state.actor.name}</span>
               </Link>
             )}
-            </div>
+            </div>}
             {state.authenticated && state.actor ? null : (
               <Button variant={minimalHome ? 'ghost' : 'secondary'} size="sm" onClick={() => openSignInModal()} className="inline-flex">
                 {t.nav.signIn}
@@ -486,24 +488,24 @@ export function AppShell({
           </div>
         </div>
       </header>
-      <StarThread />
+      {!searchOnlyApp && <StarThread />}
 
       <main id="main-content" className="wj-main flex-1 flex flex-col">
         {children}
       </main>
 
       {/* One line. Hidden on phones, where the same links sit in «My account». */}
-      <footer className="wj-footer no-print border-t border-[var(--line)] bg-[var(--bg)] mt-auto">
+      {!searchOnlyApp && <footer className="wj-footer no-print border-t border-[var(--line)] bg-[var(--bg)] mt-auto">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-center gap-x-6 text-sm text-[var(--ink-3)]">
           <Link to="/about" className="wj-foot-link">{t.footer.about}</Link>
           <Link to="/legal/privacy" className="wj-foot-link">{t.footer.privacy}</Link>
           <Link to="/legal/terms" className="wj-foot-link">{t.footer.terms}</Link>
         </div>
-      </footer>
+      </footer>}
 
       {/* iPhone Duo only (hidden elsewhere by src/styles/duo.css): the page title for the clock strip
           and the same five destinations as the phone tab bar. */}
-      <div className="wj-duo-dock no-print">
+      {!searchOnlyApp && <div className="wj-duo-dock no-print">
         <span className="wj-duo-title">{duoTitle}</span>
         <nav className="wj-duo-bar" aria-label={locale === 'ar' ? 'شريط التنقل' : 'Navigation bar'}>
           {destinations.map((d) => {
@@ -516,15 +518,17 @@ export function AppShell({
             );
           })}
         </nav>
-      </div>
+      </div>}
 
       {/* Phones (not the iPhone Duo, which has its own dock): the five destinations. */}
-      <GlassTabBar
-        destinations={destinations}
-        active={destinations.find((d) => isActive(d))?.to ?? null}
-        label={locale === 'ar' ? 'التبويبات الرئيسية' : 'Main tabs'}
-        rtl={locale === 'ar'}
-      />
+      {!searchOnlyApp && (
+        <GlassTabBar
+          destinations={destinations}
+          active={destinations.find((d) => isActive(d))?.to ?? null}
+          label={locale === 'ar' ? 'التبويبات الرئيسية' : 'Main tabs'}
+          rtl={locale === 'ar'}
+        />
+      )}
 
       <SignInModal />
     </div>
