@@ -60,6 +60,7 @@ private struct DayPage: View {
                     PrepList(facts: WijahaWrist.facts(of: s), text: text)
                     WatchKitUpdatedLine(readAt: s.readAt, now: now, zone: s.timeZone, words: text.kit)
                 }
+                WatchKitQuietHoursButton(arabic: text.kit.arabic)
             }
             .padding(.horizontal, 2)
         }
