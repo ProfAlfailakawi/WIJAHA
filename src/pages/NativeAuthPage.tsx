@@ -9,6 +9,7 @@ type Phase = 'idle' | 'working' | 'ready' | 'error';
 
 export function NativeAuthPage() {
   const challenge = new URLSearchParams(window.location.search).get('challenge') || '';
+  const requestedCallback = new URLSearchParams(window.location.search).get('callback') || '';
   const valid = /^[A-Za-z0-9_-]{43}$/.test(challenge);
   const [phase, setPhase] = useState<Phase>('idle');
   const [returnUrl, setReturnUrl] = useState('');
@@ -27,13 +28,13 @@ export function NativeAuthPage() {
       if (!res.ok) return false;
       const json = (await res.json()) as { code?: string };
       if (!json.code) return false;
-      const url = `${NATIVE_RETURN_URL}?code=${encodeURIComponent(json.code)}`;
+      const url = `${nativeReturnUrl(requestedCallback)}?code=${encodeURIComponent(json.code)}`;
       setReturnUrl(url);
       setPhase('ready');
       window.location.href = url;
       return true;
     },
-    [challenge],
+    [challenge, requestedCallback],
   );
 
   // Already signed in to WIJAHA in this browser: hand off straight away.
@@ -92,4 +93,18 @@ export function NativeAuthPage() {
       </div>
     </main>
   );
+}
+
+function nativeReturnUrl(requested: string): string {
+  if (!requested) return NATIVE_RETURN_URL;
+  try {
+    const callback = new URL(requested);
+    if (callback.protocol === 'http:' && callback.hostname === '127.0.0.1' &&
+        callback.port.length > 0 && callback.pathname === '/' && !callback.username && !callback.password) {
+      return callback.toString().replace(/\/$/, '');
+    }
+  } catch {
+    // Invalid callback values fall back to the native mobile protocol.
+  }
+  return NATIVE_RETURN_URL;
 }

@@ -10,6 +10,11 @@ type CapacitorGlobal = {
   Plugins?: Record<string, CapPlugin & { addListener?: (e: string, cb: (d: { url?: string }) => void) => unknown }>;
 };
 
+type WindowsShellWindow = {
+  __wijahaWindowsShell?: boolean;
+  chrome?: { webview?: { postMessage: (message: unknown) => void } };
+};
+
 const VERIFIER_KEY = 'wijaha_native_verifier';
 export const NATIVE_RETURN_URL = 'wijaha://auth';
 
@@ -93,6 +98,29 @@ function macWindow(): MacWindow | undefined {
 export function isMacAppShell(win: MacWindow | undefined = macWindow()): boolean {
   try {
     return win?.__wijahaAppleShell === 'macos' && typeof win.webkit?.messageHandlers?.wijahaMac?.postMessage === 'function';
+  } catch {
+    return false;
+  }
+}
+
+function windowsWindow(): WindowsShellWindow | undefined {
+  return typeof window === 'undefined' ? undefined : window as unknown as WindowsShellWindow;
+}
+
+export function isWindowsAppShell(win: WindowsShellWindow | undefined = windowsWindow()): boolean {
+  try {
+    return win?.__wijahaWindowsShell === true && typeof win.chrome?.webview?.postMessage === 'function';
+  } catch {
+    return false;
+  }
+}
+
+/** Starts the Windows system-browser flow; the host keeps the PKCE verifier. */
+export function startWindowsAppSignIn(win: WindowsShellWindow | undefined = windowsWindow()): boolean {
+  if (!isWindowsAppShell(win)) return false;
+  try {
+    win!.chrome!.webview!.postMessage({ type: 'wijaha-google-signin' });
+    return true;
   } catch {
     return false;
   }
