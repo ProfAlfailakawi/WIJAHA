@@ -10,8 +10,34 @@ type CapacitorGlobal = {
   Plugins?: Record<string, CapPlugin & { addListener?: (e: string, cb: (d: { url?: string }) => void) => unknown }>;
 };
 
+type WindowsShellWindow = {
+  __wijahaWindowsShell?: boolean;
+  chrome?: { webview?: { postMessage: (message: string) => void } };
+};
+
 const VERIFIER_KEY = 'wijaha_native_verifier';
 export const NATIVE_RETURN_URL = 'wijaha://auth';
+
+/** Accept only the native callback URLs supported by the desktop and mobile apps. */
+export function nativeReturnUrl(requested: string): string {
+  if (!requested) return NATIVE_RETURN_URL;
+  try {
+    const callback = new URL(requested);
+    if (callback.protocol === 'wijaha-windows:' && callback.hostname === 'auth' &&
+        callback.port === '' && (callback.pathname === '' || callback.pathname === '/') &&
+        !callback.username && !callback.password && !callback.search && !callback.hash) {
+      return 'wijaha-windows://auth';
+    }
+    // Keep the existing loopback callback available to already-installed Windows builds.
+    if (callback.protocol === 'http:' && callback.hostname === '127.0.0.1' &&
+        callback.port.length > 0 && callback.pathname === '/' && !callback.username && !callback.password) {
+      return callback.toString().replace(/\/$/, '');
+    }
+  } catch {
+    // Invalid callback values fall back to the native mobile protocol.
+  }
+  return NATIVE_RETURN_URL;
+}
 
 function cap(): CapacitorGlobal | undefined {
   return (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
@@ -93,6 +119,30 @@ function macWindow(): MacWindow | undefined {
 export function isMacAppShell(win: MacWindow | undefined = macWindow()): boolean {
   try {
     return win?.__wijahaAppleShell === 'macos' && typeof win.webkit?.messageHandlers?.wijahaMac?.postMessage === 'function';
+  } catch {
+    return false;
+  }
+}
+
+function windowsWindow(): WindowsShellWindow | undefined {
+  return typeof window === 'undefined' ? undefined : window as unknown as WindowsShellWindow;
+}
+
+export function isWindowsAppShell(win: WindowsShellWindow | undefined = windowsWindow()): boolean {
+  try {
+    return win?.__wijahaWindowsShell === true && typeof win.chrome?.webview?.postMessage === 'function';
+  } catch {
+    return false;
+  }
+}
+
+/** Starts the Windows system-browser flow; the host keeps the PKCE verifier. */
+export function startWindowsAppSignIn(win: WindowsShellWindow | undefined = windowsWindow()): boolean {
+  if (!isWindowsAppShell(win)) return false;
+  try {
+    // The WinUI host reads this with TryGetWebMessageAsString, so send a string.
+    win!.chrome!.webview!.postMessage(JSON.stringify({ type: 'wijaha-google-signin' }));
+    return true;
   } catch {
     return false;
   }

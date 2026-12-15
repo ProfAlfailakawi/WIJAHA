@@ -1,0 +1,44 @@
+name: Native parity
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  parity-section:
+    name: Apple / Google / iPhone Duo section
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require platform coverage in the pull request description
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          author = os.environ.get("PR_AUTHOR", "")
+          if author.endswith("[bot]"):
+              print("Automated dependency pull request: section not required.")
+              sys.exit(0)
+          body = re.sub(r"<!--.*?-->", "", os.environ.get("PR_BODY", "") or "", flags=re.S)
+          lines = body.splitlines()
+          def require_section(title, label):
+              head = re.compile(r"^\s{0,3}#{1,6}\s*.*" + re.escape(title), re.I)
+              start = next((i for i, line in enumerate(lines) if head.search(line)), None)
+              if start is None:
+                  print("::error::وصف طلب الدمج يخلو من قسم «" + label + "». اذكر التغييرات والفحص وما لم ينفذ ولماذا.")
+                  sys.exit(1)
+              section = []
+              for line in lines[start + 1:]:
+                  if re.match(r"^\s{0,3}#{1,6}\s", line):
+                      break
+                  section.append(line)
+              if len(re.sub(r"\s+", "", "".join(section))) < 20:
+                  print("::error::قسم «" + label + "» فارغ. اذكر ما فُحص وما عُدّل وما لم ينفذ ولماذا.")
+                  sys.exit(1)
+          require_section("Apple / Google / iPhone Duo", "Apple / Google / iPhone Duo")
+          require_section(r"windows", "Windows")
+          print("✓ قسما Apple / Google / iPhone Duo وWindows موجودان.")
+          PY

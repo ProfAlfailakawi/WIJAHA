@@ -336,10 +336,12 @@ struct WMacToolbar: ToolbarContent {
                 }
                 .help(arabic ? "العودة إلى شاشة التطبيق" : "Back to the app screen")
             }
-            Button(action: model.reload) {
-                if model.isLoading && model.showsPage { ProgressView().controlSize(.small) } else { Image(systemName: "arrow.clockwise") }
+            if !model.showsPage || model.loadError == nil {
+                Button(action: model.reload) {
+                    if model.isLoading && model.showsPage { ProgressView().controlSize(.small) } else { Image(systemName: "arrow.clockwise") }
+                }
+                .help(arabic ? "تحديث (⌘R)" : "Refresh (⌘R)")
             }
-            .help(arabic ? "تحديث (⌘R)" : "Refresh (⌘R)")
             if model.showsPage, let url = model.webView.url, url.scheme == "https" {
                 ShareLink(item: url) { Image(systemName: "square.and.arrow.up") }.help(arabic ? "مشاركة" : "Share")
             }

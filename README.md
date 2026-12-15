@@ -92,3 +92,7 @@ firebase deploy --only hosting --project wijaha
 ```
 
 التفاصيل في `AGENTS.md` وفي تعليق رأس `cloudbuild.yaml`.
+
+## Windows
+
+The native Windows desktop app uses WinUI 3 and MSIX. See [windows/README.md](windows/README.md) for build and release details.

@@ -1,7 +1,7 @@
 import { signInWithPopup } from 'firebase/auth';
 import React, { useCallback, useEffect, useState } from 'react';
 import { auth, googleAuthProvider } from '../lib/firebase';
-import { NATIVE_RETURN_URL } from '../lib/native-auth';
+import { nativeReturnUrl } from '../lib/native-auth';
 
 // Opened by the WIJAHA app in the system browser (see src/lib/native-auth.ts).
 // Signs in with Google here, where Google allows it, then hands a one-time code back to the app.
@@ -9,6 +9,7 @@ type Phase = 'idle' | 'working' | 'ready' | 'error';
 
 export function NativeAuthPage() {
   const challenge = new URLSearchParams(window.location.search).get('challenge') || '';
+  const requestedCallback = new URLSearchParams(window.location.search).get('callback') || '';
   const valid = /^[A-Za-z0-9_-]{43}$/.test(challenge);
   const [phase, setPhase] = useState<Phase>('idle');
   const [returnUrl, setReturnUrl] = useState('');
@@ -27,13 +28,13 @@ export function NativeAuthPage() {
       if (!res.ok) return false;
       const json = (await res.json()) as { code?: string };
       if (!json.code) return false;
-      const url = `${NATIVE_RETURN_URL}?code=${encodeURIComponent(json.code)}`;
+      const url = `${nativeReturnUrl(requestedCallback)}?code=${encodeURIComponent(json.code)}`;
       setReturnUrl(url);
       setPhase('ready');
       window.location.href = url;
       return true;
     },
-    [challenge],
+    [challenge, requestedCallback],
   );
 
   // Already signed in to WIJAHA in this browser: hand off straight away.

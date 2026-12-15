@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { isSignInWithEmailLink, sendSignInLinkToEmail, signInWithEmailLink, signInWithPopup } from 'firebase/auth';
-import { isMacAppShell, isNativeApp, listenForNativeSignIn, startMacAppSignIn, startNativeGoogleSignIn } from './native-auth';
+import { isMacAppShell, isNativeApp, isWindowsAppShell, listenForNativeSignIn, startMacAppSignIn, startNativeGoogleSignIn, startWindowsAppSignIn } from './native-auth';
 import { auth, googleAuthProvider } from './firebase';
 import { useI18n, type ThemeMode } from './i18n';
 import type { Locale } from '../shared/types';
@@ -151,6 +151,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (isMacAppShell()) {
       // Inside the Mac app: the app runs Google sign-in in the system sheet and reloads signed in.
       startMacAppSignIn();
+      return false;
+    }
+    if (isWindowsAppShell()) {
+      // Inside Windows: use the default browser and return the one-time PKCE code to the app.
+      startWindowsAppSignIn();
       return false;
     }
     if (!auth || !googleAuthProvider) {
