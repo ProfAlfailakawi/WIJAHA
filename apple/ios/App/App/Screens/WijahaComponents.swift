@@ -203,17 +203,16 @@ struct WijahaReadable: ViewModifier {
 }
 extension View { func wijahaReadable(_ width: CGFloat = 760) -> some View { modifier(WijahaReadable(maxWidth: width)) } }
 
-/// «المزيد» in a native screen's bar: refresh and «open on the web».
+/// «المزيد» in a native screen's bar: refresh when available.
 struct WijahaMenu: ToolbarContent {
     var arabic: Bool
     var refresh: (() -> Void)?
     var openWeb: (() -> Void)?
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            if refresh != nil || openWeb != nil {
+            if refresh != nil {
                 Menu {
                     if let refresh { Button { refresh() } label: { Label(arabic ? "تحديث" : "Refresh", systemImage: "arrow.clockwise") } }
-                    if let openWeb { Button { openWeb() } label: { Label(arabic ? "افتح هذه الشاشة في الويب" : "Open this screen on the web", systemImage: "safari") } }
                 } label: { Image(systemName: "ellipsis.circle") }
                     .accessibilityLabel(arabic ? "المزيد من الخيارات" : "More options")
             }
