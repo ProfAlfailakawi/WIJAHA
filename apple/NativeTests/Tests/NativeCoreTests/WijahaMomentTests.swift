@@ -218,8 +218,22 @@ final class WijahaMomentTests: XCTestCase {
         XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: true, alreadyNotified: false, alertOk: true, settings: settings), .liveCard)
         XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: false, alreadyNotified: false, alertOk: true, settings: settings), .regularNotification(silent: false))
         XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: false, alreadyNotified: true, alertOk: true, settings: settings), .nothing)
+        XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: false, alreadyNotified: false, alertOk: true, eventHidden: true, settings: settings), .nothing)
+        settings.mutedAlerts.insert(WijahaCardKinds.eventDay)
+        XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: false, alreadyNotified: false, alertOk: false, settings: settings), .nothing)
+        settings.mutedAlerts.remove(WijahaCardKinds.eventDay)
         settings.fallback.enabled = false
         XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: false, alreadyNotified: false, alertOk: true, settings: settings), .nothing)
+    }
+
+    func testEventStartNotificationUsesOneSafeIdAndFixedCopy() {
+        XCTAssertEqual(WijahaNotificationRules.eventStartID(for: "event-123"), "wijaha.eventday.event-123")
+        XCTAssertNil(WijahaNotificationRules.eventStartID(for: "../private-record"))
+        XCTAssertTrue(WijahaNotificationRules.isEventStartID("wijaha.eventday.event-123"))
+        for arabic in [true, false] {
+            XCTAssertEqual(WijahaMomentWords.alertTitle(arabic), arabic ? "وجاهة" : "WIJAHA")
+            XCTAssertEqual(WijahaMomentWords.alertBody(arabic), arabic ? "حان موعد بدء الفعالية" : "It is time: the event starts now")
+        }
     }
 
     func testReSyncOfTheSameRunIsNotFirstSight() {

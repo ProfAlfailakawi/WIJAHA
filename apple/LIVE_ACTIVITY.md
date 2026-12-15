@@ -95,7 +95,7 @@ script was not run.
 3. Deploy ONLY with `gcloud builds submit --config cloudbuild.yaml` (freeze-and-snapshot), passing the env through
    `_DEPLOY_FLAGS` as the script prints. The env list inside it is joined with `^#^`, not `^@^`: the trigger account's
    email contains an `@`, which would split the value. A plain `gcloud run services update` can lose writes.
-4. Next Apple build number must exceed 2026121104 (release tooling overrides build numbers). Android versionCode is 5.
+4. For every Apple upload, choose a build number greater than the latest build in App Store Connect. Android versionCode is 5.
 
 # Phase 5: moment cards (event day, plan, exam)
 
@@ -145,8 +145,8 @@ scores, which emergency, any price. The server stores template id, times, delay,
 - A failed, claimed or key-less event-day push backs off 30 s (5 min with no key), and an event-day store failure cannot break the
   practice chain. The sound is made only within two minutes of the event's start. The stale grace is 30 s.
 - «Open» goes to `/live` (new route `live`). Lock Screen natural height measured at xxxLarge: 95 to 136 pt across all variants (limit 160).
-- Charter rule 11 (an ordinary notification when Live Activities are off) is decided by `WijahaMomentRules.fallback` and tested, but the
-  app does not schedule that notification yet: deferred.
+- Charter rule 11 schedules one generic local event-start notification when there is no visible event-day Live Activity. iOS owns its
+  delivery after the app closes; a muted or hidden run is suppressed, while quiet hours remove the sound.
 
 ## The page forgetting a card (orphans)
 The page remembers its pinned run in localStorage (the real sheet as times, the delay, a yes/no for an open emergency, when it was

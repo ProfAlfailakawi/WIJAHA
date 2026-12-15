@@ -9,6 +9,7 @@ import Foundation
 
 enum WijahaNotificationRules {
     static let categoryID = "WIJAHA_ALERT"
+    static let eventStartPrefix = "wijaha.eventday."
     static let openAction = "open"
     static let remindAction = "remind10"
     static let remindAfter: TimeInterval = 10 * 60
@@ -21,6 +22,14 @@ enum WijahaNotificationRules {
     /// The only text a reminder ever carries.
     static func reminderTitle(arabic: Bool) -> String { arabic ? "تذكير من وجاهة" : "A reminder from WIJAHA" }
     static func reminderBody(arabic: Bool) -> String { arabic ? "افتح التطبيق للمتابعة." : "Open the app to continue." }
+
+    /// A stable, per-run id lets a page re-sync replace its pending local reminder without making duplicates.
+    static func eventStartID(for runId: String) -> String? {
+        guard WijahaMomentMessage.isRunId(runId) else { return nil }
+        return eventStartPrefix + runId
+    }
+
+    static func isEventStartID(_ id: String) -> Bool { id.hasPrefix(eventStartPrefix) }
 
     /// The screen a notification may name (`destination` in its payload): only the app's own destinations, never a path or a record.
     static func destination(_ userInfo: [AnyHashable: Any]) -> String? {
