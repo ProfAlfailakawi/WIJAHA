@@ -24,3 +24,13 @@ firebase deploy --only hosting --project wijaha
 ```
 
 يستبدل `cloudbuild.yaml` صورة خدمة Cloud Run «wijaha» (europe-west1) فقط، ويبقي المتغيرات والأسرار والتوسّع (بلا حد أدنى للنسخ) كما هي. قبل النشر يجمّد الملف المراجعة العاملة (لقطة أخيرة وإيقاف الكتابة نحو دقيقة) فلا تضيع كتابة بين مراجعتين؛ لذلك انشر الخدمة عبر هذا الملف فقط لا بـ`gcloud run services update`. لإضافة متغير بيئة مع النشر نفسه: `--substitutions=COMMIT_SHA=...,_DEPLOY_FLAGS=--update-env-vars=NAME=value`. صلاحية المالك/المشرف تأتي من متغيّرَي الخادم `PLATFORM_ADMIN_UIDS` (معرّفات Firebase، المفضَّل) و`PLATFORM_ADMIN_EMAILS` (بريد موثّق من الدخول بقوقل أو رابط البريد فقط، لا من أي مزوّد آخر؛ `src/server/auth/admin-allowlist.ts`)، ولا يُحفظان في git. الدخول بحساب أبل/قوقل المربوط («حسابٌ واحد»، `docs/LINKED-SIGN-IN.md`) لا يمنح صلاحية ولا يُنشئ حساباً. بعد النشر يجب أن يظهر في سجل الإقلاع `Restored snapshot from gs://…`، وإلا فأعد الحركة إلى المراجعة السابقة بـ`gcloud run services update-traffic`.
+
+<!-- windows-parity-rule:start -->
+## قاعدة إلزامية: تكافؤ Windows مع Apple وGoogle
+
+- كل ميزة أو تغيير سلوكي يُضاف إلى Apple أو Google يُراجع ويُنفّذ أيضًا في مجلد windows ضمن التغيير نفسه، أو يذكر طلب الدمج لماذا لا ينطبق على تطبيق Windows.
+- لا تُحذف وظيفة قائمة عند نقلها. افحص المسارات والأدوار والملفات والطباعة والتنزيل والنوافذ المنبثقة وتسجيل الدخول والإذنات داخل Windows WebView2.
+- حافظ على هوية التطبيق واتجاه RTL، واجعل التنقل Windows أصليًا عبر WinUI 3 مع بقاء جميع وجهات التطبيق متاحة.
+- كل طلب دمج يتضمن قسمي Apple / Google / iPhone Duo وWindows. يُبنى مشروع Windows في CI قبل الدمج.
+- لا ترسل حزمة إلى Microsoft Store قبل تثبيت هوية الناشر والحزمة من حساب المالك. لا تضع مفاتيح توقيع أو أسرار OAuth في Git.
+<!-- windows-parity-rule:end -->
