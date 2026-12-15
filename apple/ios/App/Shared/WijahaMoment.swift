@@ -248,11 +248,12 @@ enum WijahaMomentRules {
     /// The page came back and sent the same run again (a harmless re-sync): it keeps the start time and asks nothing a second time.
     static func isFirstSight(previousRunId: String?, run: String) -> Bool { previousRunId != run }
 
-    /// Charter rule 11 as a policy: when the person has no card (Live Activities off), the one decisive moment may become an ordinary
-    /// notification, once, and never while a card for it is visible. The app does not schedule it yet (deferred); the decision is here
-    /// so the wiring is one call.
-    static func fallback(cardVisible: Bool, alreadyNotified: Bool, alertOk: Bool, settings: LiveCalmSettings) -> LiveDelivery {
-        settings.fallback.delivery(cardVisible: cardVisible, alreadyNotified: alreadyNotified, verdict: alertOk ? .alert : .silent(.quietHours))
+    /// Charter rule 11: when there is no card, the decisive moment may become one ordinary notification.
+    /// A muted event-day alert or a run the person hid stays quiet; quiet hours allow a banner without sound.
+    static func fallback(cardVisible: Bool, alreadyNotified: Bool, alertOk: Bool, eventHidden: Bool = false,
+                         settings: LiveCalmSettings) -> LiveDelivery {
+        guard !eventHidden, settings.alertsAllowed(kind: WijahaCardKinds.eventDay) else { return .nothing }
+        return settings.fallback.delivery(cardVisible: cardVisible, alreadyNotified: alreadyNotified, verdict: alertOk ? .alert : .silent(.quietHours))
     }
 
     /// Which card shows in the Dynamic Island when another app's card competes (ActivityKit `relevanceScore`).

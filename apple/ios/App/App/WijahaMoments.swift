@@ -164,10 +164,11 @@ enum WijahaMoments {
 
     static func observe() {
         #if canImport(ActivityKit)
-        guard #available(iOS 16.2, *) else { return }
-        WijahaMomentHost.shared.coordinator.start()
-        Task { await recompute() }
+        if #available(iOS 16.2, *) { WijahaMomentHost.shared.coordinator.start() }
         #endif
+        // Rebuild pending local alerts from the device's saved event run on every launch. The alert must not
+        // depend on a web session still being alive or on a page having re-sent the run after startup.
+        Task { @MainActor in await recompute() }
     }
 
     /// The app came to the front: the card says what is true now (the clock moved while it was away).
@@ -179,9 +180,6 @@ enum WijahaMoments {
     // MARK: One card per app
 
     static func recompute(now: Date = Date()) async {
-        #if canImport(ActivityKit)
-        guard #available(iOS 16.2, *) else { return }
-        let host = WijahaMomentHost.shared
         // 1. Forget what is over. A finished card stays its linger, then its run goes.
         var all = runs
         for (kind, run) in all {
@@ -192,6 +190,15 @@ enum WijahaMoments {
             if k == .plan, run.ready, let at = run.readyAt, now.timeIntervalSince(at) > WijahaMomentRules.linger(k) { all[kind] = nil }
         }
         if all != runs { runs = all }
+
+        let eventRun = all[WijahaCardKinds.eventDay]
+
+        #if canImport(ActivityKit)
+        guard #available(iOS 16.2, *) else {
+            await syncEventStartNotification(run: eventRun, cardVisible: false, now: now)
+            return
+        }
+        let host = WijahaMomentHost.shared
         // 2. Who competes: these runs, and the practice simulation when its own card is live.
         var candidates = all.values.compactMap { candidate($0, now: now) }
         let practiceLive = !WijahaLiveHost.shared.coordinator.cards().filter { $0.phase.isLive }.isEmpty
@@ -203,7 +210,14 @@ enum WijahaMoments {
         for id in plan.forget { host.coordinator.unregister(id) }
         for id in plan.end { host.coordinator.end(host.coordinator.activity(id)) }
         if pick.primary?.kind == WijahaCardKinds.eventDay, practiceLive { WijahaLive.end(notify: false) }
-        guard let run = wanted, let kind = WijahaMomentKind(rawValue: run.kind), host.coordinator.enabled else { return }
+        guard let run = wanted, let kind = WijahaMomentKind(rawValue: run.kind) else {
+            await syncEventStartNotification(run: eventRun, cardVisible: eventDayCardVisible(runId: eventRun?.runId), now: now)
+            return
+        }
+        guard host.coordinator.enabled else {
+            await syncEventStartNotification(run: eventRun, cardVisible: false, now: now)
+            return
+        }
         let state = momentState(run, others: pick.othersCount, now: now)
         host.current = run
         let content = host.content(state, kind: kind, now: now)
@@ -217,11 +231,87 @@ enum WijahaMoments {
         if let card = keep {
             host.coordinator.update(card, content: content)
         } else {
-            guard UIApplication.shared.applicationState == .active else { return }   // iOS starts a local card only in the foreground
-            host.coordinator.request(WijahaMomentAttributes(kind: run.kind, runId: run.runId, titles: run.titles), content: content)
-            record(.shown, run.kind)
+            if UIApplication.shared.applicationState == .active {   // iOS starts a local card only in the foreground
+                host.coordinator.request(WijahaMomentAttributes(kind: run.kind, runId: run.runId, titles: run.titles), content: content)
+                record(.shown, run.kind)
+            }
         }
+        await syncEventStartNotification(run: eventRun, cardVisible: eventDayCardVisible(runId: eventRun?.runId), now: now)
+        #else
+        await syncEventStartNotification(run: eventRun, cardVisible: false, now: now)
         #endif
+    }
+
+    private static func eventDayCardVisible(runId: String?) -> Bool {
+        #if canImport(ActivityKit)
+        guard #available(iOS 16.2, *), let runId else { return false }
+        let coordinator = WijahaMomentHost.shared.coordinator
+        return coordinator.cards().contains { card in
+            guard card.key == WijahaCardKinds.eventDay, card.phase.isLive else { return false }
+            return coordinator.activity(card.id)?.attributes.runId == runId
+        }
+        #else
+        return false
+        #endif
+    }
+
+    private static func syncEventStartNotification(run: WijahaMomentRun?, cardVisible: Bool, now: Date) async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests()
+        let requestID = run.flatMap { WijahaNotificationRules.eventStartID(for: $0.runId) }
+        for request in pending where WijahaNotificationRules.isEventStartID(request.identifier) && request.identifier != requestID {
+            center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
+        }
+
+        guard let run, let requestID, let eventAt = eventStart(run), eventAt > now else {
+            if let requestID { center.removePendingNotificationRequests(withIdentifiers: [requestID]) }
+            return
+        }
+
+        let delivered = await center.deliveredNotifications()
+        let alreadyNotified = delivered.contains { $0.request.identifier == requestID }
+        let eventHidden = !hideMemory.allows(eventKey: run.runId, kind: WijahaCardKinds.eventDay)
+        let delivery = WijahaMomentRules.fallback(cardVisible: cardVisible, alreadyNotified: alreadyNotified,
+                                                   alertOk: alertOk(run), eventHidden: eventHidden, settings: settings)
+        guard case let .regularNotification(silent) = delivery else {
+            center.removePendingNotificationRequests(withIdentifiers: [requestID])
+            return
+        }
+
+        let notificationSettings = await center.notificationSettings()
+        guard notificationSettings.authorizationStatus == .authorized || notificationSettings.authorizationStatus == .provisional
+                || notificationSettings.authorizationStatus == .ephemeral,
+              notificationSettings.alertSetting == .enabled else {
+            center.removePendingNotificationRequests(withIdentifiers: [requestID])
+            return
+        }
+
+        let content = UNMutableNotificationContent()
+        content.title = WijahaMomentWords.alertTitle(run.arabic)
+        content.body = WijahaMomentWords.alertBody(run.arabic)
+        content.categoryIdentifier = WijahaNotificationRules.categoryID
+        content.userInfo = ["destination": "live"]
+        content.sound = silent ? nil : .default
+
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        var date = utc.dateComponents([.year, .month, .day, .hour, .minute, .second], from: eventAt)
+        date.calendar = utc
+        date.timeZone = utc.timeZone
+        let trigger = UNCalendarNotificationTrigger(dateMatching: date, repeats: false)
+        let request = UNNotificationRequest(identifier: requestID, content: content, trigger: trigger)
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            center.add(request) { error in
+                if error != nil { print("[WIJAHA] Event-day notification could not be scheduled") }
+                continuation.resume()
+            }
+        }
+    }
+
+    private static func eventStart(_ run: WijahaMomentRun) -> Date? {
+        guard let eventAt = run.eventAt, let schedule = schedule(run),
+              schedule.steps.contains(where: { abs($0.start.timeIntervalSince(eventAt)) <= 1 }) else { return nil }
+        return eventAt
     }
 
     private static func schedule(_ run: WijahaMomentRun) -> WijahaEventSchedule? {
@@ -254,7 +344,7 @@ enum WijahaMoments {
 
     /// Whether the one sound may be made at the event's start (quiet hours, the person's switch).
     static func alertOk(_ run: WijahaMomentRun) -> Bool {
-        guard let at = run.eventAt else { return false }
+        guard let at = eventStart(run) else { return false }
         return WijahaMomentRules.alertAllowed(at: at, settings: settings)
     }
 
