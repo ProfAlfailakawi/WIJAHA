@@ -3,8 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.Web.WebView2.Core;
 using System.Net.Http;
-using System.Net;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -22,6 +20,7 @@ public sealed partial class MainWindow : Window
     private DateTimeOffset? _checkoutStartedAt;
     private TaskCompletionSource<string>? _scheduleHandoff;
     private TaskCompletionSource<Uri>? _adminGoogleCallback;
+    private TaskCompletionSource<string>? _wijahaAuthCallback;
     private string _adminGoogleState = string.Empty;
     private bool _authFlowBusy;
 
@@ -564,6 +563,17 @@ public sealed partial class MainWindow : Window
 
     public void HandleProtocolActivation(Uri uri)
     {
+        if (_settings.NativeAuthMode == "wijaha-pkce" && _wijahaAuthCallback is not null &&
+            uri.Scheme.Equals("wijaha-windows", StringComparison.OrdinalIgnoreCase) &&
+            uri.Host.Equals("auth", StringComparison.OrdinalIgnoreCase) &&
+            (uri.AbsolutePath is "" or "/") && uri.UserInfo.Length == 0 && uri.Port == -1 &&
+            uri.Fragment.Length == 0)
+        {
+            var code = QueryValue(uri, "code");
+            if (IsOpaqueToken(code)) _wijahaAuthCallback.TrySetResult(code);
+            return;
+        }
+
         if (_settings.NativeAuthMode == "schedulekw-handoff" &&
             uri.Scheme.Equals("schedulekw", StringComparison.OrdinalIgnoreCase) &&
             uri.Host.Equals("handoff", StringComparison.OrdinalIgnoreCase) &&
@@ -730,40 +740,26 @@ public sealed partial class MainWindow : Window
 
     private async Task StartWijahaSignInAsync()
     {
-        if (_settings.NativeAuthMode != "wijaha-pkce" || Web.CoreWebView2 is null) return;
+        if (_settings.NativeAuthMode != "wijaha-pkce" || Web.CoreWebView2 is null ||
+            _wijahaAuthCallback is not null || _authFlowBusy) return;
 
+        _authFlowBusy = true;
+        var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _wijahaAuthCallback = completion;
         try
         {
             var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
             var challenge = Base64Url(SHA256.HashData(Encoding.UTF8.GetBytes(verifier)));
-            var port = FindLoopbackPort();
-            using var listener = new HttpListener();
-            listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-            listener.Start();
-
-            var callback = $"http://127.0.0.1:{port}/";
+            const string callback = "wijaha-windows://auth";
             var signIn = new Uri(new Uri(_settings.StartUrl),
                 $"/auth/native?challenge={Uri.EscapeDataString(challenge)}&callback={Uri.EscapeDataString(callback)}");
             if (!await global::Windows.System.Launcher.LaunchUriAsync(signIn))
                 throw new InvalidOperationException("تعذّر فتح المتصفح لتسجيل الدخول.");
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
-            var context = await listener.GetContextAsync().WaitAsync(timeout.Token);
-            var requestUrl = context.Request.Url;
-            if (requestUrl is null || requestUrl.Host != "127.0.0.1" || requestUrl.Port != port || requestUrl.AbsolutePath != "/")
-                throw new InvalidOperationException("عنوان العودة من المتصفح غير صالح.");
-
-            var code = QueryValue(requestUrl, "code");
-            if (string.IsNullOrWhiteSpace(code))
+            var code = await completion.Task.WaitAsync(timeout.Token);
+            if (!IsOpaqueToken(code))
                 throw new InvalidOperationException("لم يكتمل تسجيل الدخول بحساب Google.");
-
-            const string responseHtml = "<!doctype html><html lang='ar' dir='rtl'><meta charset='utf-8'><title>تم تسجيل الدخول</title><body style='font:16px system-ui;padding:40px;text-align:center'>تم تسجيل الدخول. يمكنك العودة إلى التطبيق.</body></html>";
-            var response = Encoding.UTF8.GetBytes(responseHtml);
-            context.Response.StatusCode = 200;
-            context.Response.ContentType = "text/html; charset=utf-8";
-            context.Response.ContentLength64 = response.Length;
-            await context.Response.OutputStream.WriteAsync(response);
-            context.Response.Close();
 
             var exchange = new Uri(new Uri(_settings.StartUrl),
                 $"/api/auth/native-exchange?code={Uri.EscapeDataString(code)}&verifier={Uri.EscapeDataString(verifier)}");
@@ -777,6 +773,11 @@ public sealed partial class MainWindow : Window
         {
             await ShowAuthMessageAsync("تعذّر تسجيل الدخول. حاول مرة أخرى.");
         }
+        finally
+        {
+            _wijahaAuthCallback = null;
+            _authFlowBusy = false;
+        }
     }
 
     private async Task ShowAuthMessageAsync(string message)
@@ -789,13 +790,6 @@ public sealed partial class MainWindow : Window
             CloseButtonText = "حسناً"
         };
         await dialog.ShowAsync();
-    }
-
-    private static int FindLoopbackPort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
     private static string Base64Url(byte[] bytes) =>

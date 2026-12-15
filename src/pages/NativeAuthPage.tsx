@@ -1,7 +1,7 @@
 import { signInWithPopup } from 'firebase/auth';
 import React, { useCallback, useEffect, useState } from 'react';
 import { auth, googleAuthProvider } from '../lib/firebase';
-import { NATIVE_RETURN_URL } from '../lib/native-auth';
+import { nativeReturnUrl } from '../lib/native-auth';
 
 // Opened by the WIJAHA app in the system browser (see src/lib/native-auth.ts).
 // Signs in with Google here, where Google allows it, then hands a one-time code back to the app.
@@ -93,18 +93,4 @@ export function NativeAuthPage() {
       </div>
     </main>
   );
-}
-
-function nativeReturnUrl(requested: string): string {
-  if (!requested) return NATIVE_RETURN_URL;
-  try {
-    const callback = new URL(requested);
-    if (callback.protocol === 'http:' && callback.hostname === '127.0.0.1' &&
-        callback.port.length > 0 && callback.pathname === '/' && !callback.username && !callback.password) {
-      return callback.toString().replace(/\/$/, '');
-    }
-  } catch {
-    // Invalid callback values fall back to the native mobile protocol.
-  }
-  return NATIVE_RETURN_URL;
 }

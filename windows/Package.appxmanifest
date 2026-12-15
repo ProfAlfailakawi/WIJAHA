@@ -17,6 +17,13 @@
       <uap:VisualElements DisplayName="وجاهة" Description="WIJAHA Windows desktop application"
           BackgroundColor="#F5F0E6" Square150x150Logo="Assets\Square150x150Logo.png"
           Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="wijaha-windows">
+            <uap:DisplayName>وجاهة تسجيل الدخول</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+      </Extensions>
     </Application>
   </Applications>
   <Capabilities>
