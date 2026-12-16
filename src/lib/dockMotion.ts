@@ -86,8 +86,8 @@ function attach(dock: HTMLElement, o: DockMotionOptions) {
   };
 
   /** يضع المؤشّر تحت الزرّ النشط؛ animate=false يضعه فورًا. */
-  const place = (animate: boolean) => {
-    const act = dock.querySelector<HTMLElement>(o.active);
+  const place = (animate: boolean, preview?: HTMLElement) => {
+    const act = preview || dock.querySelector<HTMLElement>(o.active);
     if (!act || !visible(dock)) {
       ind.style.opacity = "0";
       indBox = null;
@@ -176,6 +176,14 @@ function attach(dock: HTMLElement, o: DockMotionOptions) {
 
   // ── الضغط: فوريّ عند اللمس، ويعود بنعومة عند الرفع أو خروج الإصبع (المتصفّح نفسه يلغي النقرة حينها). ──
   let pressed: HTMLElement | null = null;
+  if (dock.matches('.wj-desk-nav')) {
+    dock.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const link = (e.target as Element).closest<HTMLElement>(o.link);
+      if (link && dock.contains(link)) place(true, link);
+    });
+    dock.addEventListener('pointerleave', () => place(true));
+  }
   const release = () => {
     if (!pressed) return;
     pressed.classList.remove("dm-press");
@@ -244,4 +252,19 @@ export function installDockMotion(o: DockMotionOptions) {
   };
   scan();
   new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+}
+
+/** Keep the phone glass bar out of the visual viewport while typing. */
+export function installTabKeyboardInset() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const update = () => {
+    const el = document.activeElement as HTMLElement | null;
+    const typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA)$/.test(el.tagName)) &&
+      !/^(checkbox|radio|button|submit|range|color|file)$/.test((el as HTMLInputElement).type || '');
+    document.documentElement.classList.toggle('wj-keyboard-open', typing && viewport.height < innerHeight * .78);
+  };
+  viewport.addEventListener('resize', update, { passive: true });
+  document.addEventListener('focusin', update);
+  document.addEventListener('focusout', () => requestAnimationFrame(update));
 }

@@ -5,7 +5,7 @@ import './index.css';
 import './design/gold.css';
 import './design/signature.css'; // «توقيع وجاهة»: keep last
 import { installDuoMarkers } from './lib/duo-markers';
-import { installDockMotion } from './lib/dockMotion';
+import { installDockMotion, installTabKeyboardInset } from './lib/dockMotion';
 import { installGoldSheen } from './lib/goldSheen';
 
 /* iPhone Duo markers before the first paint (read only by src/styles/duo.css). */
@@ -16,6 +16,8 @@ installGoldSheen();
 
 /* Duo navigation capsule motion (presentation only): one sliding indicator and an instant press. */
 installDockMotion({ dock: '.wj-duo-bar', link: '.wj-duo-tab', active: '.wj-duo-tab[aria-current="page"]' });
+installDockMotion({ dock: '.wj-desk-nav', link: '.wj-desk-link', active: '.wj-desk-link[aria-current="page"]' });
+installTabKeyboardInset();
 
 /* After a deploy an open page may ask for a script of the previous build: reload once to the new build instead of a blank page. */
 window.addEventListener('vite:preloadError', (event) => {
