@@ -45,8 +45,9 @@ private struct Badge: View {
 private struct Countdown: View {
     let target: Date
     var body: some View {
-        if target > Date() {
-            Text(timerInterval: Date()...target, countsDown: true, showsHours: target.timeIntervalSinceNow >= 3600)
+        let now = Date()
+        if target > now {
+            Text(timerInterval: now...target, countsDown: true, showsHours: target.timeIntervalSince(now) >= 3600)
                 .monospacedDigit().environment(\.locale, Locale(identifier: "en_US")).environment(\.layoutDirection, .leftToRight)
         }
     }
