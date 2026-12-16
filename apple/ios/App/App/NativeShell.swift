@@ -1092,10 +1092,8 @@ struct WebTabRail: ViewModifier {
 
 // MARK: - The side bar's top capsule (iPhone Duo closed), as in الجدول
 
-/// Search and notifications next to a screen's «المزيد» menu, the way الجدول lays out its
-/// toolbar. On iPhone Duo closed the system sets the tab bar down the trailing side and stacks
-/// this group in its own glass capsule at the top, above the tabs. A button shows only when the
-/// page offers it, and the bell never repeats a tab that is already in the tab bar.
+/// On Duo closed, SwiftUI places the tab icons along the side and this toolbar above them.
+/// Explore remains available even when the page offers no quick search or notifications.
 struct ShellRailButtons: View {
     /// Off where the screen already has its own bell (مجال).
     var bell = true
@@ -1112,7 +1110,7 @@ struct ShellRailButtons: View {
     /// Whether this rail draws any button at all (DuoRail.showsBar keeps an empty bar off the page).
     static func drawsAny(bell: Bool = true) -> Bool {
         let shell = ShellModel.shared
-        return DuoRail.showsBar(closed: true, search: shell.canSearch, guide: false,
+        return DuoRail.showsBar(closed: true, search: shell.canSearch, guide: shell.signedIn,
                                 alerts: bell && ShellRailButtons(bell: bell).alerts != nil)
     }
 
@@ -1130,6 +1128,13 @@ struct ShellRailButtons: View {
                 shell.openSearch()
             } label: { Image(systemName: "magnifyingglass") }
             .accessibilityLabel("بحث")
+        }
+        if shell.signedIn && !shell.splitSidebarShown {
+            Button {
+                UISelectionFeedbackGenerator().selectionChanged()
+                shell.open("/explore")
+            } label: { Image(systemName: "square.grid.2x2") }
+            .accessibilityLabel(ShellText.say("اكتشف وجاهة", "Explore WIJAHA"))
         }
         if bell, let alerts {
             Button {

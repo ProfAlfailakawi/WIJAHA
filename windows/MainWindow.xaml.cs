@@ -546,6 +546,11 @@ public sealed partial class MainWindow : Window
         var key = symbol.ToLowerInvariant();
         var icon = key switch
         {
+            "square.grid.2x2" => Symbol.AllApps,
+            "magnifyingglass" => Symbol.Find,
+            "folder" => Symbol.Folder,
+            "rosette" => Symbol.Favorite,
+            "person.crop.circle" => Symbol.Contact,
             var s when s.Contains("home") => Symbol.Home,
             var s when s.Contains("search") => Symbol.Find,
             var s when s.Contains("calendar") || s.Contains("schedule") => Symbol.Calendar,

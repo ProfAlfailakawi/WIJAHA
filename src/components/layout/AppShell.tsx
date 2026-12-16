@@ -341,12 +341,13 @@ export function AppShell({
       null;
     publishNativeNav(
       {
-        items: compactNativeShell ? [] : [
+        items: [
           ...destinations.filter((d) => d.to !== '/account').map((d) => ({ id: d.to, label: d.label, symbol: sym[d.to] ?? 'circle', tab: true })),
+          { id: '/explore', label: ar ? 'اكتشف وجاهة' : 'Explore WIJAHA', symbol: 'square.grid.2x2', group: ar ? 'وجاهة' : 'WIJAHA' },
           ...secondary.map((d) => ({ id: d.to, label: d.label, symbol: d.symbol, group: d.group })),
         ],
         // The person's choice, not the resolved mode: "auto" lets the native bars follow the device as the page does.
-        active: compactNativeShell ? null : active,
+        active: location.pathname === '/explore' ? '/explore' : active,
         path: location.pathname, themePref: theme === 'system' ? 'auto' : theme, search: false,
       },
       {
@@ -468,7 +469,7 @@ export function AppShell({
                 to="/explore"
                 aria-label={locale === 'ar' ? 'اكتشف وجاهة' : 'Explore WIJAHA'}
                 title={locale === 'ar' ? 'اكتشف وجاهة' : 'Explore WIJAHA'}
-                className="wj-icon-btn border border-[var(--line)] bg-[var(--surface)]"
+                className="wj-icon-btn wj-explore-link border border-[var(--line)] bg-[var(--surface)]"
               >
                 <LayoutGrid className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
               </Link>

@@ -705,6 +705,10 @@ html[data-duo-stand] .wj-main {
   -webkit-mask-image: none;
 }
 html[data-duo-stand][data-native-shell] .wj-main { margin-top: var(--duo-fold-bottom); }
+
+/* The native rail or split sidebar provides Explore when it is visible. */
+html[data-duo-rail="1"] .wj-header .wj-explore-link,
+html[data-split-sidebar="1"] .wj-header .wj-explore-link { display: none; }
 html[data-duo-stand] :is(.wj-footer, .wj-duo-dock) { display: none; }
 .wj-stand { position: fixed; inset: 0; z-index: 48; background: var(--bg); color: var(--ink); }
 .wj-stand-top, .wj-stand-bottom { position: absolute; inset-inline: 0; overflow: hidden; padding: 16px; }
