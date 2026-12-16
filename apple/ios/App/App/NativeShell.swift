@@ -72,6 +72,9 @@ final class ShellModel: ObservableObject {
     let bridge = MainViewController()
     /// iPhone Duo closed, as UIKit reports it (MainViewController.publishDuoGeometry → DuoRail.isClosed).
     @Published var duoSideRail = false { didSet { syncDuoRailAttribute() } }
+    @Published var duoPosture: DuoShellPosture = .single
+    @Published var duoStandTop: CGFloat = 0
+    @Published var duoStandBottom: CGFloat = 0
     /// Duo closed with a rail button to draw: web tabs show the bar and their page starts below it.
     var duoRailBar: Bool { duoSideRail && ShellRailButtons.drawsAny() }
     private var duoRailAttribute: Bool?
@@ -592,7 +595,7 @@ struct ShellRoot: View {
             Group {
                 if !model.signedIn {
                     WebSlot(placement: .bare).ignoresSafeArea()
-                } else if sizeClass == .regular {
+                } else if model.duoPosture == .book || (sizeClass == .regular && model.duoPosture != .stand) {
                     SplitShell(model: model)
                 } else {
                     TabsShell(model: model)

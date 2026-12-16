@@ -1,9 +1,25 @@
 import XCTest
 import CoreGraphics
+import CoreGraphics
 @testable import WijahaLogic
 
 /// The Duo-closed gate for the rail's top capsule on web tabs: UIKit's occlusion report only, never the window's shape.
 final class DuoRailTests: XCTestCase {
+    func testWindowPosturesUseActualDivisions() {
+        let window = CGRect(x: 0, y: 0, width: 951, height: 669)
+        XCTAssertEqual(DuoShellPosture.resolve(bounds: window, divisions: []), .single)
+        XCTAssertEqual(DuoShellPosture.resolve(bounds: window, divisions: [
+            CGRect(x: 470, y: 0, width: 8, height: 669)
+        ]), .book)
+        XCTAssertEqual(DuoShellPosture.resolve(bounds: CGRect(x: 0, y: 0, width: 669, height: 951), divisions: [
+            CGRect(x: 0, y: 470, width: 669, height: 8)
+        ]), .stand)
+        XCTAssertEqual(DuoShellPosture.resolve(bounds: window, divisions: [
+            CGRect(x: 951, y: 0, width: 8, height: 669)
+        ]), .single)
+        XCTAssertEqual(DuoShellPosture.resolve(bounds: .zero, divisions: []), .single)
+    }
+
     private let duo = CGSize(width: 466, height: 678)
     private let clock = CGRect(x: 392, y: 20, width: 74, height: 146)   // the clock/battery column, top trailing
 

@@ -86,12 +86,23 @@ final class MainViewController: CAPBridgeViewController {
         // No window (the bridge view is being re-parented between shells): keep the last answer, so the bar
         // doesn't flicker off and on again.
         if let window = view.window {
+            let windowDivisions = window.reservedRegions(kind: .division).filter(\.isActive).map(\.frame)
+            let posture = DuoShellPosture.resolve(bounds: window.bounds, divisions: windowDivisions)
+            let standFold = posture == .stand ? windowDivisions.first {
+                $0.width > $0.height && $0.minY > window.bounds.minY && $0.maxY < window.bounds.maxY
+            } : nil
             let columns = DuoRail.sideColumns(window.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame), in: window.bounds.size)
             let sideRail = DuoRail.isClosed(occlusions: columns,
                                             divisions: window.reservedRegions(kind: .division).filter(\.isActive).map(\.frame),
                                             bounds: window.bounds.size)
             // Next turn of the main loop: this runs inside a layout pass the SwiftUI shell may be driving.
-            DispatchQueue.main.async { if ShellModel.shared.duoSideRail != sideRail { ShellModel.shared.duoSideRail = sideRail } }
+            DispatchQueue.main.async {
+                if ShellModel.shared.duoPosture != posture { ShellModel.shared.duoPosture = posture }
+                let top = standFold?.minY ?? 0, bottom = standFold?.maxY ?? 0
+                if ShellModel.shared.duoStandTop != top { ShellModel.shared.duoStandTop = top }
+                if ShellModel.shared.duoStandBottom != bottom { ShellModel.shared.duoStandBottom = bottom }
+                if ShellModel.shared.duoSideRail != sideRail { ShellModel.shared.duoSideRail = sideRail }
+            }
         }
         guard let webView else { return }
 
@@ -109,7 +120,12 @@ final class MainViewController: CAPBridgeViewController {
             ]
         }
 
-        let foldX: CGFloat = view.window.map { $0.bounds.midX - view.convert(CGPoint.zero, to: $0).x } ?? 0
+        // Report a hinge only when it lies inside this web view. The window's
+        // midpoint can belong to the native sidebar instead.
+        let verticalFold = divisions.map(\.frame).first {
+            $0.height > $0.width && $0.minX > bounds.minX && $0.maxX < bounds.maxX
+        }
+        let foldX: CGFloat = verticalFold?.midX ?? 0
 
         let payload: [String: Any] = [
             "foldX": foldX,
@@ -145,6 +161,7 @@ final class MainViewController: CAPBridgeViewController {
               .sort((a, b) => (b.width * b.height) - (a.width * a.height))[0];
             window.__DUO_NATIVE_GEOMETRY__ = native;
             if (native.foldX > 0) root.style.setProperty('--duo-fold-x', `${native.foldX * sx}px`);
+            else root.style.removeProperty('--duo-fold-x');
             root.dataset.duoNativeRegions = 'true';
             root.style.setProperty('--duo-native-safe-top', `${native.safe.top * sy}px`);
             root.style.setProperty('--duo-native-safe-right', `${native.safe.right * sx}px`);

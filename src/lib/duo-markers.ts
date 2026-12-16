@@ -1,3 +1,5 @@
+import { duoLayout, type DuoGeometry } from './duo-geometry';
+
 /*
  * علامات iPhone Duo على جذر الصفحة — تُقرأ في CSS فقط (src/duo-pattern.css).
  *
@@ -50,6 +52,13 @@ const probe = document.createElement('div');
 probe.setAttribute('aria-hidden', 'true');
 probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)';
 
+const markLayout = () => {
+  const geometry = (window as unknown as { __DUO_NATIVE_GEOMETRY__?: DuoGeometry }).__DUO_NATIVE_GEOMETRY__;
+  const fallbackBook = !root.hasAttribute('data-native-shell')
+    && window.matchMedia('screen and (orientation: landscape) and (min-width: 800px) and (min-height: 521px)').matches;
+  root.dataset.duoLayout = duoLayout(geometry, fallbackBook, root.hasAttribute('data-duo-stand'));
+};
+
 const markWidgetSide = () => {
   const cs = getComputedStyle(probe), l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0;
   let side = l > 20 && l > r ? 'left' : r > 20 ? 'right' : 'none';
@@ -58,17 +67,20 @@ const markWidgetSide = () => {
   const geometry = (window as unknown as {
     __DUO_NATIVE_GEOMETRY__?: { width: number; height: number; occlusions: Array<{ x: number; y: number; width: number; height: number }> }
   }).__DUO_NATIVE_GEOMETRY__;
-  if (geometry && root.dataset.duoRail !== '1') {
+  if (geometry) {
+    side = 'none';
     const column = geometry.occlusions.find(r => r.width > 0 && r.width < geometry.width / 2
       && r.height > 0 && r.height < geometry.height / 2 && r.y < geometry.height / 4);
     if (column) side = column.x + column.width >= geometry.width - 1 ? 'right' : column.x <= 1 ? 'left' : side;
   }
   // Outer portrait screen on older systems can report zero safe insets.
-  if (side === 'none' && root.dataset.shell === 'app' && root.dataset.device === 'duo'
+  if (!geometry && side === 'none' && root.dataset.shell === 'app' && root.dataset.device === 'duo'
+    && !root.hasAttribute('data-native-shell')
     && root.dataset.duoRail !== '1' && window.matchMedia('screen and (orientation: portrait) and (max-width: 560px)').matches) side = 'right';
   /* الداخلية عرضاً داخل التطبيق: قد يبلغ iOS حدوداً صفرية والساعة قائمةٌ في الركن الأعلى الأيمن، فكانت هوية «وجاهة»
      تحتها. نحجز الركن دائماً (المرجع ProfAlfailakawi/schedule-kw#654). */
-  if (side === 'none' && root.dataset.shell === 'app' && root.dataset.device === 'duo'
+  if (!geometry && side === 'none' && root.dataset.shell === 'app' && root.dataset.device === 'duo'
+    && !root.hasAttribute('data-native-shell')
     && window.matchMedia('screen and (orientation: landscape) and (min-width: 860px) and (max-width: 1000px) and (min-height: 500px) and (max-height: 760px)').matches) side = 'right';
   root.dataset.widgetSide = side;
 };
@@ -77,13 +89,17 @@ export function installDuoMarkers(): void {
   markDevice();
   root.appendChild(probe);
   markWidgetSide();
+  markLayout();
   root.addEventListener('duonativegeometrychange', markWidgetSide);
-  new MutationObserver(markWidgetSide).observe(root, { attributes: true, attributeFilter: ['data-duo-rail'] });
+  root.addEventListener('duonativegeometrychange', markLayout);
+  new MutationObserver(() => { markWidgetSide(); markLayout(); }).observe(root, {
+    attributes: true, attributeFilter: ['data-duo-rail', 'data-native-shell', 'data-duo-stand'],
+  });
   /* حشوة المسبار هي حدود النظام نفسها: تُراقَب مباشرة، لأن resize قد يسبق تحديث الحدود. */
   /* المسبار 0×0 والحدود حشوته، فيُراقَب صندوقه الخارجي (border-box)، مع قراءاتٍ مؤجَّلة: iOS يبلغ الحدود بعد أول رسم. */
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(markWidgetSide).observe(probe, { box: 'border-box' });
   for (const ms of [120, 600, 1500, 3000]) window.setTimeout(markWidgetSide, ms);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) markWidgetSide(); });
-  window.addEventListener('resize', () => { markDevice(); requestAnimationFrame(markWidgetSide); window.setTimeout(markWidgetSide, 400); });
+  window.addEventListener('resize', () => { markDevice(); markLayout(); requestAnimationFrame(markWidgetSide); window.setTimeout(markWidgetSide, 400); });
   window.addEventListener('orientationchange', () => window.setTimeout(() => { markDevice(); markWidgetSide(); }, 400));
 }

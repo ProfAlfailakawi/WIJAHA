@@ -265,7 +265,8 @@ struct WijahaToolsScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
-    private var wide: Bool { sizeClass == .regular }
+    @Environment(\.wijahaColumnWidth) private var columnWidth
+    private var wide: Bool { columnWidth > 0 ? columnWidth >= 600 : sizeClass == .regular }
     #else
     private var wide: Bool { true }
     #endif
@@ -274,6 +275,7 @@ struct WijahaToolsScreen: View {
     /// The page's density: three tiles a row on a phone, more on a wide screen; two at accessibility sizes.
     private var columns: [GridItem] {
         if wide { return [GridItem(.adaptive(minimum: 168), spacing: 20)] }
+        if !typeSize.isAccessibilitySize { return [GridItem(.adaptive(minimum: 104), spacing: KitTheme.Space.m)] }
         let count = typeSize.isAccessibilitySize ? 2 : 3
         return Array(repeating: GridItem(.flexible(), spacing: KitTheme.Space.m), count: count)
     }

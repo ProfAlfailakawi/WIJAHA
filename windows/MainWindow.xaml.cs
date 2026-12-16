@@ -113,11 +113,26 @@ public sealed partial class MainWindow : Window
         LoadingTitle.Text = _settings.DisplayName;
         AppNav.Header = _settings.DisplayName;
         AppNav.FlowDirection = FlowDirection.RightToLeft;
+        LayoutRoot.SizeChanged += (_, args) => UpdateNavigationForWidth(args.NewSize.Width);
         BuildStaticNavigation();
         AddKeyboardShortcuts();
         LayoutRoot.ActualThemeChanged += (_, _) => ApplyAppTheme();
         ApplyAppTheme();
         LayoutRoot.Loaded += LayoutRoot_Loaded;
+    }
+
+    private void UpdateNavigationForWidth(double width)
+    {
+        // Keep navigation usable when the desktop window is resized. Only change
+        // the mode at a breakpoint so the user's pane toggle remains intact.
+        var mode = width < 720 ? NavigationViewPaneDisplayMode.LeftMinimal
+            : width < 1280 ? NavigationViewPaneDisplayMode.LeftCompact
+            : NavigationViewPaneDisplayMode.Left;
+        if (AppNav.PaneDisplayMode != mode)
+        {
+            AppNav.PaneDisplayMode = mode;
+            AppNav.IsPaneOpen = mode == NavigationViewPaneDisplayMode.Left;
+        }
     }
 
     private void ApplyAppTheme()

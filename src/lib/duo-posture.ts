@@ -4,11 +4,9 @@
  */
 import { useEffect, useState } from 'react';
 
-const BOOK = '(orientation: landscape) and (min-width: 800px) and (min-height: 521px)';
-
 const isBook = () => {
   const d = document.documentElement;
-  return d.dataset.device === 'duo' && d.hasAttribute('data-native-shell') && window.matchMedia(BOOK).matches;
+  return d.dataset.device === 'duo' && d.dataset.duoLayout === 'book' && d.hasAttribute('data-native-shell');
 };
 
 function useRootFlag(read: () => boolean, events: string[]) {
@@ -17,7 +15,7 @@ function useRootFlag(read: () => boolean, events: string[]) {
     const sync = () => setOn(read());
     sync();
     const watch = new MutationObserver(sync);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-device', 'data-native-shell', 'data-duo-stand'] });
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-device', 'data-native-shell', 'data-duo-stand', 'data-duo-layout'] });
     for (const e of events) window.addEventListener(e, sync);
     return () => {
       watch.disconnect();
