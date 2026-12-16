@@ -73,6 +73,7 @@ struct WijahaHost<Content: View>: View {
     @ViewBuilder var native: () -> Content
 
     @ObservedObject private var data = WijahaNative.shared
+    @ObservedObject private var shell = ShellModel.shared
     @StateObject private var actions = WijahaHostActions()
     @State private var forcedWeb = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -80,20 +81,40 @@ struct WijahaHost<Content: View>: View {
     private var showWeb: Bool { forcedWeb || WRoute.isDeep(path: data.path, root: screen.root) }
 
     var body: some View {
-        ZStack {
-            WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
-                .ignoresSafeArea(edges: ignoredEdges)
-                .accessibilityHidden(!showWeb)
-                .allowsHitTesting(showWeb)
-            if !showWeb {
-                native()
-                    .environmentObject(actions)
-                    .environment(\.layoutDirection, data.arabic ? .rightToLeft : .leftToRight)
-                    .environment(\.locale, KitConfig.locale(english: !data.arabic))
-                    .background(KitBackdrop().ignoresSafeArea())
-                    .kitPageEnter()
-                    .transition(KitMotion.page(reduce: reduceMotion))
+        GeometryReader { geometry in
+            ZStack {
+                WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
+                    .ignoresSafeArea(edges: ignoredEdges)
+                    .accessibilityHidden(!showWeb)
+                    .allowsHitTesting(showWeb)
+                if !showWeb {
+                    Group {
+                        let origin = geometry.frame(in: .global).minY
+                        if shell.duoPosture == .stand && shell.duoStandBottom > origin {
+                            VStack(spacing: 0) {
+                                Text(shell.label(for: screen.root))
+                                    .font(WijahaType.display(.title))
+                                    .foregroundStyle(KitTheme.textPrimary)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: max(0, shell.duoStandTop - origin))
+                                    .accessibilityAddTraits(.isHeader)
+                                Color.clear.frame(height: max(0, shell.duoStandBottom - shell.duoStandTop))
+                                    .accessibilityHidden(true)
+                                native()
+                            }
+                        } else {
+                            native()
+                        }
+                    }
+                        .environmentObject(actions)
+                        .environment(\.layoutDirection, data.arabic ? .rightToLeft : .leftToRight)
+                        .environment(\.locale, KitConfig.locale(english: !data.arabic))
+                        .background(KitBackdrop().ignoresSafeArea())
+                        .kitPageEnter()
+                        .transition(KitMotion.page(reduce: reduceMotion))
+                }
             }
+            .environment(\.wijahaColumnWidth, geometry.size.width)
         }
         .overlay(alignment: .bottomLeading) {
             if showWeb {
@@ -202,6 +223,18 @@ struct WijahaReadable: ViewModifier {
     }
 }
 extension View { func wijahaReadable(_ width: CGFloat = 760) -> some View { modifier(WijahaReadable(maxWidth: width)) } }
+
+/// Measure the actual content column after SwiftUI has placed its sidebar.
+/// The window's size class can remain regular while the detail is one Duo leaf.
+private struct WijahaColumnWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+extension EnvironmentValues {
+    var wijahaColumnWidth: CGFloat {
+        get { self[WijahaColumnWidthKey.self] }
+        set { self[WijahaColumnWidthKey.self] = newValue }
+    }
+}
 
 /// «المزيد» in a native screen's bar: refresh when available.
 struct WijahaMenu: ToolbarContent {
@@ -363,7 +396,8 @@ struct WijahaPageHead<Trailing: View>: View {
     @ViewBuilder var trailing: () -> Trailing
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
-    private var wide: Bool { sizeClass == .regular }
+    @Environment(\.wijahaColumnWidth) private var columnWidth
+    private var wide: Bool { columnWidth > 0 ? columnWidth >= 600 : sizeClass == .regular }
     #else
     private var wide: Bool { true }
     #endif

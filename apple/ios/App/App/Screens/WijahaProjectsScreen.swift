@@ -55,6 +55,8 @@ struct WijahaProjectsScreen: View {
     @State private var pendingDelete: WProject?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.wijahaColumnWidth) private var columnWidth
+    private var roomy: Bool { columnWidth > 0 ? columnWidth >= 400 : sizeClass == .regular }
 
     private var ar: Bool { native.arabic }
 
@@ -79,9 +81,9 @@ struct WijahaProjectsScreen: View {
             .kitBackdrop()
             .navigationTitle(ar ? "مشاريعي المحفوظة" : "My saved projects")
             // On a wide screen the serif page head carries the title (as on the page); the bar keeps it small and quiet.
-            .navigationBarTitleDisplayMode(sizeClass == .regular ? .inline : .large)
+            .navigationBarTitleDisplayMode(roomy ? .inline : .large)
             .toolbar {
-                if sizeClass == .regular, native.isSignedIn {
+                if roomy, native.isSignedIn {
                     ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) }
                 }
                 WijahaMenu(arabic: ar, refresh: native.isSignedIn ? { Task { await projects.load(force: true) } } : nil,
@@ -116,7 +118,7 @@ struct WijahaProjectsScreen: View {
                         ProjectsGuide(arabic: ar)
                     }
                 }
-            } else if sizeClass == .regular {
+            } else if roomy {
                 cards(shown)
             } else {
                 List {

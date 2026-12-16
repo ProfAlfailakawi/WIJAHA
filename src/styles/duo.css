@@ -235,12 +235,12 @@ html[data-device="duo"] .wj-duo-tab[aria-expanded="true"] {
 /* ==========================================================================
    Inner landscape (open or book): two panes, the gap centred on the hinge.
    ========================================================================== */
-@media screen and (orientation: landscape) and (min-width: 800px) and (min-height: 521px) {
-  :root[data-device="duo"] {
+@media screen {
+  :root[data-device="duo"][data-duo-layout="book"] {
     --duo-pane: calc(50vw - var(--duo-gap) / 2);
   }
-  html[data-device="duo"] body { overflow: hidden; }
-  html[data-device="duo"] .wj-shell {
+  html[data-device="duo"][data-duo-layout="book"] body { overflow: hidden; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-shell {
     height: 100dvh;
     min-height: 0;
     display: grid;
@@ -250,11 +250,11 @@ html[data-device="duo"] .wj-duo-tab[aria-expanded="true"] {
     padding-bottom: 0;
     background: linear-gradient(to var(--duo-end-dir, left), var(--duo-tint) 50%, var(--bg) 50%);
   }
-  html[dir="rtl"][data-device="duo"] .wj-shell { --duo-end-dir: left; }
-  html[dir="ltr"][data-device="duo"] .wj-shell { --duo-end-dir: right; }
+  html[dir="rtl"][data-device="duo"][data-duo-layout="book"] .wj-shell { --duo-end-dir: left; }
+  html[dir="ltr"][data-device="duo"][data-duo-layout="book"] .wj-shell { --duo-end-dir: right; }
 
   /* Start pane (tinted): app bar, page name, site index. */
-  html[data-device="duo"] .wj-header {
+  html[data-device="duo"][data-duo-layout="book"] .wj-header {
     grid-column: 1;
     grid-row: 1;
     position: relative;
@@ -262,10 +262,10 @@ html[data-device="duo"] .wj-duo-tab[aria-expanded="true"] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  html[data-device="duo"] .wj-header > div:first-child { padding-inline: 1rem; gap: 0.5rem; }
-  html[data-device="duo"] .wj-header nav { display: none; }
-  html[data-device="duo"] .wj-duo-dock { display: contents; }
-  html[data-device="duo"] .wj-duo-title {
+  html[data-device="duo"][data-duo-layout="book"] .wj-header > div:first-child { padding-inline: 1rem; gap: 0.5rem; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-header nav { display: none; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-duo-dock { display: contents; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-duo-title {
     display: block;
     grid-column: 1;
     grid-row: 2;
@@ -277,7 +277,7 @@ html[data-device="duo"] .wj-duo-tab[aria-expanded="true"] {
     color: var(--ink);
     background: var(--duo-tint);
   }
-  html[data-device="duo"] .wj-footer {
+  html[data-device="duo"][data-duo-layout="book"] .wj-footer {
     grid-column: 1;
     grid-row: 3;
     margin-top: 0;
@@ -286,18 +286,18 @@ html[data-device="duo"] .wj-duo-tab[aria-expanded="true"] {
     background: var(--duo-tint);
     padding-block: 0.5rem calc(1.25rem + var(--duo-sa-b));
   }
-  html[data-device="duo"] .wj-footer > div {
+  html[data-device="duo"][data-duo-layout="book"] .wj-footer > div {
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
     padding-inline: 1rem;
   }
-  html[data-device="duo"] .wj-footer > div > div {
+  html[data-device="duo"][data-duo-layout="book"] .wj-footer > div > div {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.4rem;
   }
-  html[data-device="duo"] .wj-footer a {
+  html[data-device="duo"][data-duo-layout="book"] .wj-footer a {
     min-height: 44px;
     display: flex;
     align-items: center;
@@ -309,10 +309,10 @@ html[data-device="duo"] .wj-duo-tab[aria-expanded="true"] {
     font-weight: 700;
     color: var(--ink);
   }
-  html[data-device="duo"] .wj-footer p { text-align: start; margin-top: 0.5rem; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-footer p { text-align: start; margin-top: 0.5rem; }
 
   /* End pane: the page, scrolling alone, fading before the floating toolbar. */
-  html[data-device="duo"] .wj-main {
+  html[data-device="duo"][data-duo-layout="book"] .wj-main {
     grid-column: 2;
     grid-row: 1 / span 3;
     min-height: 0;
@@ -325,19 +325,19 @@ html[data-device="duo"] .wj-duo-tab[aria-expanded="true"] {
   }
   /* .wj-main is a flex column with a fixed height here: without this its sections (the home hero) shrank
      below their content and were cut by their own overflow:hidden. The pane scrolls instead. */
-  html[data-device="duo"] .wj-main > * { flex-shrink: 0; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-main > * { flex-shrink: 0; }
   /* A pane is half the screen: wide-screen grids fold back. */
-  html[data-device="duo"] .wj-main [class*="md:grid-cols-"],
-  html[data-device="duo"] .wj-main [class*="lg:grid-cols-"] { grid-template-columns: minmax(0, 1fr); }
-  html[data-device="duo"] .wj-main [class*="lg:col-span-"],
-  html[data-device="duo"] .wj-main [class*="md:col-span-"] { grid-column: auto; }
-  html[data-device="duo"] .wj-main [class*="lg:flex-row"],
-  html[data-device="duo"] .wj-main [class*="md:flex-row"] { flex-direction: column; }
-  html[data-device="duo"] .wj-main [class*="lg:sticky"],
-  html[data-device="duo"] .wj-main [class*="md:sticky"] { position: static; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-main [class*="md:grid-cols-"],
+  html[data-device="duo"][data-duo-layout="book"] .wj-main [class*="lg:grid-cols-"] { grid-template-columns: minmax(0, 1fr); }
+  html[data-device="duo"][data-duo-layout="book"] .wj-main [class*="lg:col-span-"],
+  html[data-device="duo"][data-duo-layout="book"] .wj-main [class*="md:col-span-"] { grid-column: auto; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-main [class*="lg:flex-row"],
+  html[data-device="duo"][data-duo-layout="book"] .wj-main [class*="md:flex-row"] { flex-direction: column; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-main [class*="lg:sticky"],
+  html[data-device="duo"][data-duo-layout="book"] .wj-main [class*="md:sticky"] { position: static; }
 
   /* Floating glass toolbar and «+» inside the end pane (physical sides only). */
-  html[data-device="duo"] .wj-duo-bar {
+  html[data-device="duo"][data-duo-layout="book"] .wj-duo-bar {
     position: fixed;
     z-index: 45;
     bottom: calc(14px + var(--duo-sa-b));
@@ -351,24 +351,24 @@ html[data-device="duo"] .wj-duo-tab[aria-expanded="true"] {
     -webkit-backdrop-filter: blur(18px) saturate(1.5);
     backdrop-filter: blur(18px) saturate(1.5);
   }
-  html[dir="rtl"][data-device="duo"] .wj-duo-bar { right: auto; left: calc(var(--duo-pane) / 2 - 170px); }
-  html[dir="ltr"][data-device="duo"] .wj-duo-bar { left: auto; right: calc(var(--duo-pane) / 2 - 170px); }
+  html[dir="rtl"][data-device="duo"][data-duo-layout="book"] .wj-duo-bar { right: auto; left: calc(var(--duo-pane) / 2 - 170px); }
+  html[dir="ltr"][data-device="duo"][data-duo-layout="book"] .wj-duo-bar { left: auto; right: calc(var(--duo-pane) / 2 - 170px); }
 
-  html[data-device="duo"] .wj-offline { position: fixed; left: 0; right: 0; top: var(--duo-sa-t); z-index: 60; }
-  html[data-device="duo"] .wj-result-cta { display: none; }
-  html[data-device="duo"] .wj-toast {
+  html[data-device="duo"][data-duo-layout="book"] .wj-offline { position: fixed; left: 0; right: 0; top: var(--duo-sa-t); z-index: 60; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-result-cta { display: none; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-toast {
     max-width: none;
     width: calc(var(--duo-pane) - 32px);
     bottom: calc(var(--duo-bar-h) + 32px + var(--duo-sa-b));
   }
-  html[dir="rtl"][data-device="duo"] .wj-toast { right: auto; left: calc(16px + var(--duo-sa-l)); }
-  html[dir="ltr"][data-device="duo"] .wj-toast { left: auto; right: calc(16px + var(--duo-sa-r)); }
+  html[dir="rtl"][data-device="duo"][data-duo-layout="book"] .wj-toast { right: auto; left: calc(16px + var(--duo-sa-l)); }
+  html[dir="ltr"][data-device="duo"][data-duo-layout="book"] .wj-toast { left: auto; right: calc(16px + var(--duo-sa-r)); }
 
   /* Dialogs and sheets open inside the end pane, never across the hinge. */
-  html[data-device="duo"] .wj-dialog { justify-content: flex-end; }
-  html[data-device="duo"] .wj-sheet-layer { justify-content: flex-end; align-items: stretch; }
-  html[data-device="duo"] .wj-sheet, html[data-device="duo"] .wj-sheet.wj-sheet-full { width: var(--duo-pane); height: 100%; max-height: none; border-radius: 0; }
-  html[data-device="duo"] .wj-dialog > div { width: calc(var(--duo-pane) - 24px); max-width: none; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-dialog { justify-content: flex-end; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-sheet-layer { justify-content: flex-end; align-items: stretch; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-sheet, html[data-device="duo"][data-duo-layout="book"] .wj-sheet.wj-sheet-full { width: var(--duo-pane); height: 100%; max-height: none; border-radius: 0; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-dialog > div { width: calc(var(--duo-pane) - 24px); max-width: none; }
 }
 
 /* ==========================================================================
@@ -390,41 +390,44 @@ html[data-device="duo"][data-shell="app"] .wj-header {
   backdrop-filter: none;
 }
 
-/* Outer portrait: reserve the system widget's corner for the header controls.
-   Content resumes at full width below the clock, as in the schedule app. */
-@media screen and (orientation: portrait) and (max-width: 560px) {
-  html[data-device="duo"][data-shell="app"][data-widget-side="right"]:not([data-duo-rail="1"]) .wj-header > div:first-child {
+/* A single leaf can be portrait, landscape, or a native split detail.
+   Reserve only an occlusion reported inside this page. */
+@media screen {
+  html[data-device="duo"]:is([data-duo-layout="single"], [data-duo-layout="stand"])[data-shell="app"][data-widget-side="right"]:not([data-duo-rail="1"]) .wj-header > div:first-child {
     padding-right: calc(1rem + max(0px, max(96px, var(--duo-widget-w, 0px)) - var(--duo-sa-r)));
   }
-  html[data-device="duo"][data-shell="app"][data-widget-side="left"]:not([data-duo-rail="1"]) .wj-header > div:first-child {
+  html[data-device="duo"]:is([data-duo-layout="single"], [data-duo-layout="stand"])[data-shell="app"][data-widget-side="left"]:not([data-duo-rail="1"]) .wj-header > div:first-child {
     padding-left: calc(1rem + max(0px, 96px - var(--duo-sa-l)));
   }
-  html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]):not([data-duo-rail="1"]) .wj-main {
+  html[data-device="duo"]:is([data-duo-layout="single"], [data-duo-layout="stand"])[data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]):not([data-duo-rail="1"]) .wj-main {
     padding-top: max(0px, calc(var(--duo-clock-end) - 3.25rem - var(--duo-sa-t)));
+  }
+  html[data-device="duo"][data-native-shell]:is([data-duo-layout="single"], [data-duo-layout="stand"]):is([data-widget-side="right"], [data-widget-side="left"]):not([data-duo-rail="1"]) .wj-main {
+    padding-top: var(--duo-clock-end);
   }
 }
 
-@media screen and (orientation: landscape) and (min-width: 800px) and (min-height: 521px) {
+@media screen {
   /* The two panes meet on the hinge (the middle of the screen), not in the middle of what is left
      beside the clock column: with 1fr 1fr the gap sat 42px off the hinge and the index pane started on it. */
-  html[dir="rtl"][data-device="duo"] .wj-shell {
+  html[dir="rtl"][data-device="duo"][data-duo-layout="book"] .wj-shell {
     grid-template-columns: calc(50vw - var(--duo-gap) / 2 - var(--duo-sa-r)) calc(50vw - var(--duo-gap) / 2 - var(--duo-sa-l));
   }
-  html[dir="ltr"][data-device="duo"] .wj-shell {
+  html[dir="ltr"][data-device="duo"][data-duo-layout="book"] .wj-shell {
     grid-template-columns: calc(50vw - var(--duo-gap) / 2 - var(--duo-sa-l)) calc(50vw - var(--duo-gap) / 2 - var(--duo-sa-r));
   }
   /* The app bar stays inside its pane: the Latin name goes and the account name is shorter, so the
      bar no longer runs across the hinge into the page. */
-  html[data-device="duo"] .wj-header .tracking-widest { display: none; }
-  html[data-device="duo"] .wj-header > div:first-child { max-width: none; }
-  html[data-device="duo"] .wj-header > div:first-child > div:last-child { gap: 0.25rem; min-width: 0; }
-  html[data-device="duo"] .wj-header .max-w-\[130px\] { max-width: 88px; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-header .tracking-widest { display: none; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-header > div:first-child { max-width: none; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-header > div:first-child > div:last-child { gap: 0.25rem; min-width: 0; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-header .max-w-\[130px\] { max-width: 88px; }
 
   /* A pane is ~400px: three-up setup rows and side-by-side form rows stack, as on a phone. */
-  html[data-device="duo"] .wj-main section.grid[class*="sm:grid-cols-3"] { grid-template-columns: minmax(0, 1fr); }
-  html[data-device="duo"] .wj-main [class*="sm:flex-row"] { flex-direction: column; }
-  html[data-device="duo"] .wj-main input { min-width: 0; }
-  html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-bar {
+  html[data-device="duo"][data-duo-layout="book"] .wj-main section.grid[class*="sm:grid-cols-3"] { grid-template-columns: minmax(0, 1fr); }
+  html[data-device="duo"][data-duo-layout="book"] .wj-main [class*="sm:flex-row"] { flex-direction: column; }
+  html[data-device="duo"][data-duo-layout="book"] .wj-main input { min-width: 0; }
+  html[data-device="duo"][data-duo-layout="book"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-bar {
     top: 124px;
     bottom: auto;
     width: 58px;
@@ -433,22 +436,22 @@ html[data-device="duo"][data-shell="app"] .wj-header {
     padding: 5px;
   }
   /* centred in the clock column, whichever side it is on (physical sides, like the rules above) */
-  html[data-device="duo"][data-shell="app"][data-widget-side="right"] .wj-duo-bar { left: auto; right: calc((var(--duo-sa-r) - 58px) / 2); }
-  html[data-device="duo"][data-shell="app"][data-widget-side="left"] .wj-duo-bar { right: auto; left: calc((var(--duo-sa-l) - 58px) / 2); }
-  html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-tab {
+  html[data-device="duo"][data-duo-layout="book"][data-shell="app"][data-widget-side="right"] .wj-duo-bar { left: auto; right: calc((var(--duo-sa-r) - 58px) / 2); }
+  html[data-device="duo"][data-duo-layout="book"][data-shell="app"][data-widget-side="left"] .wj-duo-bar { right: auto; left: calc((var(--duo-sa-l) - 58px) / 2); }
+  html[data-device="duo"][data-duo-layout="book"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-tab {
     flex: none;
     width: 46px;
     height: 46px;
     min-height: 46px;
     border-radius: 999px;
   }
-  html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-tab span { display: none; }
-  html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-main {
+  html[data-device="duo"][data-duo-layout="book"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-duo-tab span { display: none; }
+  html[data-device="duo"][data-duo-layout="book"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-main {
     padding-bottom: calc(24px + var(--duo-sa-b));
     -webkit-mask-image: linear-gradient(to bottom, var(--fx-navy) calc(100% - 56px), transparent);
     mask-image: linear-gradient(to bottom, var(--fx-navy) calc(100% - 56px), transparent);
   }
-  html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-toast {
+  html[data-device="duo"][data-duo-layout="book"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .wj-toast {
     bottom: calc(16px + var(--duo-sa-b));
   }
 }
@@ -465,10 +468,10 @@ html[data-device="duo"][data-shell="app"] .wj-header {
 @media screen and (orientation: landscape) and (min-width: 860px) and (max-width: 1000px) and (min-height: 500px) and (max-height: 760px) {
   :root[data-device="duo"][data-shell="app"][data-widget-side="right"] { --duo-sa-r: max(env(safe-area-inset-right, 0px), 84px); }
 }
-@media screen and (orientation: landscape) and (min-width: 800px) and (min-height: 521px) {
-  :root[data-device="duo"] { --duo-side: max(var(--duo-sa-r), var(--duo-sa-l)); }
-  html[data-device="duo"] .wj-shell { padding-left: var(--duo-side); padding-right: var(--duo-side); }
-  html[dir][data-device="duo"] .wj-shell {
+@media screen {
+  :root[data-device="duo"][data-duo-layout="book"] { --duo-side: max(var(--duo-sa-r), var(--duo-sa-l)); }
+  html[data-device="duo"][data-duo-layout="book"] .wj-shell { padding-left: var(--duo-side); padding-right: var(--duo-side); }
+  html[dir][data-device="duo"][data-duo-layout="book"] .wj-shell {
     grid-template-columns: calc(50vw - var(--duo-gap) / 2 - var(--duo-side)) calc(50vw - var(--duo-gap) / 2 - var(--duo-side));
   }
 }
@@ -527,44 +530,44 @@ html[data-device="duo"][data-native-shell] .wj-sectiontabs:not(#_) { top: var(--
 }
 
 /* ---- Open book: the gutter is the hinge (--duo-fold-x, published by the app) ---- */
-@media screen and (orientation: landscape) and (min-width: 800px) and (min-height: 521px) {
-  :root[data-device="duo"][data-native-shell]:not(#_) {
+@media screen {
+  :root[data-device="duo"][data-duo-layout="book"][data-native-shell]:not(#_) {
     /* the app already keeps the page beside the clock column */
     --duo-sa-r: env(safe-area-inset-right, 0px);
     --duo-sa-l: env(safe-area-inset-left, 0px);
     --wj-fold: var(--duo-fold-x, 50vw);
     --duo-pane: calc(var(--wj-fold) - var(--duo-gap) / 2 - var(--duo-sa-l));
   }
-  html[dir="rtl"][data-device="duo"][data-native-shell] { --wj-book-cols: minmax(0, 1fr) var(--duo-pane); }
-  html[dir="ltr"][data-device="duo"][data-native-shell] { --wj-book-cols: var(--duo-pane) minmax(0, 1fr); }
-  html[dir="rtl"][data-device="duo"][data-native-shell] .wj-shell:not(#_) {
+  html[dir="rtl"][data-device="duo"][data-duo-layout="book"][data-native-shell] { --wj-book-cols: minmax(0, 1fr) var(--duo-pane); }
+  html[dir="ltr"][data-device="duo"][data-duo-layout="book"][data-native-shell] { --wj-book-cols: var(--duo-pane) minmax(0, 1fr); }
+  html[dir="rtl"][data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-shell:not(#_) {
     padding-inline: 0; padding-left: var(--duo-sa-l); padding-right: var(--duo-sa-r);
     grid-template-columns: var(--wj-book-cols);
     background: linear-gradient(to right, var(--bg) var(--wj-fold), var(--duo-tint) var(--wj-fold));
   }
-  html[dir="ltr"][data-device="duo"][data-native-shell] .wj-shell:not(#_) {
+  html[dir="ltr"][data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-shell:not(#_) {
     padding-left: var(--duo-sa-l); padding-right: var(--duo-sa-r);
     grid-template-columns: var(--wj-book-cols);
     background: linear-gradient(to right, var(--duo-tint) var(--wj-fold), var(--bg) var(--wj-fold));
   }
-  html[data-device="duo"][data-native-shell] .wj-main:not(#_) {
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-main:not(#_) {
     padding-bottom: calc(24px + var(--duo-sa-b));
     -webkit-mask-image: none; mask-image: none;
   }
-  html[data-device="duo"][data-native-shell] .wj-toast:not(#_) { bottom: calc(16px + var(--duo-sa-b)); }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-toast:not(#_) { bottom: calc(16px + var(--duo-sa-b)); }
 
   /* Pages that fill both leaves: the home, a result, and any page marked .wj-book. */
-  html[data-device="duo"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book, .wj-book-detail)):not(#_) {
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book, .wj-book-detail)):not(#_) {
     background: var(--bg);
   }
-  html[data-device="duo"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book, .wj-book-detail)) .wj-duo-title:not(#_) { display: none; }
-  html[data-device="duo"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book, .wj-book-detail)) .wj-main:not(#_) {
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book, .wj-book-detail)) .wj-duo-title:not(#_) { display: none; }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book, .wj-book-detail)) .wj-main:not(#_) {
     grid-column: 1 / -1;
     grid-row: 1 / -1;
     padding-inline: 0;
   }
   /* Home and result: two leaves, each scrolling alone. */
-  html[data-device="duo"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book-detail)) .wj-main:not(#_) {
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-shell:is(.wj-shell-home, :has(.wj-book-detail)) .wj-main:not(#_) {
     display: grid;
     grid-template-columns: var(--wj-book-cols);
     grid-template-rows: minmax(0, 1fr);
@@ -572,25 +575,25 @@ html[data-device="duo"][data-native-shell] .wj-sectiontabs:not(#_) { top: var(--
     overflow: hidden;
     padding: 0;
   }
-  html[data-device="duo"][data-native-shell] :is(.wj-home, .wj-home-majlis, .wj-result, .wj-book-detail):not(#_) {
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] :is(.wj-home, .wj-home-majlis, .wj-result, .wj-book-detail):not(#_) {
     grid-row: 1;
     min-height: 0;
     min-width: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  html[data-device="duo"][data-native-shell] :is(.wj-home, .wj-result):not(#_) { grid-column: 1; }
-  html[data-device="duo"][data-native-shell] :is(.wj-home-majlis, .wj-book-detail):not(#_) { grid-column: 2; }
-  html[data-device="duo"][data-native-shell] .wj-home:not(#_) { padding: 12px 16px calc(12px + var(--duo-sa-b)); }
-  html[data-device="duo"][data-native-shell] .wj-today > span:last-child { white-space: normal; text-align: start; }
-  html[data-device="duo"][data-native-shell] .wj-home-majlis:not(#_) { padding: 16px 12px calc(24px + var(--duo-sa-b)); background: var(--duo-tint); }
-  html[data-device="duo"][data-native-shell] .wj-home-majlis .wj-doors-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html[data-device="duo"][data-native-shell] .wj-result:not(#_) { margin: 0; max-width: none; padding: 16px 16px calc(24px + var(--duo-sa-b)); }
-  html[data-device="duo"][data-native-shell] .wj-result .wj-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html[data-device="duo"][data-native-shell] .wj-book-detail { display: block; padding: 16px 16px calc(24px + var(--duo-sa-b)); background: var(--duo-tint); }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] :is(.wj-home, .wj-result):not(#_) { grid-column: 1; }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] :is(.wj-home-majlis, .wj-book-detail):not(#_) { grid-column: 2; }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-home:not(#_) { padding: 12px 16px calc(12px + var(--duo-sa-b)); }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-today > span:last-child { white-space: normal; text-align: start; }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-home-majlis:not(#_) { padding: 16px 12px calc(24px + var(--duo-sa-b)); background: var(--duo-tint); }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-home-majlis .wj-doors-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-result:not(#_) { margin: 0; max-width: none; padding: 16px 16px calc(24px + var(--duo-sa-b)); }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-result .wj-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-book-detail { display: block; padding: 16px 16px calc(24px + var(--duo-sa-b)); background: var(--duo-tint); }
 
   /* Any other marked page: its head holds the start leaf, the rest reads on the end leaf. */
-  html[data-device="duo"][data-native-shell] .wj-main .wj-book:not(#_) {
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-main .wj-book:not(#_) {
     display: grid;
     grid-template-columns: var(--wj-book-cols);
     grid-template-rows: repeat(14, auto) 1fr;
@@ -600,33 +603,109 @@ html[data-device="duo"][data-native-shell] .wj-sectiontabs:not(#_) { top: var(--
     max-width: none;
     padding-inline: 0;
   }
-  html[data-device="duo"][data-native-shell] .wj-main .wj-book > :not(.wj-dialog) { grid-column: 2; min-width: 0; margin-inline: 14px; }
-  html[data-device="duo"][data-native-shell] .wj-main .wj-book > :first-child:not(#_) {
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-main .wj-book > :not(.wj-dialog) { grid-column: 2; min-width: 0; margin-inline: 14px; }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-main .wj-book > :first-child:not(#_) {
     grid-column: 1;
     grid-row: 1 / -1;
     align-self: start;
     position: sticky;
     top: 16px;
   }
-  html[data-device="duo"][data-native-shell] .wj-main .wj-book :is(.wj-tool-grid, .wj-ops-grid, .wj-guide-list, [class*="sm:grid-cols-"]):not(#_) { grid-template-columns: minmax(0, 1fr); }
-  html[data-device="duo"][data-native-shell] .wj-main .wj-book .wj-ops-grid { justify-items: center; text-align: center; }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-main .wj-book :is(.wj-tool-grid, .wj-ops-grid, .wj-guide-list, [class*="sm:grid-cols-"]):not(#_) { grid-template-columns: minmax(0, 1fr); }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-main .wj-book .wj-ops-grid { justify-items: center; text-align: center; }
 
   /* A result's tile opens on the facing leaf, not over the page: no scrim, nothing across the hinge. */
-  html[data-device="duo"][data-native-shell] .wj-sheet-layer.wj-sheet-pane {
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-sheet-layer.wj-sheet-pane {
     top: 0; bottom: 0; width: var(--duo-pane); z-index: 49; background: var(--bg);
   }
-  html[dir="rtl"][data-device="duo"][data-native-shell] .wj-sheet-layer.wj-sheet-pane { left: var(--duo-sa-l); right: auto; }
-  html[dir="ltr"][data-device="duo"][data-native-shell] .wj-sheet-layer.wj-sheet-pane { right: var(--duo-sa-r); left: auto; }
-  html[data-device="duo"][data-native-shell] .wj-sheet-pane .wj-sheet:not(#_) {
+  html[dir="rtl"][data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-sheet-layer.wj-sheet-pane { left: var(--duo-sa-l); right: auto; }
+  html[dir="ltr"][data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-sheet-layer.wj-sheet-pane { right: var(--duo-sa-r); left: auto; }
+  html[data-device="duo"][data-duo-layout="book"][data-native-shell] .wj-sheet-pane .wj-sheet:not(#_) {
     width: 100%; border: 0; box-shadow: none; animation: wj-pane-in .2s ease both;
   }
 }
 @keyframes wj-pane-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* A page without a dedicated book layout must not leave an empty leaf beside
+   its header. This also covers the bare web view before native navigation
+   publishes its destinations. */
+@media screen {
+  html[data-device="duo"][data-duo-layout="book"] body {
+    overflow: auto;
+  }
+  html[data-device="duo"][data-duo-layout="book"]:not([data-native-shell]) .wj-duo-title,
+  html[data-device="duo"][data-duo-layout="book"] .wj-shell:not(.wj-shell-home):not(:has(.wj-book, .wj-book-detail)) .wj-duo-title {
+    display: none;
+  }
+  html[data-device="duo"][data-duo-layout="book"]:not([data-native-shell]) .wj-shell,
+  html[data-device="duo"][data-duo-layout="book"] .wj-shell:not(.wj-shell-home):not(:has(.wj-book, .wj-book-detail)) {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+    background: var(--bg);
+  }
+  html[data-device="duo"][data-duo-layout="book"]:not([data-native-shell]) .wj-shell .wj-main,
+  html[data-device="duo"][data-duo-layout="book"] .wj-shell:not(.wj-shell-home):not(:has(.wj-book, .wj-book-detail)) .wj-main {
+    overflow: visible;
+    padding: 0;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  html[data-device="duo"][data-duo-layout="book"] .wj-explore {
+    --wj-explore-fold: var(--duo-fold-x, 50vw);
+    display: grid;
+    grid-template-columns: calc(100vw - var(--wj-explore-fold) - var(--duo-gap) / 2) minmax(0, 1fr);
+    column-gap: var(--duo-gap);
+    align-items: start;
+    max-width: none;
+    padding-inline: 0;
+  }
+  html[dir="ltr"][data-device="duo"][data-duo-layout="book"] .wj-explore {
+    grid-template-columns: calc(var(--wj-explore-fold) - var(--duo-gap) / 2) minmax(0, 1fr);
+  }
+  html[data-device="duo"][data-duo-layout="book"] .wj-explore > :is(.wj-explore-main, .wj-explore-aside) {
+    min-width: 0;
+    margin-block: 0;
+    padding-inline: 16px;
+  }
+  html[data-device="duo"][data-duo-layout="book"] .wj-explore-main nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html[dir="rtl"][data-device="duo"][data-duo-layout="book"][data-widget-side="right"] .wj-explore-main,
+  html[dir="ltr"][data-device="duo"][data-duo-layout="book"][data-widget-side="left"] .wj-explore-main {
+    padding-top: var(--duo-clock-end);
+  }
+  html[dir="rtl"][data-device="duo"][data-duo-layout="book"][data-widget-side="left"] .wj-explore-aside,
+  html[dir="ltr"][data-device="duo"][data-duo-layout="book"][data-widget-side="right"] .wj-explore-aside {
+    padding-top: var(--duo-clock-end);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-device="duo"][data-native-shell] .wj-sheet-pane .wj-sheet:not(#_) { animation: none; }
 }
 
 /* ---- «وضع الوقفة»: half open, hinge level (html[data-duo-stand]) ---- */
+/* Pages without a dedicated stand view scroll below the horizontal hinge.
+   The header remains above it; sheets and dialogs use the lower leaf too. */
+html[data-duo-stand] body { overflow: hidden; }
+html[data-duo-stand] .wj-shell {
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+html[data-duo-stand] .wj-main {
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: max(0px, calc(var(--duo-fold-bottom) - 3.25rem - var(--duo-sa-t)));
+  padding-top: 0;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+html[data-duo-stand][data-native-shell] .wj-main { margin-top: var(--duo-fold-bottom); }
+html[data-duo-stand] :is(.wj-footer, .wj-duo-dock) { display: none; }
 .wj-stand { position: fixed; inset: 0; z-index: 48; background: var(--bg); color: var(--ink); }
 .wj-stand-top, .wj-stand-bottom { position: absolute; inset-inline: 0; overflow: hidden; padding: 16px; }
 .wj-stand-top { top: 0; height: var(--duo-fold-top); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }

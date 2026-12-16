@@ -1,4 +1,21 @@
 import Foundation
+import CoreGraphics
+
+/// The window owns the hinge. A web detail column may have no hinge of its own.
+enum DuoShellPosture: Equatable {
+    case single, book, stand
+
+    static func resolve(bounds: CGRect, divisions: [CGRect]) -> Self {
+        guard bounds.width > 0, bounds.height > 0 else { return .single }
+        for division in divisions {
+            let r = division.intersection(bounds)
+            guard !r.isNull, r.width > 0, r.height > 0 else { continue }
+            if r.height > r.width, r.minX > bounds.minX, r.maxX < bounds.maxX { return .book }
+            if r.width > r.height, r.minY > bounds.minY, r.maxY < bounds.maxY { return .stand }
+        }
+        return .single
+    }
+}
 
 // MARK: - What the server answers (the screens' copy of the shapes in src/shared/types.ts)
 //
