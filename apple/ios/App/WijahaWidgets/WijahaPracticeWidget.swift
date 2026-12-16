@@ -66,6 +66,7 @@ struct WijahaPracticeWidget: Widget {
         .configurationDisplayName("تدريب اليوم")
         .description("أيامك المتتالية في المحاكاة والسيناريو التالي، لتبدأ بلمسة.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+        .accountCarPlayPolicy()
     }
 }
 

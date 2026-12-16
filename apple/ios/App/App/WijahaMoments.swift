@@ -187,6 +187,7 @@ enum WijahaMoments {
             if now.timeIntervalSince(run.startedAt) > WijahaMomentRules.maxAge { all[kind] = nil; continue }
             if let schedule = schedule(run), schedule.evaluate(at: now).phase == .done,
                now.timeIntervalSince(schedule.until) > WijahaMomentRules.linger(k) { all[kind] = nil }
+            if k == .speech, let end = run.eventAt, now.timeIntervalSince(end) > WijahaMomentRules.planLinger { all[kind] = nil }
             if k == .plan, run.ready, let at = run.readyAt, now.timeIntervalSince(at) > WijahaMomentRules.linger(k) { all[kind] = nil }
         }
         if all != runs { runs = all }
@@ -326,7 +327,7 @@ enum WijahaMoments {
             let ev = s.evaluate(at: now)
             return WijahaMomentRules.candidate(kind: run.kind, runId: run.runId, final: ev.phase == .done, endsAt: ev.target)
         }
-        return WijahaMomentRules.candidate(kind: run.kind, runId: run.runId, final: run.ready, endsAt: nil)
+        return WijahaMomentRules.candidate(kind: run.kind, runId: run.runId, final: kind == .speech ? (momentState(run, others: 0, now: now).phase == .done) : run.ready, endsAt: kind == .speech ? run.eventAt : nil)
     }
 
     static func momentState(_ run: WijahaMomentRun, others: Int, now: Date) -> WijahaMomentState {
@@ -337,6 +338,13 @@ enum WijahaMoments {
             return WijahaMomentRules.state(for: ev, delayMin: run.delayMin, emergency: run.emergency, others: others, arabic: run.arabic)
         case .plan:
             return WijahaMomentState(phase: run.ready ? .ready : .working, index: run.index, count: run.count, others: min(others, 9), arabic: run.arabic)
+        case .speech:
+            let ended = run.ready ? run.index == 0 : (run.eventAt.map { $0 <= now } ?? true)
+            let phase: WijahaMomentState.Phase = ended ? .done : (run.ready ? .between : .running)
+            return WijahaMomentState(phase: phase, index: run.index, count: run.count,
+                target: phase == .running ? run.eventAt : nil,
+                since: run.eventAt?.addingTimeInterval(-TimeInterval(run.count)), until: run.eventAt,
+                others: min(others, 9), arabic: run.arabic)
         case .quiz:
             return WijahaMomentState(phase: .answering, index: run.index, count: run.count, others: min(others, 9), arabic: run.arabic)
         }
@@ -365,7 +373,7 @@ final class WijahaMomentHost: LiveHost {
         transport: LiveTransport(baseURL: WijahaConfig.baseURL))
 
     func content(_ state: WijahaMomentState, kind: WijahaMomentKind, now: Date) -> ActivityContent<WijahaMomentState> {
-        ActivityContent(state: state, staleDate: WijahaMomentRules.staleDate(state, now: now), relevanceScore: WijahaMomentRules.relevance(kind, state))
+        ActivityContent(state: state, staleDate: kind == .speech ? state.target : WijahaMomentRules.staleDate(state, now: now), relevanceScore: WijahaMomentRules.relevance(kind, state))
     }
 
     func liveKey(_ attributes: WijahaMomentAttributes) -> String { attributes.kind }

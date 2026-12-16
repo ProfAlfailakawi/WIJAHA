@@ -7,6 +7,7 @@ import { AppShell } from '../../components/layout/AppShell';
 import { Dialog } from '../../components/ui/Primitives';
 import { Sheet } from '../../components/ui/Sheet';
 import { StandLayer } from '../../components/ui/StandLayer';
+import { SpeechTimerPanel } from '../../components/tools/SpeechTimerPanel';
 import { DateTimeField } from '../../components/ui/Pickers';
 import { tr } from '../../components/visuals/svg-kit.tsx';
 import { useI18n } from '../../lib/i18n';
@@ -234,6 +235,7 @@ export function LivePage() {
                 <Maximize2 className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
+            <SpeechTimerPanel templateId={templateId} eventRunId={runId} available={stepsRun === runId && !Number.isNaN(new Date(startStr).getTime())} ar={ar} now={now.getTime()} />
           </aside>
         </div>
 

@@ -18,13 +18,14 @@ private extension WijahaMomentAttributes {
 }
 
 @available(iOS 16.2, *)
-private func momentURL(_ kind: WijahaMomentKind) -> URL { WijahaLink.url(kind == .eventDay ? "live" : (kind == .plan ? "projects" : "practice")) }
+private func momentURL(_ kind: WijahaMomentKind) -> URL { WijahaLink.url((kind == .eventDay || kind == .speech) ? "live" : (kind == .plan ? "projects" : "practice")) }
 
 @available(iOS 16.2, *)
 private func symbol(_ kind: WijahaMomentKind, _ s: WijahaMomentState) -> String {
     switch kind {
     case .eventDay: return s.phase == .done ? "checkmark.seal.fill" : (s.emergency ? "exclamationmark.triangle.fill" : "calendar.badge.clock")
     case .plan: return s.phase == .ready ? "checkmark.seal.fill" : "doc.text"
+    case .speech: return s.phase == .between ? "pause.fill" : (s.phase == .done ? "checkmark.seal.fill" : "timer")
     case .quiz: return "questionmark.bubble.fill"
     }
 }
@@ -50,6 +51,15 @@ private struct Countdown: View {
             Text(timerInterval: now...target, countsDown: true, showsHours: target.timeIntervalSince(now) >= 3600)
                 .monospacedDigit().environment(\.locale, Locale(identifier: "en_US")).environment(\.layoutDirection, .leftToRight)
         }
+    }
+}
+
+@available(iOS 16.2, *)
+private struct FrozenTime: View {
+    let seconds: Int
+    var body: some View {
+        Text(verbatim: String(format: "%02d:%02d", max(0, seconds) / 60, max(0, seconds) % 60))
+            .monospacedDigit().environment(\.layoutDirection, .leftToRight)
     }
 }
 
@@ -98,6 +108,8 @@ private func headline(_ a: WijahaMomentAttributes, _ s: WijahaMomentState) -> St
         default: return WijahaMomentWords.step(s.arabic, s.index + 1, s.count)
         }
     case .plan: return s.phase == .ready ? WijahaMomentWords.planReady(s.arabic) : WijahaMomentWords.planTitle(s.arabic)
+    case .speech:
+        return s.phase == .done ? WijahaMomentWords.speechDone(s.arabic) : (s.phase == .between ? WijahaMomentWords.speechPaused(s.arabic) : WijahaMomentWords.speechTitle(s.arabic))
     case .quiz: return WijahaMomentWords.question(s.arabic, s.index + 1, s.count)
     }
 }
@@ -114,7 +126,7 @@ private struct LockScreenMoment: View {
     var body: some View {
         let kind = attributes.momentKind
         let big = type.isAccessibilitySize
-        let timed = kind == .eventDay && !state.isFinal && !stale && !dim && !big
+        let timed = ((kind == .eventDay && !state.isFinal) || (kind == .speech && state.phase == .running)) && !stale && !dim && !big
         // The Lock Screen is 160 points tall at most: four rows (header, title and countdown, bar, buttons), nothing more.
         // The delay rides the header as «+10»; an open emergency plan replaces the brand with one word and a symbol (the full
         // sentence is on the expanded island and when no bar is drawn); which emergency it is is never here.
@@ -139,15 +151,19 @@ private struct LockScreenMoment: View {
                     }
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if !big, !state.isFinal, let t = attributes.title(state.index) {
+                    if kind != .speech, !big, !state.isFinal, let t = attributes.title(state.index) {
                         Text(t).font(.system(.headline, design: .rounded)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75).privacySensitive()
                     }
                     Spacer(minLength: 4)
                     if timed, !stale, let target = state.target {
                         Countdown(target: target).font(.system(.title3, design: .rounded).weight(.heavy)).foregroundStyle(.white)
+                    } else if kind == .speech, state.phase == .between {
+                        FrozenTime(seconds: state.index).font(.system(.title3, design: .rounded).weight(.heavy)).foregroundStyle(.white)
                     }
                 }
-                if stale {
+                if stale && kind == .speech {
+                    Text(WijahaMomentWords.speechDone(state.arabic)).font(.caption).foregroundStyle(.white.opacity(0.78))
+                } else if stale {
                     Text(WijahaMomentWords.openToRefresh(state.arabic)).font(.caption).foregroundStyle(.white.opacity(0.78)).lineLimit(1).minimumScaleFactor(0.7)
                 } else if timed, let since = state.since, let until = state.until, since < until {
                     ProgressView(timerInterval: since...until, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
@@ -184,11 +200,13 @@ private struct SmallMoment: View {
         let kind = attributes.momentKind
         VStack(spacing: 4) {
             Image(systemName: symbol(kind, state)).font(.caption.weight(.bold)).foregroundStyle(LiveDim.color(WijahaPalette.gold, dim)).accessibilityHidden(true)
-            if stale {
+            if stale && kind == .speech {
+                Text(WijahaMomentWords.speechDone(state.arabic)).font(.footnote)
+            } else if stale {
                 Text(WijahaMomentWords.old(state.arabic)).font(.system(.footnote, design: .rounded)).multilineTextAlignment(.center).minimumScaleFactor(0.7).lineLimit(2)
-            } else if kind == .eventDay, !state.isFinal, let t = state.target, !dim {
+            } else if (kind == .eventDay || kind == .speech), !state.isFinal, let t = state.target, !dim {
                 Countdown(target: t).font(.system(.title3, design: .rounded).weight(.heavy))
-                Text(WijahaMomentWords.step(state.arabic, state.index + 1, state.count)).font(.caption2).liveNumeric().foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(kind == .speech ? WijahaMomentWords.speechTitle(state.arabic) : WijahaMomentWords.step(state.arabic, state.index + 1, state.count)).font(.caption2).liveNumeric().foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
             } else {
                 Text(headline(attributes, state)).font(.system(.footnote, design: .rounded).weight(.bold)).liveNumeric().multilineTextAlignment(.center)
                     .minimumScaleFactor(0.7).lineLimit(2)
@@ -226,7 +244,7 @@ struct WijahaMomentLiveActivity: Widget {
             let stale = context.isStale
             let url = momentURL(kind)
             let words = WijahaMomentWords.spoken(s, kind: kind, title: a.title(s.index), stale: stale)
-            let timed = kind == .eventDay && !s.isFinal && !stale && s.target != nil
+            let timed = (kind == .eventDay || kind == .speech) && !s.isFinal && !stale && s.target != nil
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Link(destination: url) {
@@ -244,14 +262,15 @@ struct WijahaMomentLiveActivity: Widget {
                                 .frame(maxWidth: 100, alignment: .trailing).minimumScaleFactor(0.6).lineLimit(1).padding(.trailing, 4)
                         }
                         .liveTypeCap()
-                    } else { Chip(state: s) }
+                    } else if kind == .speech && s.phase == .between { FrozenTime(seconds: s.index).font(.title3.weight(.bold)).foregroundStyle(.white) } else { Chip(state: s) }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
-                        if !s.isFinal, let t = a.title(s.index) {
+                        if kind != .speech, !s.isFinal, let t = a.title(s.index) {
                             Text(t).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).privacySensitive()
                         }
-                        if stale { Text(WijahaMomentWords.openToRefresh(s.arabic)).font(.caption).foregroundStyle(.white.opacity(0.78)).lineLimit(1) }
+                        if stale && kind == .speech { Text(WijahaMomentWords.speechDone(s.arabic)).font(.caption) }
+                        else if stale { Text(WijahaMomentWords.openToRefresh(s.arabic)).font(.caption).foregroundStyle(.white.opacity(0.78)).lineLimit(1) }
                         else if s.emergency, kind == .eventDay {
                             Label(WijahaMomentWords.emergencyOpen(s.arabic), systemImage: "exclamationmark.triangle.fill").font(.caption.weight(.bold)).foregroundStyle(WijahaPalette.gold)
                         }
@@ -265,7 +284,8 @@ struct WijahaMomentLiveActivity: Widget {
                 // A stale or finished reading is not drawn as a live count: a dash or a tick, never an old number that looks current.
                 Group {
                     if timed, let t = s.target { Countdown(target: t) }
-                    else { Text(verbatim: s.isFinal ? "✓" : (stale ? "–" : "\(s.index + 1)/\(s.count)")) }
+                    else if kind == .speech && s.phase == .between { FrozenTime(seconds: s.index) }
+                    else { Text(verbatim: s.isFinal || (kind == .speech && stale) ? "✓" : (stale ? "–" : "\(s.index + 1)/\(s.count)")) }
                 }
                 .font(.system(.caption, design: .rounded).weight(.bold)).liveNumeric().frame(maxWidth: 52)
                 .foregroundStyle(stale ? WijahaPalette.gold.opacity(0.6) : WijahaPalette.gold).liveDirection(english: true).liveTypeCap()

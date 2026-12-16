@@ -12,6 +12,18 @@ ACTIVITYKIT_FILES = {
     "apple/LiveActivityKit/Sources/LiveKitPatterns.swift",
     "apple/LiveActivityKit/Tests/LiveActivityKitTests/LiveKitPatternsTests.swift",
     "apple/ios/App/WijahaWidgets/WijahaMomentLiveActivity.swift",
+    "apple/ios/App/App/WijahaMoments.swift",
+    "apple/ios/App/Shared/WijahaMoment.swift",
+    "apple/NativeTests/Tests/NativeCoreTests/WijahaMomentTests.swift",
+}
+
+# The shared web timer also runs on Windows. These files only connect it to ActivityKit.
+SPEECH_BRIDGE_FILES = {
+    "src/native/liveMoment.ts",
+    "src/native/liveMoment.test.ts",
+    "src/pages/tools/LivePage.tsx",
+    "src/components/tools/SpeechTimerPanel.tsx",
+    "src/shared/tools/speechTimer.ts",
 }
 
 GUARD_FILES = {
@@ -30,7 +42,7 @@ def allowed(changed, body):
         return True
     section = re.search(r"(?im)^##\s+Windows\s*$([\s\S]*?)(?=^#{1,6}\s|\Z)", body)
     return (set(native) <= ACTIVITYKIT_FILES
-            and all(p in ACTIVITYKIT_FILES | GUARD_FILES or PurePosixPath(p).suffix.lower() in DOCS for p in changed)
+            and all(p in ACTIVITYKIT_FILES | GUARD_FILES | SPEECH_BRIDGE_FILES or PurePosixPath(p).suffix.lower() in DOCS for p in changed)
             and section is not None and "ActivityKit-only" in section.group(1)
             and len(section.group(1).strip()) >= 60)
 

@@ -197,3 +197,12 @@ export function stepsFromRecord<T extends object>(defs: T[], r: PinnedRecord): A
   if (defs.length !== r.steps.length) return null;
   return defs.map((d, index) => ({ ...d, start: new Date(r.steps[index]![0]), end: new Date(r.steps[index]![1]), index }));
 }
+
+/** A locally controlled timer for a fixed catalogue speech slot. No speaker data is sent. */
+export function syncSpeechTimer(t: import('../shared/tools/speechTimer.ts').SpeechTimer, arabic: boolean): boolean {
+  return post({ kind: 'speech', op: 'sync', runId: t.runId, templateId: t.templateId, slot: t.slot,
+    remaining: t.remaining, paused: t.deadline === null, deadline: t.deadline === null ? null : Math.ceil(t.deadline / 1000), arabic });
+}
+export function endSpeechTimer(runId: string): boolean {
+  return post({ kind: 'speech', op: 'end', runId });
+}
