@@ -17,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         // The page reports the simulation's steps to this plugin (src/native/liveSimulation.ts).
         registerPlugin(WijahaLivePlugin.class);
         registerPlugin(WijahaEventDayPlugin.class);
+        registerPlugin(NavShortcutsPlugin.class);
         super.onCreate(savedInstanceState);
         // A simulation does not survive its process: a notification left by one that was killed goes now.
         if (savedInstanceState == null) WijahaLiveNotice.cancel(getApplicationContext());
