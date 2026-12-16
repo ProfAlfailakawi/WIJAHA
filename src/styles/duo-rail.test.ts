@@ -13,8 +13,11 @@ test('data-duo-rail="1" zeroes the Duo top inset and outranks the Duo root rule'
   assert.ok(root > 0 && rail > root, 'same specificity: the rail rule must come after the root rule');
 });
 
-test('the attribute is used for nothing else', () => {
-  assert.equal(css.match(/data-duo-rail/g)?.length, 2);
+test('portrait widget clearance is disabled when the native rail is visible', () => {
+  const portrait = css.slice(css.indexOf('/* Outer portrait: reserve'), css.indexOf('@media screen and (orientation: landscape) and (min-width: 800px)', css.indexOf('/* Outer portrait: reserve')));
+  const rules = portrait.match(/html\[data-device="duo"\][^{]+\{/g) ?? [];
+  assert.equal(rules.length, 3);
+  assert.ok(rules.every(rule => rule.includes(':not([data-duo-rail="1"])')));
 });
 
 // iPad and Duo open: while the native sidebar is on screen it lists the destinations and the account, so the
