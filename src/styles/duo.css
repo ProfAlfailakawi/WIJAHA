@@ -390,6 +390,20 @@ html[data-device="duo"][data-shell="app"] .wj-header {
   backdrop-filter: none;
 }
 
+/* Outer portrait: reserve the system widget's corner for the header controls.
+   Content resumes at full width below the clock, as in the schedule app. */
+@media screen and (orientation: portrait) and (max-width: 560px) {
+  html[data-device="duo"][data-shell="app"][data-widget-side="right"]:not([data-duo-rail="1"]) .wj-header > div:first-child {
+    padding-right: calc(1rem + max(0px, max(96px, var(--duo-widget-w, 0px)) - var(--duo-sa-r)));
+  }
+  html[data-device="duo"][data-shell="app"][data-widget-side="left"]:not([data-duo-rail="1"]) .wj-header > div:first-child {
+    padding-left: calc(1rem + max(0px, 96px - var(--duo-sa-l)));
+  }
+  html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]):not([data-duo-rail="1"]) .wj-main {
+    padding-top: max(0px, calc(var(--duo-clock-end) - 3.25rem - var(--duo-sa-t)));
+  }
+}
+
 @media screen and (orientation: landscape) and (min-width: 800px) and (min-height: 521px) {
   /* The two panes meet on the hinge (the middle of the screen), not in the middle of what is left
      beside the clock column: with 1fr 1fr the gap sat 42px off the hinge and the index pane started on it. */
