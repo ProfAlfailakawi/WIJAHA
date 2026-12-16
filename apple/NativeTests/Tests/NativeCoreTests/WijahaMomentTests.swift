@@ -277,4 +277,24 @@ final class WijahaSeasonTests: XCTestCase {
             XCTAssertTrue(v == nil || v?.symbol == "moon.stars.fill")
         }
     }
+    func testSpeechTimerAcceptsOnlyCatalogueSlots() {
+        var body: [String: Any] = ["kind": "speech", "op": "sync", "runId": "speech-1234",
+            "templateId": "conference", "slot": 5, "remaining": 900, "paused": true]
+        let paused = WijahaMomentMessage.parse(body)
+        XCTAssertEqual(paused?.count, 1200)
+        XCTAssertEqual(paused?.index, 900)
+        XCTAssertEqual(paused?.ready, true)
+        body["slot"] = 3
+        XCTAssertNil(WijahaMomentMessage.parse(body))
+        body["slot"] = 5
+        body["remaining"] = 1201
+        XCTAssertNil(WijahaMomentMessage.parse(body))
+        body["remaining"] = 900
+        body["paused"] = false
+        body["deadline"] = Int(Date().timeIntervalSince1970) + 900
+        XCTAssertNotNil(WijahaMomentMessage.parse(body)?.eventAt)
+        body["deadline"] = Int(Date().timeIntervalSince1970) + 99999
+        XCTAssertNil(WijahaMomentMessage.parse(body))
+        XCTAssertNotNil(WijahaMomentMessage.parse(["kind": "speech", "op": "end", "runId": "speech-1234"]))
+    }
 }

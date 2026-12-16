@@ -137,3 +137,23 @@ test('the page does not end the card when it unmounts, and restores the pin when
   assert.match(page, /stepsFromRecord\(template\.steps, rec\)/);
   assert.equal(/restoreDelay/.test(page), false, 'no delay-shift rebuild');
 });
+
+import { pauseSpeech, remainingAt, resumeSpeech, speechSlots, startSpeech, validSpeech } from '../shared/tools/speechTimer.ts';
+
+test('only catalogue remarks can start a timer', () => {
+  assert.deepEqual(speechSlots('conference').map((s) => s.index), [4, 5]);
+  assert.equal(startSpeech('run-1', 'conference', 3, 1000), null);
+  assert.equal(startSpeech('bad id', 'conference', 5, 1000), null);
+  assert.equal(startSpeech('run-1', 'unknown', 5, 1000), null);
+});
+test('pause freezes remaining time and resume sets a new deadline', () => {
+  const t = startSpeech('run-1', 'conference', 5, 1000)!;
+  assert.equal(t.duration, 1200);
+  const paused = pauseSpeech(t, 61000);
+  assert.equal(remainingAt(paused, 999999), 1140);
+  const resumed = resumeSpeech(paused, 999999);
+  assert.equal(remainingAt(resumed, 1000999), 1139);
+  assert.equal(remainingAt(resumed, 9999999), 0);
+  assert.ok(validSpeech(resumed));
+  assert.equal(validSpeech({ ...resumed, duration: 999 }), false);
+});

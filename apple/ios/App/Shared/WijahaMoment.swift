@@ -21,6 +21,7 @@ enum WijahaMomentKind: String, Codable, CaseIterable, Sendable {
     case eventDay = "eventday"
     case plan
     case quiz
+    case speech
 }
 
 /// The kinds the app registers with the calm kit (hide memory, the person's switches, the counters). Static labels.
@@ -29,7 +30,8 @@ enum WijahaCardKinds {
     static let practice = "practice"
     static let plan = WijahaMomentKind.plan.rawValue
     static let quiz = WijahaMomentKind.quiz.rawValue
-    static let all: Set<String> = [eventDay, practice, plan, quiz]
+    static let speech = WijahaMomentKind.speech.rawValue
+    static let all: Set<String> = [eventDay, practice, plan, quiz, speech]
     /// The only kind that ever makes a sound: the instant the event itself starts.
     static let withAlert: Set<String> = [eventDay]
 }
@@ -261,6 +263,8 @@ enum WijahaMomentRules {
         switch (kind, s.phase) {
         case (.eventDay, .running), (.eventDay, .before): return 90
         case (.eventDay, .between): return 70
+        case (.speech, .running): return 85
+        case (.speech, .between): return 55
         case (.quiz, _): return 40
         case (.plan, .working): return 50
         default: return 20
@@ -278,6 +282,7 @@ enum WijahaMomentRules {
         var priority: LivePriorityClass
         switch kind {
         case WijahaCardKinds.eventDay: rank = 0; priority = .endsSoonest
+        case WijahaCardKinds.speech: rank = 0; priority = .endsSoonest
         case WijahaCardKinds.practice: rank = 1; priority = .needsYou
         case WijahaCardKinds.quiz: rank = 2; priority = .needsYou
         default: rank = 3; priority = .followOnly
@@ -363,6 +368,20 @@ struct WijahaMomentMessage: Equatable, Sendable {
             out.index = stage
             out.count = titles.count
             out.ready = (m["ready"] as? Bool) ?? false
+        case .speech:
+            // Fixed catalogue slots only. No speaker name or free text crosses the bridge.
+            let durations: [String: [Int: Int]] = ["conference": [4: 600, 5: 1200], "dinner": [3: 600, 5: 600]]
+            guard let template = m["templateId"] as? String, let slot = int(m["slot"]),
+                  let duration = durations[template]?[slot], let remaining = int(m["remaining"]),
+                  (0...duration).contains(remaining), let paused = m["paused"] as? Bool else { return nil }
+            if !paused {
+                guard let deadline = int(m["deadline"]), deadline > 0,
+                      TimeInterval(deadline) <= Date().timeIntervalSince1970 + TimeInterval(duration + 5) else { return nil }
+                out.eventAt = Date(timeIntervalSince1970: TimeInterval(deadline))
+            }
+            out.index = remaining
+            out.count = duration
+            out.ready = paused
         case .quiz:
             guard let total = int(m["count"]), (1...200).contains(total), let at = int(m["index"]), (0..<total).contains(at) else { return nil }
             out.index = at
@@ -413,6 +432,10 @@ enum WijahaMomentWords {
     static func planTitle(_ arabic: Bool) -> String { pick(arabic, "خطتك", "Your plan") }
     static func planReady(_ arabic: Bool) -> String { pick(arabic, "الخطة جاهزة", "Your plan is ready") }
 
+    static func speechTitle(_ arabic: Bool) -> String { pick(arabic, "مؤقت الإلقاء", "Speech timer") }
+    static func speechPaused(_ arabic: Bool) -> String { pick(arabic, "المؤقت متوقف مؤقتاً", "Timer paused") }
+    static func speechDone(_ arabic: Bool) -> String { pick(arabic, "انتهى الوقت", "Time elapsed") }
+
     // exam
     static func examTitle(_ arabic: Bool) -> String { pick(arabic, "الاختبار", "Exam") }
     static func question(_ arabic: Bool, _ n: Int, _ of: Int) -> String { pick(arabic, "السؤال \(n) من \(of)", "Question \(n) of \(of)") }
@@ -458,10 +481,12 @@ extension WijahaMomentWords {
         case .plan:
             parts.append(s.phase == .ready ? planReady(a) : planTitle(a))
             if s.phase != .ready, let title { parts.append(title) }
+        case .speech:
+            parts.append(s.phase == .done || stale ? speechDone(a) : (s.phase == .between ? speechPaused(a) : speechTitle(a)))
         case .quiz:
             parts += [examTitle(a), question(a, s.index + 1, s.count)]
         }
-        if stale { parts.append(old(a)) }
+        if stale && kind != .speech { parts.append(old(a)) }
         if let c = chip(a, s.others) { parts.append(c) }
         return parts.joined(separator: ". ")
     }
