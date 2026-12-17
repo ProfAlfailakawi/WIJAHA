@@ -57,6 +57,30 @@ enum WijahaMoments {
     }
     private static var shownKinds: Set<String> = []
 
+    // MARK: The «شاشة القفل» page
+
+    static func cardAllowed(_ kind: String) -> Bool { settings.cardAllowed(kind: kind) }
+
+    /// What the page starts from: a kind stopped by the person's answer reads OFF there, so no switch shows «on» for a card
+    /// that is not coming back.
+    static func pageSettings() -> LiveCalmSettings {
+        var current = settings
+        for kind in hideMemory.stopped where !current.disabledCards.contains(kind) { current.setCard(kind, on: false) }
+        if current != settings { settings = current }
+        return current
+    }
+
+    /// An edit from the page: kept, a kind switched back on is no longer «stopped», and the Lock Screen follows at once.
+    static func apply(_ edited: LiveCalmSettings) {
+        let old = settings
+        settings = edited
+        var memory = hideMemory
+        for kind in WijahaCardKinds.all where old.disabledCards.contains(kind) && !edited.disabledCards.contains(kind) { memory.resume(kind: kind) }
+        hideMemory = memory
+        if !edited.cardAllowed(kind: WijahaCardKinds.practice) { WijahaLive.end(notify: false) }
+        Task { @MainActor in await recompute() }
+    }
+
     static func record(_ event: LiveMetrics.Event, _ kind: String) {
         var m = metrics
         m.record(event, kind: kind, allowed: WijahaCardKinds.all)
@@ -97,6 +121,8 @@ enum WijahaMoments {
 
     /// The first pin is the first worthy moment: one question, once, and never at launch.
     private static func askOnce() async {
+        // Switched off on the «شاشة القفل» page: nothing to ask.
+        guard !settings.allOff else { return }
         let center = UNUserNotificationCenter.current()
         let current = await center.notificationSettings()
         let status: LivePermissionStatus = current.authorizationStatus == .notDetermined ? .notDetermined
@@ -153,7 +179,12 @@ enum WijahaMoments {
         var memory = hideMemory
         memory.answerStop(kind: kind, stop: stop)
         hideMemory = memory
-        if stop { await recompute() }
+        if stop {
+            var current = settings
+            current.setCard(kind, on: false)
+            settings = current
+            await recompute()
+        }
     }
 
     /// Everything goes (sign-out, the feature switched off).
@@ -202,7 +233,9 @@ enum WijahaMoments {
         let host = WijahaMomentHost.shared
         // 2. Who competes: these runs, and the practice simulation when its own card is live.
         var candidates = all.values.compactMap { candidate($0, now: now) }
-        let practiceLive = !WijahaLiveHost.shared.coordinator.cards().filter { $0.phase.isLive }.isEmpty
+        let practiceOn = settings.cardAllowed(kind: WijahaCardKinds.practice)
+        if !practiceOn { WijahaLiveHost.shared.endLiveCards() }
+        let practiceLive = practiceOn && !WijahaLiveHost.shared.coordinator.cards().filter { $0.phase.isLive }.isEmpty
         if practiceLive { candidates.append(WijahaMomentRules.candidate(kind: WijahaCardKinds.practice, runId: "practice", final: false, endsAt: nil)) }
         let pick = LivePriorityEngine.pick(candidates, hide: hideMemory, settings: settings)
         let wanted = pick.primary.flatMap { $0.kind == WijahaCardKinds.practice ? nil : all[$0.kind] }
@@ -380,7 +413,7 @@ final class WijahaMomentHost: LiveHost {
 
     func registration(_ activity: Activity<WijahaMomentAttributes>, token: String) -> [String: String]? {
         // Only the event day is pushed (a plan and an exam are the app's own); a finished card is never registered.
-        guard activity.attributes.kind == WijahaCardKinds.eventDay, let run = current, run.runId == activity.attributes.runId,
+        guard activity.attributes.kind == WijahaCardKinds.eventDay, WijahaMoments.cardAllowed(WijahaCardKinds.eventDay), let run = current, run.runId == activity.attributes.runId,
               let schedule = WijahaMoments.schedule(forRegistration: run), !activity.content.state.isFinal else { return nil }
         return WijahaMomentWire.eventDayRegistration(
             activityID: activity.id, token: token, schedule: schedule, delayMin: run.delayMin, emergency: run.emergency,

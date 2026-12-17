@@ -114,8 +114,9 @@ private func headline(_ a: WijahaMomentAttributes, _ s: WijahaMomentState) -> St
     }
 }
 
+/// Also drawn by the app's «شاشة القفل» page, with sample data (this file is compiled into both targets).
 @available(iOS 16.2, *)
-private struct LockScreenMoment: View {
+struct LockScreenMoment: View {
     let attributes: WijahaMomentAttributes
     let state: WijahaMomentState
     let stale: Bool

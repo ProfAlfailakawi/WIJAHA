@@ -40,7 +40,7 @@ enum WijahaLive {
             let host = WijahaLiveHost.shared
             await host.clearCards()
             // The person may have left, finished or started another run while the old cards were going.
-            guard run.owns(runId), host.coordinator.enabled else { return }
+            guard run.owns(runId), host.coordinator.enabled, WijahaMoments.cardAllowed(WijahaCardKinds.practice) else { return }
             host.coordinator.request(WijahaLiveAttributes(scenarioTitle: title, runId: runId), content: host.content(latest ?? state))
             // One card per app: the kit's priority order decides whether the event-day card or this one stays.
             await WijahaMoments.recompute()
