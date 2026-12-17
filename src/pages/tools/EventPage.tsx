@@ -16,6 +16,7 @@ import { COUNTRY_NAMES, fallsOnWeekend } from '../../shared/occasions.ts';
 import { buildInvitation, clashesFor, EMPTY_EVENT, eventIcs, parseStart, readiness, type EventFile } from '../../shared/tools/event.ts';
 import { buildSchedule, TEMPLATES } from '../../shared/tools/live.ts';
 import { btn, btnPrimary, card, input, Page, ToolHero } from './ui';
+import { publishEventGlance } from '../../native/eventGlance.ts';
 
 const KEY = 'wijaha.event.v1';
 const GULF = ['KW', 'SA', 'AE', 'QA', 'BH', 'OM'];
@@ -68,6 +69,8 @@ export function EventPage() {
   const set = (k: keyof EventFile) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setEv((x) => ({ ...x, [k]: e.target.value }));
   const clashes = useMemo(() => clashesFor(ev, partners), [ev, partners]);
   const items = useMemo(() => readiness(ev, { guests, clashes }), [ev, guests, clashes]);
+  // iPhone app only: the date and what is left, for the Home Screen widgets (never the typed text).
+  useEffect(() => publishEventGlance(ev, items, ar), [ev, items, ar]);
   const done = items.filter((i) => i.ok).length;
   const text = useMemo(() => buildInvitation(ev, lang), [ev, lang]);
   const ics = useMemo(() => eventIcs(ev, lang), [ev, lang]);
