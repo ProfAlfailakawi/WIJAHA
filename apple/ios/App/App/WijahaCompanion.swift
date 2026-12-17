@@ -29,9 +29,15 @@ final class WijahaCompanion {
 
     func update(account: String?, arabic: Bool, recent: [WProject]) {
         guard let b = WijahaBriefing.make(account: account, arabic: arabic, count: recent.count) else { return }
+        if let book = WijahaShared.readEvents(), book.account != b.account {
+            WijahaShared.writeEvents(.empty(account: b.account, arabic: arabic, now: Date()))
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         indexProjects(recent: recent)
         refreshProjectsIfNeeded()
         refreshCatalogueIfNeeded()
+        pendingEvents.forEach(applyEvent)
+        pendingEvents = []
         // A different person than the one the widget shows must never see it: replace it whole.
         var previous = last
         previous?.updatedAt = b.updatedAt
@@ -44,9 +50,29 @@ final class WijahaCompanion {
         practice { WijahaPracticeRules.adopt($0, catalogue: $0.catalogue, arabic: arabic) }
     }
 
+    // MARK: «فعاليتي» (the event widgets)
+
+    /// Said before the page told who is signed in: kept until it does, dropped on sign-out.
+    private var pendingEvents: [WEventMessage] = []
+
+    /// The event page's form, or the pinned run sheet. Anything else is ignored.
+    func eventMessage(_ raw: Any?) {
+        guard let message = WEventMessage.parse(raw) else { return }
+        guard WijahaNative.shared.account != nil else { pendingEvents = Array((pendingEvents + [message]).suffix(4)); return }
+        applyEvent(message)
+    }
+
+    private func applyEvent(_ message: WEventMessage) {
+        guard let account = WijahaNative.shared.account,
+              let next = WEventRules.apply(message, to: WijahaShared.readEvents(), account: account, now: Date()) else { return }
+        WijahaShared.writeEvents(next)
+        for kind in ["WijahaProjects", "WijahaQuickAccess", "WijahaEventChosen"] { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
+    }
+
     /// Signed out (or another account): nothing of the last person remains outside the app.
     func forget() {
         last = nil
+        pendingEvents = []
         indexedProjects = []
         indexedAccount = nil
         catalogueFetchedAt = nil

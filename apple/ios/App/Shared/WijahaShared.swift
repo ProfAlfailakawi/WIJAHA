@@ -19,6 +19,11 @@ enum WijahaShared {
         return g
     }
 
+    static let eventsAccount = "events"
+    /// The person's own event, for the widgets: see WijahaGlance.swift.
+    static func readEvents() -> WEventBook? { read(WEventBook.self, item: eventsAccount) }
+    static func writeEvents(_ b: WEventBook) { write(b, item: eventsAccount) }
+
     static let practiceAccount = "practice"
     static let pickAccount = "practice.pick"
 
@@ -69,6 +74,7 @@ enum WijahaShared {
 
     static func clear() {
         SecItemDelete(query(account) as CFDictionary)
+        SecItemDelete(query(eventsAccount) as CFDictionary)
         SecItemDelete(query(practiceAccount) as CFDictionary)
         clearPick()
     }
