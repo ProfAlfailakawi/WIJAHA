@@ -297,4 +297,20 @@ final class WijahaSeasonTests: XCTestCase {
         XCTAssertNil(WijahaMomentMessage.parse(body))
         XCTAssertNotNil(WijahaMomentMessage.parse(["kind": "speech", "op": "end", "runId": "speech-1234"]))
     }
+
+    // MARK: The page's one main switch
+
+    func testTheMainSwitchOffShowsNoCardAndSendsNothingInItsPlace() {
+        var settings = LiveCalmSettings()
+        settings.setCard(WijahaCardKinds.plan, on: false)
+        settings.allOff = true
+        for kind in WijahaCardKinds.all {
+            let c = WijahaMomentRules.candidate(kind: kind, runId: "r", final: false, endsAt: nil)
+            XCTAssertNil(LivePriorityEngine.pick([c], hide: LiveHideMemory(), settings: settings).primary, kind)
+        }
+        XCTAssertEqual(WijahaMomentRules.fallback(cardVisible: false, alreadyNotified: false, alertOk: true, settings: settings), .nothing)
+        settings.allOff = false
+        XCTAssertFalse(settings.cardAllowed(kind: WijahaCardKinds.plan), "the per-kind choice comes back as it was")
+        XCTAssertTrue(settings.cardAllowed(kind: WijahaCardKinds.eventDay))
+    }
 }

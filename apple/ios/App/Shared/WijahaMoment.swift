@@ -254,7 +254,8 @@ enum WijahaMomentRules {
     /// A muted event-day alert or a run the person hid stays quiet; quiet hours allow a banner without sound.
     static func fallback(cardVisible: Bool, alreadyNotified: Bool, alertOk: Bool, eventHidden: Bool = false,
                          settings: LiveCalmSettings) -> LiveDelivery {
-        guard !eventHidden, settings.alertsAllowed(kind: WijahaCardKinds.eventDay) else { return .nothing }
+        // The page's main switch off means nothing from this feature: no card, and no notification in its place.
+        guard !settings.allOff, !eventHidden, settings.alertsAllowed(kind: WijahaCardKinds.eventDay) else { return .nothing }
         return settings.fallback.delivery(cardVisible: cardVisible, alreadyNotified: alreadyNotified, verdict: alertOk ? .alert : .silent(.quietHours))
     }
 
