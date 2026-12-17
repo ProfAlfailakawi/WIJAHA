@@ -45,8 +45,8 @@ enum WijahaReading {
         let first = entry(at: now, preview: false, chosen: chosen)
         let dates = WEventGlance.dates(first.book, chosen: chosen, now: now)
         let entries = dates.map { WijahaEntry(date: $0, briefing: first.briefing, book: first.book, chosen: chosen) }
-        // The app reloads on every real change; the system only needs to come back once these entries are spent.
-        return Timeline(entries: entries, policy: entries.count > 1 ? .atEnd : .never)
+        // The app reloads on every real change; the system only needs to come back when the daily entries are spent.
+        return Timeline(entries: entries, policy: entries.count > 1 ? .after(WEventGlance.reload(now: now)) : .never)
     }
 
     static func sample(_ now: Date) -> WEventBook {
@@ -136,8 +136,8 @@ struct WijahaEventWidgetView: View {
     }
 
     private var destination: String {
-        guard let g = entry.glance else { return entry.briefing?.destination ?? "projects" }
-        return g.onTheDay ? "live" : "event"
+        // Never a bare /live: its default sheet could be pinned over the real event.
+        entry.glance == nil ? entry.briefing?.destination ?? "projects" : "event"
     }
 
     @ViewBuilder private var content: some View {
@@ -186,13 +186,12 @@ struct WijahaProgrammeWidgetView: View {
                 if family == .systemLarge || glance == nil {
                     HStack(spacing: 8) {
                         shortcut(WEventWords.say("ملف الفعالية", "Event file", entry.arabic), "envelope.open", "event", ink)
-                        shortcut(WEventWords.say("يوم الفعالية", "Event day", entry.arabic), "list.number", "live", ink)
                     }
                 }
             }
         }
         .environment(\.layoutDirection, entry.arabic ? .rightToLeft : .leftToRight)
-        .widgetURL(WijahaLink.url(glance.map { $0.onTheDay ? "live" : "event" } ?? "projects"))
+        .widgetURL(WijahaLink.url(glance == nil ? "projects" : "event"))
         .invitation(family, .of(scheme))
     }
 

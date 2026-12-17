@@ -46,6 +46,8 @@ enum WEventMessage: Equatable {
     case file(WEventPlan, arabic: Bool)
     case sheet(WEventPlan, arabic: Bool)
     case clear(templateId: String)
+    /// The pinned run sheet was taken off.
+    case end(templateId: String)
 
     static let fields = ["name", "when", "venue", "host", "dress", "rsvp", "guests", "clash"]
     static let templates = ["official-reception", "conference", "dinner"]
@@ -54,6 +56,11 @@ enum WEventMessage: Equatable {
     static func parse(_ raw: Any?) -> WEventMessage? {
         guard let d = raw as? [String: Any], let kind = d["kind"] as? String, let op = d["op"] as? String,
               kind == "eventfile" || kind == "eventday" else { return nil }
+        // The page ends a sheet by its run id alone: «ev-<template>-<start digits>».
+        if kind == "eventday", op == "end" {
+            let run = d["runId"] as? String ?? ""
+            return templates.first { run.hasPrefix("ev-\($0)-") }.map { .end(templateId: $0) }
+        }
         let template = d["templateId"] as? String ?? ""
         if kind == "eventfile", op == "clear" { return templates.contains(template) ? .clear(templateId: template) : nil }
         guard op == "sync", templates.contains(template), let wire = d["schedule"] as? String,
@@ -90,6 +97,11 @@ enum WEventRules {
         case .clear(let template):
             // An empty form says nothing about a sheet the person pinned.
             book.events.removeAll { $0.templateId == template && !$0.fromSheet }
+        case .end(let template):
+            if let i = book.events.firstIndex(where: { $0.templateId == template && $0.fromSheet }) {
+                book.events[i].fromSheet = false
+                book.events[i].delayMin = 0
+            }
         case .file(var plan, let arabic):
             book.arabic = arabic
             // The same date under another template is the same event, re-typed.
@@ -102,6 +114,8 @@ enum WEventRules {
                 kept.missing = plan.missing
                 plan = kept
             }
+            // A new date replaces the written one even when it is already past.
+            book.events.removeAll { $0.templateId == plan.templateId && !$0.fromSheet }
             if now.timeIntervalSince(plan.until) <= linger { put(plan, into: &book) }
         case .sheet(var plan, let arabic):
             book.arabic = arabic
@@ -183,10 +197,18 @@ struct WEventGlance: Equatable {
         else { phase = days == 0 ? .today : .ahead }
         let onDay = phase != .ahead && phase != .done
         let age = limits(onTheDay: onDay).age(of: book.updatedAt, at: now)
-        if age == .expired { return nil }
+        // An event still ahead is never dropped for its age: it only says it is old.
+        if age == .expired, plan.until <= now { return nil }
         return WEventGlance(plan: plan, phase: phase, days: days, current: current, next: next,
                             target: current.map { plan.steps[$0].end } ?? next.map { plan.steps[$0].start },
-                            age: age, checkedAt: book.updatedAt, arabic: book.arabic, fellBack: picked.fellBack, at: now)
+                            age: age == .expired ? .old : age, checkedAt: book.updatedAt, arabic: book.arabic, fellBack: picked.fellBack, at: now)
+    }
+
+    static let dailyEntries = 7
+
+    /// When to build the next timeline: the midnight after the last daily one, so the day count keeps moving.
+    static func reload(now: Date, calendar: Calendar = .current) -> Date {
+        calendar.date(byAdding: .day, value: dailyEntries + 1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(86_400)
     }
 
     /// The instants a timeline needs: each boundary of the day, the midnights, and the change of age.
@@ -195,7 +217,7 @@ struct WEventGlance: Equatable {
         var moments = plan.steps.flatMap { [$0.start, $0.end] }
         moments.append(plan.until.addingTimeInterval(WEventRules.linger + 1))
         let today = calendar.startOfDay(for: now)
-        moments += (1...7).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+        moments += (1...dailyEntries).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
         let onDay = make(book, chosen: chosen, now: now, calendar: calendar)?.onTheDay ?? false
         return GlanceSchedule.dates(now: now, updatedAt: book.updatedAt, limits: limits(onTheDay: onDay || calendar.isDate(plan.start, inSameDayAs: now)), moments: moments)
     }

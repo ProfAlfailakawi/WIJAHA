@@ -57,6 +57,35 @@ final class WijahaGlanceTests: XCTestCase {
         XCTAssertEqual(WEventRules.apply(.clear(templateId: "dinner"), to: book(now.addingTimeInterval(86_400)), account: "a", now: now)!.events, [])
     }
 
+    func testAPastDateDropsTheOldOne() {
+        let next = WEventRules.apply(WEventMessage.parse(raw(start: now.addingTimeInterval(-5 * 86_400)))!, to: book(now.addingTimeInterval(86_400)), account: "a", now: now)!
+        XCTAssertEqual(next.events, [])
+    }
+
+    func testEndingTheSheetGivesTheEventBackToTheForm() {
+        let start = now.addingTimeInterval(3600)
+        var b = WEventRules.apply(WEventMessage.parse(raw("eventday", start: start, delay: 15))!, to: book(start), account: "a", now: now)!
+        let end = WEventMessage.parse(["kind": "eventday", "op": "end", "runId": "ev-dinner-202701151030"])
+        XCTAssertEqual(end, .end(templateId: "dinner"))
+        b = WEventRules.apply(end!, to: b, account: "a", now: now)!
+        XCTAssertFalse(b.events[0].fromSheet); XCTAssertEqual(b.events[0].delayMin, 0)
+        b = WEventRules.apply(WEventMessage.parse(raw(start: start))!, to: b, account: "a", now: now)!
+        XCTAssertEqual(b.events[0].start, start)
+    }
+
+    func testAnEventStillAheadNeverExpires() {
+        let b = book(now.addingTimeInterval(90 * 86_400))
+        XCTAssertEqual(WEventGlance.make(b, now: now.addingTimeInterval(45 * 86_400))?.age, .old)
+    }
+
+    func testTheNextTimelineFollowsTheLastDailyEntry() {
+        let b = book(now.addingTimeInterval(20 * 86_400))
+        let reload = WEventGlance.reload(now: now, calendar: utc)
+        let lastMidnight = utc.date(byAdding: .day, value: 7, to: utc.startOfDay(for: now))!
+        XCTAssertTrue(WEventGlance.dates(b, chosen: nil, now: now, calendar: utc).contains(lastMidnight))
+        XCTAssertEqual(reload, utc.date(byAdding: .day, value: 1, to: lastMidnight))
+    }
+
     func testAnotherAccountStartsClean() {
         let b = book(now.addingTimeInterval(86_400))
         let next = WEventRules.apply(.clear(templateId: "conference"), to: b, account: "b", now: now)!
@@ -105,8 +134,6 @@ final class WijahaGlanceTests: XCTestCase {
         XCTAssertEqual(WEventGlance.make(b, now: now.addingTimeInterval(3600))?.age, .fresh)
         XCTAssertEqual(WEventGlance.make(b, now: now.addingTimeInterval(2 * 86_400))?.age, .old)
         XCTAssertEqual(WEventGlance.make(b, now: start.addingTimeInterval(-3000))?.age, .old)
-        var far = b; far.events[0].start = now.addingTimeInterval(60 * 86_400); far.events[0].steps[0].end = far.events[0].start.addingTimeInterval(600)
-        XCTAssertNil(WEventGlance.make(far, now: now.addingTimeInterval(31 * 86_400)), "expired")
     }
 
     func testTheChosenEventAndItsFallback() {
