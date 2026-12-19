@@ -164,11 +164,25 @@ export function eventContentState(reading: EventReading, ev: EventEvaluation) {
   };
 }
 
-/** The decisive words: generic, no step, no template. */
+/**
+ * The decisive words, fallback form: generic, no step, no template. Used only when the step numbers are unknown.
+ * Since 2026-12-19 the alert says «the event started | step 1 of N» (see `alertWordsFor`): numbers only, never a step title,
+ * a guest, a template or a name.
+ */
 export const ALERT_WORDS = {
   ar: { title: 'وجاهة', body: 'حان موعد بدء الفعالية' },
   en: { title: 'WIJAHA', body: 'It is time: the event starts now' },
 } as const;
+
+/** «🎬 بدأت الفعالية | الخطوة 1 من N»: the words plus the step number and the step count, nothing from the sheet's content. */
+export function alertWordsFor(arabic: boolean, ev: Pick<EventEvaluation, 'index' | 'count'>): { title: string; body: string } {
+  const fallback = arabic ? ALERT_WORDS.ar : ALERT_WORDS.en;
+  const step = Math.round(Number(ev.index)) + 1, count = Math.round(Number(ev.count));
+  if (!Number.isFinite(step) || !Number.isFinite(count) || step < 1 || count < step || count > 999) return { ...fallback };
+  return arabic
+    ? { title: '🎬 بدأت الفعالية', body: `الخطوة ${step} من ${count}` }
+    : { title: '🎬 The event has started', body: `Step ${step} of ${count}` };
+}
 
 /**
  * A silent update (priority 5): no alert, no sound. `stale-date` makes the card say «old» instead of showing a number
@@ -187,7 +201,7 @@ export function eventUpdatePayload(reading: EventReading, ev: EventEvaluation, n
 
 /** The one decisive push (priority 10): the event starts. */
 export function eventAlertPayload(reading: EventReading, ev: EventEvaluation, nowSeconds: number) {
-  const words = reading.arabic ? ALERT_WORDS.ar : ALERT_WORDS.en;
+  const words = alertWordsFor(reading.arabic, ev);
   return {
     aps: {
       ...eventUpdatePayload(reading, ev, nowSeconds).aps,
