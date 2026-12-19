@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { applyDelay, buildSchedule, statusAt, TEMPLATES } from '../../shared/tools/live.ts';
 import {
-  ALERT_WORDS, decisiveIndex, evaluate, eventAlertPayload, eventCardId, eventContentState, eventEndPayload, EVENTDAY_LINGER_MS,
+  ALERT_WORDS, alertWordsFor, decisiveIndex, evaluate, eventAlertPayload, eventCardId, eventContentState, eventEndPayload, EVENTDAY_LINGER_MS,
   EVENTDAY_MAX_AGE_MS, EVENTDAY_MAX_ATTEMPTS, EVENTDAY_PIN_WINDOW_MS, EVENTDAY_STALE_GRACE_MS, eventUpdatePayload, firstWakeAt,
   parseEventRegistration, planEventRow, scheduleText, templateById, type EventRow,
 } from './eventDay.ts';
@@ -182,7 +182,9 @@ test('the one decisive push: the event itself starts, priority 10 with a generic
   assert.equal(alert.kind, 'alert');
   assert.equal((alert as { priority: number }).priority, 10);
   const aps = (alert as { payload: { aps: Record<string, any> } }).payload.aps;
-  assert.deepEqual(aps.alert, { title: ALERT_WORDS.ar.title, body: ALERT_WORDS.ar.body, sound: 'default' });
+  const ev0 = (alert as { ev: { index: number; count: number } }).ev;
+  assert.deepEqual(aps.alert, { title: '🎬 بدأت الفعالية', body: `الخطوة ${ev0.index + 1} من ${ev0.count}`, sound: 'default' });
+  assert.match(aps.alert.body, /^الخطوة \d+ من \d+$/);
   assert.equal(aps['content-state'].index, decisiveIndex(template));
   // the same moment again: no second sound
   assert.equal(planEventRow(row({ alerted: true }), at).kind, 'update');
@@ -196,7 +198,10 @@ test('the one decisive push: the event itself starts, priority 10 with a generic
     if (kind === 'alert') assert.ok(decisive.phase === 'running' && decisive.index === decisiveIndex(template));
   }
   const english = (eventAlertPayload({ ...row(), arabic: false }, evaluate(sheet(), at), 1) as { aps: { alert: object } }).aps.alert;
-  assert.deepEqual(english, { title: ALERT_WORDS.en.title, body: ALERT_WORDS.en.body, sound: 'default' });
+  assert.deepEqual(english, { title: '🎬 The event has started', body: `Step ${ev0.index + 1} of ${ev0.count}`, sound: 'default' });
+  // without usable numbers the old generic words stay as the fallback
+  assert.deepEqual(alertWordsFor(true, { index: -1, count: 0 }), { title: ALERT_WORDS.ar.title, body: ALERT_WORDS.ar.body });
+  assert.deepEqual(alertWordsFor(false, { index: 0, count: 0 }), { title: ALERT_WORDS.en.title, body: ALERT_WORDS.en.body });
 });
 
 test('a row not due waits; a finished sheet ends once, lingers ten minutes and carries its last state', () => {

@@ -121,8 +121,8 @@ Fixed phrases (ar / en): وجاهة / WIJAHA; افتح / Open; إخفاء / Hide
 التالي بعد / Next in; الخطوة N من M / Step N of M; تأخير N د / Delay N min (or تقديم / Ahead); خطة طوارئ مفتوحة / Emergency plan
 open (a yes/no: never which emergency); طوارئ / Emergency; انتهى الجدول / Run sheet complete; يوم الفعالية / Event day;
 آخر تحديث قديم / Last update is old; افتح وجاهة للتحديث / Open WIJAHA to refresh; خطتك / Your plan; الخطة جاهزة / Your plan is
-ready; الاختبار / Exam; السؤال N من M / Question N of M; «و N غيرها» / «+N more»; the push alert (the one sound): وجاهة /
-حان موعد بدء الفعالية, WIJAHA / It is time: the event starts now. Digits and countdowns. The only free strings are the step
+ready; الاختبار / Exam; السؤال N من M / Question N of M; «و N غيرها» / «+N more»; the push alert (the one sound, server side since 2026-12-19): 🎬 بدأت الفعالية /
+الخطوة N من M, 🎬 The event has started / Step N of M (numbers only; the local fallback notification keeps وجاهة / حان موعد بدء الفعالية). Digits and countdowns. The only free strings are the step
 and stage names, from the page's own catalogue (`src/shared/tools/live.ts`), marked `privacySensitive` (redacted on a locked
 phone), and the next step's name in the same way. Never shown or sent: guest names, a title the person typed, venue, answers,
 scores, which emergency, any price. The server stores template id, times, delay, three flags and the push token, no names.
