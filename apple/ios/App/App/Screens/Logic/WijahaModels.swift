@@ -523,7 +523,7 @@ enum WijahaLinks {
 /// The only gate for the rail's top capsule on web tabs: UIKit's own report (iOS 27.1+, `reservedRegions`), never a
 /// guess from the window's shape (which misfires on iPad Split View, Stage Manager, the app on a Mac, the keyboard).
 /// Duo closed = an active occlusion region (the system's clock/battery column) at the top trailing corner, and no hinge.
-enum DuoRail {
+enum DuoRailLogic {
     /// Only the column-shaped occlusions may stand for Duo's clock column. A window (unlike the page's own view) also
     /// reports the status bar strip on a regular iPhone: {0, 0, 402, 54} in portrait and {820, 0, 54, 402} in one
     /// landscape, both touching the trailing edge at the top. Passed to isClosed as is, every iPhone looked like Duo
