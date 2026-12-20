@@ -25,6 +25,15 @@ class ConsoleDevEmailProvider implements EmailProvider {
   }
 }
 
+/** Resend's REST API (https://api.resend.com/emails) takes from/to[]/subject/text; any other gateway keeps the legacy shape. */
+export function buildEmailPayload(endpoint: string, from: string, to: string, subject: string, text: string) {
+  let host = '';
+  try { host = new URL(endpoint).hostname; } catch { /* legacy gateway shape below */ }
+  return host === 'api.resend.com'
+    ? { from, to: [to], subject, text }
+    : { from, to, subject, textBody: text };
+}
+
 class HttpTransactionalSmtpProvider implements EmailProvider {
   readonly name = 'smtp' as const;
   private readonly endpoint?: string;
@@ -47,14 +56,11 @@ class HttpTransactionalSmtpProvider implements EmailProvider {
       return;
     }
     const isAr = params.locale !== 'en';
-    const payload: TransactionalEmailMessage & { from: string } = {
-      from: this.fromAddress,
-      to: params.to,
-      subject: isAr ? 'رمز الدخول إلى منصة وجاهة' : 'Your WIJAHA Sign-In Code',
-      textBody: isAr
-        ? `رمز الدخول الخاص بك في وجاهة هو: ${params.code}\nصالح لمدة 15 دقيقة وللاستخدام مرة واحدة فقط.`
-        : `Your WIJAHA one-time sign-in code is: ${params.code}\nValid for 15 minutes and single use only.`,
-    };
+    const subject = isAr ? 'رمز الدخول إلى منصة وجاهة' : 'Your WIJAHA Sign-In Code';
+    const text = isAr
+      ? `رمز الدخول الخاص بك في وجاهة هو: ${params.code}\nصالح لمدة 15 دقيقة وللاستخدام مرة واحدة فقط.`
+      : `Your WIJAHA one-time sign-in code is: ${params.code}\nValid for 15 minutes and single use only.`;
+    const payload = buildEmailPayload(this.endpoint, this.fromAddress, params.to, subject, text);
 
     try {
       await fetch(this.endpoint, {
