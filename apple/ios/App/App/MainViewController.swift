@@ -42,7 +42,7 @@ final class MainViewController: CAPBridgeViewController {
         // A reload keeps the URL, so the URL observer stays silent: the rail mark comes back at document start
         // (sessionStorage) and is re-synced, with the Duo geometry, once the load finishes (isLoading below).
         webView.configuration.userContentController.addUserScript(
-            WKUserScript(source: DuoRail.documentStartScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            WKUserScript(source: DuoRailLogic.documentStartScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         webView.addObserver(self, forKeyPath: #keyPath(WKWebView.isLoading), options: .new, context: nil)
 
         offlineBanner.translatesAutoresizingMaskIntoConstraints = false
@@ -91,8 +91,8 @@ final class MainViewController: CAPBridgeViewController {
             let standFold = posture == .stand ? windowDivisions.first {
                 $0.width > $0.height && $0.minY > window.bounds.minY && $0.maxY < window.bounds.maxY
             } : nil
-            let columns = DuoRail.sideColumns(window.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame), in: window.bounds.size)
-            let sideRail = DuoRail.isClosed(occlusions: columns,
+            let columns = DuoRailLogic.sideColumns(window.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame), in: window.bounds.size)
+            let sideRail = DuoRailLogic.isClosed(occlusions: columns,
                                             divisions: window.reservedRegions(kind: .division).filter(\.isActive).map(\.frame),
                                             bounds: window.bounds.size)
             // Next turn of the main loop: this runs inside a layout pass the SwiftUI shell may be driving.
