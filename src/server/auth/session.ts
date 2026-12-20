@@ -86,10 +86,11 @@ export async function createSessionCookie(
   res: Response,
   userUid: string,
   activeOrgId: string,
+  lifetimeMs = 7 * 24 * 3600 * 1000,
 ): Promise<string> {
   const rawToken = crypto.randomBytes(32).toString('hex');
   const sessionId = hashToken(rawToken);
-  const expiresAt = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+  const expiresAt = new Date(Date.now() + lifetimeMs);
 
   await db.insert(authSessions).values({
     id: sessionId,
@@ -103,7 +104,7 @@ export async function createSessionCookie(
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: 7 * 24 * 3600 * 1000,
+    maxAge: lifetimeMs,
   });
 
   return rawToken;

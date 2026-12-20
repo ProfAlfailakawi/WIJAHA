@@ -1,3 +1,4 @@
+import { platformRoleLabel } from '../shared/labels.ts';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3, BookOpen, Check, ClipboardList, FolderOpen, Play, ShieldCheck, Sparkles, TriangleAlert,
@@ -389,7 +390,7 @@ export function AdminPage() {
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.admin.title}</h1>
             {state.actor && (
               <p className="text-xs text-[var(--gold-ink)] font-mono">
-                {state.actor.email} · role={state.actor.platformRole}
+                {state.actor.email} · {platformRoleLabel(state.actor.platformRole, locale)}
               </p>
             )}
           </div>
@@ -439,18 +440,20 @@ export function AdminPage() {
                 : 'Restricted to Governance & Protocol Reviewers'
             }
             description={
-              state.demoLoginEnabled
-                ? locale === 'ar'
-                  ? 'سجّل الدخول بحساب admin@wijaha.demo أو yousef@wijaha.demo لمعاينة لوحة الحوكمة.'
-                  : 'Sign in as admin@wijaha.demo or yousef@wijaha.demo to inspect the governance console.'
-                : locale === 'ar'
-                  ? 'يتطلب الوصول حساب حوكمة مخوّل ومحقَّق الهوية.'
-                  : 'Requires an authorized, verified governance account.'
+              locale === 'ar'
+                ? 'هذه الصفحة لفريق إدارة المنصة فقط.'
+                : 'This page is for the platform team only.'
             }
             action={
-              <Button variant="primary" onClick={() => openSignInModal(() => void loadOverview())}>
-                {t.nav.signIn}
-              </Button>
+              state.authenticated ? (
+                <Button variant="secondary" onClick={() => window.location.assign('/')}>
+                  {locale === 'ar' ? 'العودة إلى الرئيسية' : 'Back to home'}
+                </Button>
+              ) : (
+                <Button variant="primary" onClick={() => openSignInModal(() => void loadOverview())}>
+                  {t.nav.signIn}
+                </Button>
+              )
             }
           />
         ) : loading || !data ? (

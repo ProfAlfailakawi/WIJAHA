@@ -1,3 +1,4 @@
+import { intentLabel } from '../shared/labels.ts';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -188,7 +189,7 @@ export function ProjectsListPage() {
                 <KitCloth seed={eventSeed({ id: proj.id, title: proj.title, type: proj.intent })} variant="cover" cols={61} rows={8} />
                 <div className="p-5 flex flex-col justify-between gap-4 flex-1">
                   <div className="space-y-1.5">
-                    <p className="text-xs text-[var(--gold-ink)] font-normal">{proj.intent}</p>
+                    <p className="text-xs text-[var(--gold-ink)] font-normal">{intentLabel(proj.intent, locale)}</p>
                     <h2 className="text-base font-bold text-[var(--ink)] leading-snug">
                       {proj.title}
                     </h2>
@@ -198,7 +199,7 @@ export function ProjectsListPage() {
                     <span>
                       {t.projects.lastUpdated}{' '}
                       {new Date(proj.updatedAt).toLocaleDateString(
-                        locale === 'ar' ? 'ar-KW' : 'en-US',
+                        locale === 'ar' ? 'ar-KW-u-nu-latn' : 'en-US',
                       )}
                     </span>
                   </div>
@@ -773,7 +774,7 @@ export function ProjectWorkspacePage() {
                   /share/{sh.token}
                 </p>
                 <p className="text-xs text-[var(--ink-3)] tabular-nums">
-                  {new Date(sh.expiresAt).toLocaleDateString(locale === 'ar' ? 'ar-KW' : 'en-US')}
+                  {new Date(sh.expiresAt).toLocaleDateString(locale === 'ar' ? 'ar-KW-u-nu-latn' : 'en-US')}
                 </p>
               </div>
               <Button

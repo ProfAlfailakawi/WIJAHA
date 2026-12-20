@@ -1,3 +1,4 @@
+import { countLabel, orgRoleLabel, planLabel, PROJECTS, RESULTS, SEATS } from '../shared/labels.ts';
 import React, { useCallback, useEffect, useState } from 'react';
 import { LinkedAccountsSection } from '../components/auth/LinkedSignIn';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -213,9 +214,9 @@ export function PricingPage() {
               const price = cycle === 'annual' ? p.annualPriceKwd : p.monthlyPriceKwd;
               const featured = p.id === featuredId;
               const feats: Array<[LucideIcon, string]> = [
-                [Sparkles, `${p.entitlements.results_per_month} ${L('نتيجة', 'results')}`],
-                [FolderOpen, `${p.entitlements.projects_max} ${L('مشاريع', 'projects')}`],
-                [Users, `${p.entitlements.seats} ${L('مقاعد', 'seats')}`],
+                [Sparkles, countLabel(Number(p.entitlements.results_per_month), locale, RESULTS.ar, RESULTS.en)],
+                [FolderOpen, countLabel(Number(p.entitlements.projects_max), locale, PROJECTS.ar, PROJECTS.en)],
+                [Users, countLabel(Number(p.entitlements.seats), locale, SEATS.ar, SEATS.en)],
                 [BadgeCheck, p.entitlements.watermark === 'true' ? L('بعلامة مائية', 'Watermarked') : L('بلا علامة', 'No watermark')],
               ];
               return (
@@ -240,12 +241,18 @@ export function PricingPage() {
                   <Button
                     variant={isCurrent ? 'secondary' : featured ? 'primary' : 'secondary'}
                     size="sm"
-                    disabled={isCurrent}
+                    disabled={isCurrent || p.id === 'free' || (!p.isQuote && state.billingEnabled === false)}
                     loading={checkingOutId === p.id}
                     onClick={() => void handleSubscribe(p)}
                     className="w-full mt-auto"
                   >
-                    {isCurrent ? t.pricing.currentPlan : t.pricing.choosePlan}
+                    {isCurrent
+                      ? t.pricing.currentPlan
+                      : p.id === 'free'
+                        ? L('مجانية للجميع', 'Free for everyone')
+                        : !p.isQuote && state.billingEnabled === false
+                          ? L('التفعيل قريبًا', 'Coming soon')
+                          : t.pricing.choosePlan}
                   </Button>
                 </article>
               );
@@ -505,7 +512,7 @@ export function AccountPage() {
               <div className="flex items-center justify-between text-sm">
                 <span className="pl-serif text-lg font-bold text-[var(--ink)]">{t.account.usageTitle}</span>
                 <span className="font-mono tabular-nums text-xs text-[var(--gold-ink)]">
-                  {commerceVisible() && <>{state.entitlements?.planId.toUpperCase()} · </>}{used} / {limit}
+                  {commerceVisible() && <>{planLabel(state.entitlements?.planId, locale)} · </>}{used} / {limit}
                 </span>
               </div>
               <div className="pl-tier">
@@ -724,7 +731,7 @@ export function OrgPage() {
                 <div>
                   <h2 className="nm pl-serif">{orgData.org?.name}</h2>
                   <p className="sub !text-[var(--gold-ink)] uppercase font-bold">
-                    {commerceVisible() ? orgData.org?.planId : ''}
+                    {commerceVisible() ? planLabel(orgData.org?.planId, locale) : ''}
                   </p>
                 </div>
               </div>
@@ -759,9 +766,9 @@ export function OrgPage() {
                   onChange={(e) => setInviteRole(e.target.value)}
                   className="min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-sm text-[var(--ink)]"
                 >
-                  <option value="member">member</option>
-                  <option value="org_admin">org_admin</option>
-                  <option value="viewer">viewer</option>
+                  <option value="member">{orgRoleLabel('member', locale)}</option>
+                  <option value="org_admin">{orgRoleLabel('org_admin', locale)}</option>
+                  <option value="viewer">{orgRoleLabel('viewer', locale)}</option>
                 </select>
                 <Button type="submit" variant="primary" loading={inviting}>
                   {t.org.inviteBtn}
@@ -786,7 +793,7 @@ export function OrgPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="pl-role">
-                        {m.role}
+                        {orgRoleLabel(m.role, locale)}
                       </span>
                       {m.userUid !== state.actor?.uid &&
                         (state.actor?.orgRole === 'org_owner' ||
@@ -881,7 +888,7 @@ export function InviteAcceptPage() {
               <div className="space-y-1">
               <p className="nm pl-serif">{meta.orgName}</p>
               <p className="text-xs text-[var(--ink-3)]" dir="ltr">
-                {meta.emailHint} · {meta.role}
+                {meta.emailHint} · {orgRoleLabel(meta.role, locale)}
               </p>
               </div>
             </div>

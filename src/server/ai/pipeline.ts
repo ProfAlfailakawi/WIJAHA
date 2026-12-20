@@ -541,6 +541,8 @@ export async function executeWijahaPipeline(params: {
   clarificationAnswer?: string;
   overrideContext?: Record<string, string>;
   expertSuggestionsEnabled?: boolean;
+  /** Build the answer from the verified rules only, with no model call (sandbox sample projects). */
+  skipLlm?: boolean;
   onStage?: (stage: 'understanding' | 'retrieving' | 'generating') => void;
   /** Early view of the model's answer while it is written: finished summary lines and schema-valid blocks. */
   onDraft?: (draft: { summary: string[]; blocks: ResultBlock[] }) => void;
@@ -711,7 +713,7 @@ export async function executeWijahaPipeline(params: {
   const providerStatus = getAiProviderStatus();
   let llmPayload: { title?: string; summary?: string[]; blocks: ResultBlock[] } | null = null;
   const llmBlockTypes = (ALLOWED_BLOCKS_BY_INTENT[entities.intent] ?? ['answer']).filter((t) => t in LLM_BLOCK_SPECS);
-  if (providerStatus.mode !== 'mock' && llmBlockTypes.length > 0) {
+  if (!params.skipLlm && providerStatus.mode !== 'mock' && llmBlockTypes.length > 0) {
     try {
       // Drafts are shown only for ordinary requests; sensitive ones wait for the verified answer.
       const canDraft = Boolean(params.onDraft) && entities.sensitivity !== 'high';

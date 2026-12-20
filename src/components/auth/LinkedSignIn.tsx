@@ -232,7 +232,7 @@ const formatDate = (iso: string | null, locale: IdentityLocale) => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ar-KW', { dateStyle: 'medium' }).format(date);
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ar-KW-u-nu-latn', { dateStyle: 'medium' }).format(date);
   } catch {
     return date.toISOString().slice(0, 10);
   }

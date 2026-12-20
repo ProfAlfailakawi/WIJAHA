@@ -27,7 +27,7 @@ export function SignInModal() {
     sendMagicCode,
     verifyMagicCode,
     sendEmailLink,
-    signInDemoAccount,
+    startSandbox,
   } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -59,29 +59,6 @@ export function SignInModal() {
     if (ok) setLinkSent(true);
     else setErrorMsg(locale === 'ar' ? 'تعذّر إرسال الرابط. تحقق من البريد وأعد المحاولة.' : 'Could not send the link. Check the email and try again.');
   };
-
-  const demoAccounts = [
-    {
-      email: 'owner@org-alpha.demo',
-      labelAr: commerceText('مالك مؤسسة (باقة الفريق)', 'مالك مؤسسة'),
-      labelEn: commerceText('Org Owner (Team Plan)', 'Org Owner'),
-    },
-    {
-      email: 'member@individual.demo',
-      labelAr: commerceText('مستخدم فردي (الباقة المجانية)', 'مستخدم فردي'),
-      labelEn: commerceText('Individual (Free Plan)', 'Individual'),
-    },
-    {
-      email: 'yousef@wijaha.demo',
-      labelAr: 'د. يوسف الحسني — مراجع مراسم أول',
-      labelEn: 'Dr. Yousef Al-Hasani — Senior Reviewer',
-    },
-    {
-      email: 'admin@wijaha.demo',
-      labelAr: 'مدير المنصة — حوكمة كاملة وإدارة (Admin)',
-      labelEn: 'Platform Admin — Full Governance Console',
-    },
-  ];
 
   const handleGoogle = async () => {
     setBusy(true);
@@ -132,11 +109,18 @@ export function SignInModal() {
     }
   };
 
-  const handleDemo = async (demoEmail: string) => {
+  const handleSandbox = async () => {
     setBusy(true);
     setErrorMsg(null);
-    await signInDemoAccount(demoEmail);
+    const ok = await startSandbox();
     setBusy(false);
+    if (!ok) {
+      setErrorMsg(
+        locale === 'ar'
+          ? 'تعذّر فتح المساحة التجريبية الآن. أعد المحاولة بعد قليل.'
+          : 'Could not open the demo workspace now. Please try again shortly.',
+      );
+    }
   };
 
   return (
@@ -251,33 +235,21 @@ export function SignInModal() {
         </div>
         )}
 
-        {state.demoLoginEnabled === true && (
+        {(state.sandboxEnabled === true || state.demoLoginEnabled === true) && (
           <div className="border-t border-[var(--line)] pt-4">
-            <p className="text-xs font-normal text-[var(--ink-3)] mb-2.5">{t.auth.demoTitle}</p>
-            <div className="grid grid-cols-1 gap-2">
-              {demoAccounts
-                .filter(
-                  (acc) =>
-                    state.demoPrivilegedEnabled !== false ||
-                    !['admin@wijaha.demo', 'yousef@wijaha.demo'].includes(acc.email),
-                )
-                .map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleDemo(acc.email)}
-                  className="min-h-[42px] w-full text-start px-3.5 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] hover:bg-[var(--bg)] transition-colors text-xs text-[var(--ink)] flex items-center justify-between gap-2 cursor-pointer"
-                >
-                  <span className="font-normal">
-                    {locale === 'ar' ? acc.labelAr : acc.labelEn}
-                  </span>
-                  <span className="text-[var(--ink-3)] font-mono text-xs" dir="ltr">
-                    {acc.email}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <Button
+              variant="secondary"
+              className="w-full"
+              disabled={busy}
+              onClick={() => void handleSandbox()}
+            >
+              {locale === 'ar' ? 'جرّب بدون حساب' : 'Try without an account'}
+            </Button>
+            <p className="mt-2 text-xs text-[var(--ink-3)]">
+              {locale === 'ar'
+                ? 'مساحة تجريبية خاصة بك وببيانات مثال. تُحذف تلقائيًا.'
+                : 'A private demo workspace with sample data. Deleted automatically.'}
+            </p>
           </div>
         )}
       </div>
@@ -314,7 +286,7 @@ export function AppShell({
   minimalHome?: boolean;
 }) {
   const { locale, setLocale, theme, t } = useI18n();
-  const { state, openSignInModal } = useAuth();
+  const { state, openSignInModal, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const destinations = useDestinations();
@@ -422,6 +394,17 @@ export function AppShell({
 
       <OfflineBanner />
 
+      {state.sandbox && (
+        <div className="no-print border-b border-[var(--line)] bg-[var(--surface-2)] text-xs text-[var(--ink-2)]" role="status">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-[40px] flex items-center justify-between gap-3">
+            <span>{locale === 'ar' ? 'تجربة مؤقتة ببيانات مثال. تُحذف تلقائيًا.' : 'Temporary demo with sample data. Deleted automatically.'}</span>
+            <button type="button" onClick={() => void signOut()} className="min-h-[40px] px-2 font-bold text-[var(--gold-ink)] cursor-pointer">
+              {locale === 'ar' ? 'إنهاء التجربة' : 'End demo'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header: logo, a small search (desktop, not on the home page), the destinations on desktop,
           language and theme, sign-in. Phones carry the destinations in the tab bar instead. */}
       <header className="wj-header no-print sticky top-0 z-30">
@@ -455,11 +438,15 @@ export function AppShell({
 
           {!compactNativeShell && (
             <nav aria-label={locale === 'ar' ? 'التنقل الرئيسي' : 'Primary navigation'} className="wj-desk-nav hidden md:flex items-center gap-1">
-              {destinations.slice(1, state.authenticated ? 4 : 5).map((d) => (
-                <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} className="wj-desk-link">
-                  {d.label}
-                </Link>
-              ))}
+              {destinations.slice(1, state.authenticated ? 4 : 5).map((d) => {
+                const Icon = d.icon;
+                return (
+                  <Link key={d.to} to={d.to} aria-current={isActive(d) ? 'page' : undefined} className="wj-desk-link">
+                    <Icon className="w-5 h-5 text-[var(--gold-ink)]" aria-hidden="true" />
+                    {d.label}
+                  </Link>
+                );
+              })}
             </nav>
           )}
 

@@ -5,6 +5,7 @@ import { AiConsentProvider } from './lib/ai-consent';
 import { isNativeApp } from './lib/native-auth';
 import { NativeDataPublisher } from './native/NativeDataPublisher';
 import { I18nProvider, useI18n } from './lib/i18n';
+import { pageTitleFor } from './shared/page-titles';
 import { HomePage } from './pages/HomePage';
 
 /* Only the home page ships in the first bundle; every other route loads on demand. */
@@ -112,12 +113,24 @@ function LocalePrefixRedirect() {
   return <NotFoundPage />;
 }
 
+/** Keeps the browser title in step with the page (the server already sends the right one on a first load). */
+function DocumentTitle() {
+  const { pathname } = useLocation();
+  const { locale } = useI18n();
+  useEffect(() => {
+    // Pages that name themselves (the place card) set their own title after this runs.
+    document.title = pageTitleFor(pathname, locale === 'en' ? 'en' : 'ar');
+  }, [pathname, locale]);
+  return null;
+}
+
 export default function App() {
   return (
     <I18nProvider>
       <AuthProvider>
         <BrowserRouter>
           <AiConsentProvider>
+          <DocumentTitle />
           <NativeDataPublisher />
           <NativeFeatureBoundary>
           <Suspense fallback={<RouteFallback />}>

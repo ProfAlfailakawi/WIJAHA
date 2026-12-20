@@ -22,7 +22,7 @@ export interface VerifiedBillingEvent {
 }
 
 export interface BillingProvider {
-  readonly name: 'mock' | 'stripe';
+  readonly name: 'mock' | 'stripe' | 'disabled';
   createCheckoutSession(
     input: CreateCheckoutSessionInput,
   ): Promise<{ providerSessionId: string; checkoutUrl: string }>;
@@ -279,7 +279,25 @@ class StripeBillingProvider implements BillingProvider {
   }
 }
 
+/** No payment provider is connected: checkout is refused and no webhook is ever accepted. */
+export class DisabledBillingProvider implements BillingProvider {
+  readonly name = 'disabled' as const;
+  async createCheckoutSession(): Promise<{ providerSessionId: string; checkoutUrl: string }> {
+    throw new Error('BILLING_UNAVAILABLE');
+  }
+  verifyWebhook(): boolean {
+    return false;
+  }
+  parseEvent(): VerifiedBillingEvent {
+    return { eventId: 'disabled', eventType: 'ignored' };
+  }
+  async cancelSubscription(): Promise<void> {
+    throw new Error('BILLING_UNAVAILABLE');
+  }
+}
+
 export function createBillingProvider(env: ValidatedServerEnv): BillingProvider {
+  if (env.BILLING_PROVIDER === 'disabled') return new DisabledBillingProvider();
   if (env.BILLING_PROVIDER === 'stripe') {
     return new StripeBillingProvider(env);
   }

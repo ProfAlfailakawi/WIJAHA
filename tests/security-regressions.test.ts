@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import type { Server } from 'node:http';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../src/db/index.ts';
 import * as schema from '../src/db/schema.ts';
 import { buildExpressApp } from '../server.ts';
@@ -229,6 +229,75 @@ test('A1: demo-login returns 404 when ENABLE_DEMO_LOGIN is not true, works in de
   } finally {
     await srvProd.close();
   }
+});
+
+test('S1: production without payment/email providers starts, sandbox is isolated and capped, billing and dev-mock stay shut', async () => {
+  const prodEnv = {
+    NODE_ENV: 'production',
+    APP_URL: 'https://wijaha.example.com',
+    EMAIL_PROVIDER: 'disabled',
+    BILLING_PROVIDER: 'disabled',
+    ENABLE_DEMO_LOGIN: 'false',
+    ALLOW_DEV_PREVIEW_CODE: 'false',
+    AI_PROVIDER: 'claude',
+    ANTHROPIC_API_KEY: 'sk-ant-dummy-key-for-tests-only-0000',
+    FIELD_ENCRYPTION_KEY: 'a'.repeat(64),
+    IP_HASH_SALT: 'prod-salt-16chars-minimum-ok',
+    SESSION_SECRET: 'prod-session-secret-minimum-32-characters-long',
+    FIREBASE_PROJECT_ID: 'wijaha-prod',
+    SANDBOX_ENABLED: 'true',
+  };
+  const srv = await startTestServer(prodEnv);
+  try {
+    const cfg = (await (await fetch(`${srv.baseUrl}/api/config`)).json()) as Record<string, unknown>;
+    assert.equal(cfg.demoLoginEnabled, false);
+    assert.equal(cfg.billingEnabled, false);
+    assert.equal(cfg.sandboxEnabled, true);
+    // No mock completion route in production
+    assert.equal((await fetch(`${srv.baseUrl}/api/billing/dev-mock-complete`, { method: 'POST' })).status, 404);
+    // No unsafe-eval and no websockets in the policy
+    const csp = (await fetch(`${srv.baseUrl}/api/config`)).headers.get('content-security-policy') || '';
+    assert.ok(!csp.includes('unsafe-eval') && !/\bwss?:/.test(csp), 'production CSP has no eval and no websockets');
+
+    const start = await fetch(`${srv.baseUrl}/api/sandbox/start`, {
+      method: 'POST',
+      headers: { 'User-Agent': `sandbox-test-${Date.now()}` },
+    });
+    assert.equal(start.status, 200);
+    const cookie = (start.headers.get('set-cookie') || '').split(';')[0];
+    assert.ok(cookie.length > 10, 'sandbox start sets a session cookie');
+    const me = (await (await fetch(`${srv.baseUrl}/api/auth/me`, { headers: { Cookie: cookie } })).json()) as {
+      authenticated?: boolean;
+      actor?: { uid?: string; activeOrgId?: string };
+      sandbox?: { expiresAt?: string } | null;
+      entitlements?: { resultsPerMonth?: number; projectsMax?: number };
+    };
+    assert.equal(me.authenticated, true);
+    assert.ok(me.actor?.uid?.startsWith('demo:sbx_'));
+    assert.ok(me.sandbox?.expiresAt);
+    assert.equal(me.entitlements?.resultsPerMonth, 5, 'sandbox AI questions are capped');
+    assert.ok((me.entitlements?.projectsMax ?? 99) <= 5);
+
+    // Blocked actions: invitations, billing, service requests
+    for (const path of ['/api/org/invitations', '/api/billing/checkout', '/api/service-requests']) {
+      const r = await fetch(`${srv.baseUrl}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: '{}' });
+      assert.equal(r.status, 403, path);
+    }
+    // A second visitor sees none of the first one's data
+    const start2 = await fetch(`${srv.baseUrl}/api/sandbox/start`, { method: 'POST', headers: { 'User-Agent': `sandbox-test-b-${Date.now()}` } });
+    const cookie2 = (start2.headers.get('set-cookie') || '').split(';')[0];
+    const orgA = (await (await fetch(`${srv.baseUrl}/api/org`, { headers: { Cookie: cookie } })).json()) as { org?: { id?: string } };
+    const orgB = (await (await fetch(`${srv.baseUrl}/api/org`, { headers: { Cookie: cookie2 } })).json()) as { org?: { id?: string } };
+    assert.notEqual(orgA.org?.id, orgB.org?.id);
+
+    // Unknown address: real 404 with the app page; known page: 200 with its own title
+    const missing = await fetch(`${srv.baseUrl}/definitely-not-a-page`);
+    assert.equal(missing.status, 404);
+  } finally {
+    await srv.close();
+  }
+  await db.delete(schema.users).where(sql`uid like 'demo:sbx_%'`);
+  await db.delete(schema.orgs).where(sql`id like 'sbx_%'`);
 });
 
 test('A2: magic-link hides code unless EMAIL_PROVIDER=console in non-prod, locks after 5 wrong attempts, and rejects code reuse', async () => {

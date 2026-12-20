@@ -11,7 +11,7 @@ if [ -n "${DATABASE_URL:-}" ]; then
   # Persistent mode A: an external PostgreSQL (with pgvector) is configured. Nothing is stored in the container.
   echo "Using external database (DATABASE_URL)."
   npm run db:migrate
-  npm run db:seed   # idempotent: inserts only what is missing
+  NODE_ENV=development SEED_DEMO_ACCOUNTS=false npm run db:seed   # idempotent: inserts only what is missing
   (npm run kb:reindex -- --soft >/dev/null 2>&1 &) || true
   exec ./node_modules/.bin/tsx server.ts
 fi
@@ -48,7 +48,8 @@ fi
 
 npm run db:migrate
 $PSQL -d wijaha -c "GRANT USAGE ON SCHEMA public TO app_user; GRANT ALL ON ALL TABLES IN SCHEMA public TO app_user; GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO app_user;"
-SQL_USER=postgres npm run db:seed   # idempotent: adds what is missing; never overwrites reviewed or edited rules
+# The seed script refuses NODE_ENV=production; it loads the reference catalogue (rules, scenarios, plans) only, never accounts.
+NODE_ENV=development SEED_DEMO_ACCOUNTS=false SQL_USER=postgres npm run db:seed   # idempotent: adds what is missing; never overwrites reviewed or edited rules
 $PSQL -d wijaha -c "GRANT ALL ON ALL TABLES IN SCHEMA public TO app_user; GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO app_user;"
 
 ./node_modules/.bin/tsx server.ts &

@@ -10,6 +10,7 @@
  */
 import type { Request, Response } from 'express';
 import compression from 'compression';
+import { pageTitleFor } from '../../shared/page-titles.ts';
 
 export const SITE_ORIGIN = 'https://wijaha.web.app';
 
@@ -67,5 +68,7 @@ export function injectPageTags(html: string, urlPath: string): string {
     const href = escapeAttr(`${SITE_ORIGIN}${path}`);
     tags = `<link rel="canonical" href="${href}" />\n    <meta property="og:url" content="${href}" />`;
   }
-  return html.includes('</head>') ? html.replace('</head>', `    ${tags}\n  </head>`) : html;
+  const title = escapeAttr(pageTitleFor(clean, 'ar'));
+  const withTitle = html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+  return withTitle.includes('</head>') ? withTitle.replace('</head>', `    ${tags}\n  </head>`) : withTitle;
 }

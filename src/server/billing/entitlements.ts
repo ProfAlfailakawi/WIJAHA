@@ -14,6 +14,7 @@ import {
   usageCounters,
   webhookEvents,
 } from '../../db/schema.ts';
+import { sandboxEntitlementCaps } from '../sandbox/caps.ts';
 
 export interface OrgEntitlementMap {
   planId: string;
@@ -33,7 +34,7 @@ export function currentPeriodKey(date = new Date()): string {
 
 export function nextMonthResetLabel(locale: 'ar' | 'en', date = new Date()): string {
   const next = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
-  return next.toLocaleDateString(locale === 'ar' ? 'ar-KW' : 'en-US', {
+  return next.toLocaleDateString(locale === 'ar' ? 'ar-KW-u-nu-latn' : 'en-US', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -67,14 +68,15 @@ export async function getOrgEntitlements(orgId: string | null | undefined): Prom
       map.set(row.entitlementKey, row.entitlementValue);
     }
 
+    const caps = sandboxEntitlementCaps(orgId);
     return {
       planId,
-      resultsPerMonth: Number(map.get('results_per_month') ?? 15),
-      projectsMax: Number(map.get('projects_max') ?? 1),
+      resultsPerMonth: Math.min(Number(map.get('results_per_month') ?? 15), caps?.resultsPerMonth ?? Infinity),
+      projectsMax: Math.min(Number(map.get('projects_max') ?? 1), caps?.projectsMax ?? Infinity),
       exportsWatermark: map.get('exports_watermark') !== 'false',
       simulationAccess: map.get('simulation_access') === 'all' ? 'all' : 'basic',
       checkPlanAccess: map.get('check_plan_access') === 'true',
-      seats: Number(map.get('seats') ?? 1),
+      seats: Math.min(Number(map.get('seats') ?? 1), caps?.seats ?? Infinity),
     };
   } catch (error) {
     console.error('getOrgEntitlements failed:', error);
