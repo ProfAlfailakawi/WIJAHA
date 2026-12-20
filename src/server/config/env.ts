@@ -85,11 +85,13 @@ export const ServerEnvSchema = z.object({
   // (EMAIL_PROVIDER=console). Off by default, even when NODE_ENV=development, so a deployed
   // preview never leaks sign-in codes.
   ALLOW_DEV_PREVIEW_CODE: z.string().optional().default('false'),
-  EMAIL_PROVIDER: z.enum(['console', 'smtp']).default('console'),
+  EMAIL_PROVIDER: z.enum(['console', 'smtp', 'disabled']).default('console'),
   SMTP_WEBHOOK_URL: z.string().optional(),
   SMTP_API_KEY: z.string().optional(),
   SMTP_FROM: z.string().default('no-reply@wijaha.org'),
-  BILLING_PROVIDER: z.enum(['mock', 'stripe']).default('mock'),
+  BILLING_PROVIDER: z.enum(['mock', 'stripe', 'disabled']).default('mock'),
+  // Per-visitor sandbox («جرّب بدون حساب»): an isolated, auto-expiring demo workspace. On by default.
+  SANDBOX_ENABLED: z.string().optional().default('true'),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   AI_PROVIDER: z.enum(['mock', 'gemini', 'claude']).optional(),
@@ -125,6 +127,7 @@ export const ServerEnvSchema = z.object({
 export type ValidatedServerEnv = z.infer<typeof ServerEnvSchema> & {
   isProduction: boolean;
   demoLoginEnabled: boolean;
+  sandboxEnabled: boolean;
   devPreviewCodeEnabled: boolean;
   emailCodeSignInEnabled: boolean;
   enforceAdminMfa: boolean;
@@ -234,6 +237,7 @@ export function loadAndValidateEnv(rawEnv: NodeJS.ProcessEnv = process.env): Val
     AI_PROVIDER: effectiveAiProvider,
     isProduction,
     demoLoginEnabled,
+    sandboxEnabled: env.SANDBOX_ENABLED !== 'false',
     devPreviewCodeEnabled,
     emailCodeSignInEnabled,
     enforceAdminMfa,

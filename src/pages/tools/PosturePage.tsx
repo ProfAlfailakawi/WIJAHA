@@ -23,7 +23,7 @@ export function PosturePage() {
   const idx = POSE_INFO.findIndex((p) => p.id === id);
   const info = POSE_INFO[idx];
   const go = (d: number) => setId(POSE_INFO[(idx + d + POSE_INFO.length) % POSE_INFO.length].id);
-  const num = (n: number) => n.toLocaleString(ar ? 'ar-KW-u-nu-arab' : 'en-US');
+  const num = (n: number) => n.toLocaleString(ar ? 'ar-KW-u-nu-latn' : 'en-US');
 
   return (
     <AppShell>

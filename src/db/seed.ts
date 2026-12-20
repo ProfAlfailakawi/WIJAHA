@@ -119,144 +119,148 @@ export async function seedDemoData(): Promise<void> {
     throw new Error('seedDemoData is strictly forbidden when NODE_ENV=production (B1).');
   }
 
-  const demoUsers = [
-    {
-      uid: 'demo:admin',
-      email: 'admin@wijaha.demo',
-      name: 'مدير النظام التجريبي',
-      platformRole: 'platform_admin',
-      mfaVerified: true,
-    },
-    {
-      uid: 'demo:yousef',
-      email: 'yousef@wijaha.demo',
-      name: 'د. يوسف الحسني (حساب خبير ومراجع)',
-      platformRole: 'senior_reviewer',
-      mfaVerified: true,
-    },
-    {
-      uid: 'demo:sara',
-      email: 'owner@org-alpha.demo',
-      name: 'حساب مالك مؤسسة (تجريبي)',
-      platformRole: 'user',
-      mfaVerified: false,
-    },
-    {
-      uid: 'demo:fahad',
-      email: 'owner@org-beta.demo',
-      name: 'حساب مالك مؤسسة مستقلة (تجريبي)',
-      platformRole: 'user',
-      mfaVerified: false,
-    },
-    {
-      uid: 'demo:noura',
-      email: 'member@individual.demo',
-      name: 'حساب فردي (تجريبي)',
-      platformRole: 'user',
-      mfaVerified: false,
-    },
-  ];
+  // Local development and CI only. The deployed image sets SEED_DEMO_ACCOUNTS=false: visitors get an isolated
+  // per-visitor sandbox instead (src/server/sandbox/sandbox.ts) and the shared accounts below never exist there.
+  if (process.env.SEED_DEMO_ACCOUNTS !== 'false') {
+    const demoUsers = [
+      {
+        uid: 'demo:admin',
+        email: 'admin@wijaha.demo',
+        name: 'مدير النظام التجريبي',
+        platformRole: 'platform_admin',
+        mfaVerified: true,
+      },
+      {
+        uid: 'demo:yousef',
+        email: 'yousef@wijaha.demo',
+        name: 'د. يوسف الحسني (حساب خبير ومراجع)',
+        platformRole: 'senior_reviewer',
+        mfaVerified: true,
+      },
+      {
+        uid: 'demo:sara',
+        email: 'owner@org-alpha.demo',
+        name: 'حساب مالك مؤسسة (تجريبي)',
+        platformRole: 'user',
+        mfaVerified: false,
+      },
+      {
+        uid: 'demo:fahad',
+        email: 'owner@org-beta.demo',
+        name: 'حساب مالك مؤسسة مستقلة (تجريبي)',
+        platformRole: 'user',
+        mfaVerified: false,
+      },
+      {
+        uid: 'demo:noura',
+        email: 'member@individual.demo',
+        name: 'حساب فردي (تجريبي)',
+        platformRole: 'user',
+        mfaVerified: false,
+      },
+    ];
 
-  for (const u of demoUsers) {
-    await db
-      .insert(users)
-      .values({
-        uid: u.uid,
-        email: u.email,
-        name: u.name,
-        platformRole: u.platformRole,
-        mfaVerified: u.mfaVerified,
-      })
-      .onConflictDoUpdate({
-        target: users.uid,
-        set: { email: u.email, name: u.name },
-      });
-  }
-
-  const demoOrgs = [
-    {
-      id: 'org_alpha',
-      name: 'مجموعة الخليج الدولية (تجريبي)',
-      nameEn: 'Gulf International Group (Demo)',
-      planId: 'team',
-      isPersonal: false,
-    },
-    {
-      id: 'org_beta',
-      name: 'شركة الأفق للتطوير (تجريبي)',
-      nameEn: 'Horizon Development Co. (Demo)',
-      planId: 'pro',
-      isPersonal: false,
-    },
-    {
-      id: 'personal_demo_noura',
-      name: 'المساحة الشخصية',
-      nameEn: 'Personal Workspace',
-      planId: 'free',
-      isPersonal: true,
-    },
-    {
-      id: 'personal_demo_admin',
-      name: 'مساحة الإدارة',
-      nameEn: 'Admin Workspace',
-      planId: 'pro',
-      isPersonal: true,
-    },
-    {
-      id: 'personal_demo_yousef',
-      name: 'مساحة الخبير — د. يوسف',
-      nameEn: 'Expert Workspace — Dr. Yousef',
-      planId: 'pro',
-      isPersonal: true,
-    },
-  ];
-
-  for (const o of demoOrgs) {
-    await db.insert(orgs).values(o).onConflictDoNothing();
-  }
-
-  const demoMemberships = [
-    { userUid: 'demo:sara', orgId: 'org_alpha', role: 'org_owner' },
-    { userUid: 'demo:fahad', orgId: 'org_beta', role: 'org_owner' },
-    { userUid: 'demo:noura', orgId: 'personal_demo_noura', role: 'org_owner' },
-    { userUid: 'demo:admin', orgId: 'personal_demo_admin', role: 'org_owner' },
-    { userUid: 'demo:yousef', orgId: 'personal_demo_yousef', role: 'org_owner' },
-  ];
-
-  for (const m of demoMemberships) {
-    const existingMem = await db
-      .select()
-      .from(memberships)
-      .where(eq(memberships.userUid, m.userUid));
-    if (!existingMem.some((row) => row.orgId === m.orgId)) {
-      await db.insert(memberships).values(m);
+    for (const u of demoUsers) {
+      await db
+        .insert(users)
+        .values({
+          uid: u.uid,
+          email: u.email,
+          name: u.name,
+          platformRole: u.platformRole,
+          mfaVerified: u.mfaVerified,
+        })
+        .onConflictDoUpdate({
+          target: users.uid,
+          set: { email: u.email, name: u.name },
+        });
     }
-  }
 
-  const nextMonth = new Date(Date.now() + 30 * 24 * 3600 * 1000);
-  await db
-    .insert(subscriptions)
-    .values([
+    const demoOrgs = [
       {
-        id: 'sub_org_alpha',
-        orgId: 'org_alpha',
-        userUid: 'demo:sara',
+        id: 'org_alpha',
+        name: 'مجموعة الخليج الدولية (تجريبي)',
+        nameEn: 'Gulf International Group (Demo)',
         planId: 'team',
-        billingCycle: 'annual',
-        status: 'active',
-        currentPeriodEnd: nextMonth,
+        isPersonal: false,
       },
       {
-        id: 'sub_org_beta',
-        orgId: 'org_beta',
-        userUid: 'demo:fahad',
+        id: 'org_beta',
+        name: 'شركة الأفق للتطوير (تجريبي)',
+        nameEn: 'Horizon Development Co. (Demo)',
         planId: 'pro',
-        billingCycle: 'monthly',
-        status: 'active',
-        currentPeriodEnd: nextMonth,
+        isPersonal: false,
       },
-    ])
-    .onConflictDoNothing();
+      {
+        id: 'personal_demo_noura',
+        name: 'المساحة الشخصية',
+        nameEn: 'Personal Workspace',
+        planId: 'free',
+        isPersonal: true,
+      },
+      {
+        id: 'personal_demo_admin',
+        name: 'مساحة الإدارة',
+        nameEn: 'Admin Workspace',
+        planId: 'pro',
+        isPersonal: true,
+      },
+      {
+        id: 'personal_demo_yousef',
+        name: 'مساحة الخبير — د. يوسف',
+        nameEn: 'Expert Workspace — Dr. Yousef',
+        planId: 'pro',
+        isPersonal: true,
+      },
+    ];
+
+    for (const o of demoOrgs) {
+      await db.insert(orgs).values(o).onConflictDoNothing();
+    }
+
+    const demoMemberships = [
+      { userUid: 'demo:sara', orgId: 'org_alpha', role: 'org_owner' },
+      { userUid: 'demo:fahad', orgId: 'org_beta', role: 'org_owner' },
+      { userUid: 'demo:noura', orgId: 'personal_demo_noura', role: 'org_owner' },
+      { userUid: 'demo:admin', orgId: 'personal_demo_admin', role: 'org_owner' },
+      { userUid: 'demo:yousef', orgId: 'personal_demo_yousef', role: 'org_owner' },
+    ];
+
+    for (const m of demoMemberships) {
+      const existingMem = await db
+        .select()
+        .from(memberships)
+        .where(eq(memberships.userUid, m.userUid));
+      if (!existingMem.some((row) => row.orgId === m.orgId)) {
+        await db.insert(memberships).values(m);
+      }
+    }
+
+    const nextMonth = new Date(Date.now() + 30 * 24 * 3600 * 1000);
+    await db
+      .insert(subscriptions)
+      .values([
+        {
+          id: 'sub_org_alpha',
+          orgId: 'org_alpha',
+          userUid: 'demo:sara',
+          planId: 'team',
+          billingCycle: 'annual',
+          status: 'active',
+          currentPeriodEnd: nextMonth,
+        },
+        {
+          id: 'sub_org_beta',
+          orgId: 'org_beta',
+          userUid: 'demo:fahad',
+          planId: 'pro',
+          billingCycle: 'monthly',
+          status: 'active',
+          currentPeriodEnd: nextMonth,
+        },
+      ])
+      .onConflictDoNothing();
+  }
 
   for (const s of SEED_SOURCES) {
     await db

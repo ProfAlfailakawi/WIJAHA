@@ -7,7 +7,7 @@ export interface TransactionalEmailMessage {
 }
 
 export interface EmailProvider {
-  readonly name: 'console' | 'smtp';
+  readonly name: 'console' | 'smtp' | 'disabled';
   sendMagicCodeEmail(params: { to: string; code: string; locale?: 'ar' | 'en' }): Promise<void>;
 }
 
@@ -72,7 +72,15 @@ class HttpTransactionalSmtpProvider implements EmailProvider {
   }
 }
 
+class DisabledEmailProvider implements EmailProvider {
+  readonly name = 'disabled' as const;
+  async sendMagicCodeEmail(): Promise<void> {
+    throw new Error('EMAIL_UNAVAILABLE');
+  }
+}
+
 export function createEmailProvider(env: ValidatedServerEnv): EmailProvider {
+  if (env.EMAIL_PROVIDER === 'disabled') return new DisabledEmailProvider();
   if (env.EMAIL_PROVIDER === 'console') {
     if (env.isProduction) {
       throw new Error('EMAIL_PROVIDER=console is forbidden in production.');

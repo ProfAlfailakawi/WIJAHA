@@ -48,9 +48,12 @@ export interface AuthMeState {
   recentProjects?: Array<{ id: string; title: string }>;
   aiMode?: string;
   demoLoginEnabled?: boolean;
+  sandboxEnabled?: boolean;
+  billingEnabled?: boolean;
+  /** Set while the signed-in person is inside a per-visitor demo workspace. */
+  sandbox?: { expiresAt: string | null } | null;
   emailCodeSignInEnabled?: boolean;
   emailLinkSignInEnabled?: boolean;
-  demoPrivilegedEnabled?: boolean;
   demoContentActive?: boolean;
 }
 
@@ -65,7 +68,7 @@ interface AuthContextValue {
   sendMagicCode: (email: string) => Promise<{ ok: boolean; devPreviewCode?: string; error?: string }>;
   verifyMagicCode: (email: string, code: string) => Promise<boolean>;
   sendEmailLink: (email: string) => Promise<boolean>;
-  signInDemoAccount: (email: string) => Promise<boolean>;
+  startSandbox: () => Promise<boolean>;
   signOut: () => Promise<void>;
   getBearerHeaders: () => Record<string, string>;
   /** A server session was just issued outside Firebase (linked Apple/Google sign-in): load it and close the dialog. */
@@ -264,24 +267,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [completeLoginSuccess],
   );
 
-  const signInDemoAccount = useCallback(
-    async (email: string): Promise<boolean> => {
-      try {
-        const res = await fetch('/api/auth/demo-login', {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-        });
-        if (!res.ok) return false;
-        await completeLoginSuccess();
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    [completeLoginSuccess],
-  );
+  const startSandbox = useCallback(async (): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/sandbox/start', { method: 'POST', credentials: 'include' });
+      if (!res.ok) return false;
+      await completeLoginSuccess();
+      return true;
+    } catch {
+      return false;
+    }
+  }, [completeLoginSuccess]);
 
   const signOut = useCallback(async () => {
     memoryIdTokenRef.current = null;
@@ -311,7 +306,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       sendMagicCode,
       verifyMagicCode,
       sendEmailLink,
-      signInDemoAccount,
+      startSandbox,
       signOut,
       getBearerHeaders,
       completeExternalSignIn: completeLoginSuccess,
@@ -327,7 +322,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       sendMagicCode,
       verifyMagicCode,
       sendEmailLink,
-      signInDemoAccount,
+      startSandbox,
       signOut,
       getBearerHeaders,
       completeLoginSuccess,

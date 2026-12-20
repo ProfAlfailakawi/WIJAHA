@@ -83,6 +83,9 @@ import {
 } from './src/server/knowledge/lifecycle.ts';
 import { checkSharedRateLimit } from './src/server/security/rate-limit.ts';
 import { schedulePurge } from './src/server/auth/account-purge.ts';
+import { clientIpMiddleware, visitorFingerprint } from './src/server/security/client-ip.ts';
+import { createSandbox, countActiveSandboxes, isSandboxUid, scheduleSandboxHousekeeping, SANDBOX_MAX_ACTIVE, SANDBOX_SESSION_HOURS } from './src/server/sandbox/sandbox.ts';
+import { isKnownRoute } from './src/shared/page-titles.ts';
 import { accountNotLinkable, registerIdentityLinkRoutes, revokeIdentityLinks } from './src/server/auth/identity-links.ts';
 import { identityStore } from './src/server/auth/identity-store.ts';
 import { cleanName, gradeExam, signCertificate, verifyCertificate } from './src/server/certificate/certificate.ts';
@@ -213,12 +216,11 @@ async function logAnalytics(
 
 export async function buildExpressApp() {
   const appEnv = loadAndValidateEnv();
+  const demoPrivilegedEnabled = process.env.DEMO_ALLOW_PRIVILEGED === 'true';
+  const PRIVILEGED_DEMO_EMAILS = ['admin@wijaha.demo', 'yousef@wijaha.demo'];
   const emailProvider = createEmailProvider(appEnv);
   const billingProvider = createBillingProvider(appEnv);
   const app = express();
-  // Public previews can hide the admin/reviewer demo accounts (DEMO_ALLOW_PRIVILEGED=false).
-  // Admin/reviewer demo accounts are opt-in (local development only): demo login never opens them by default.
-  const demoPrivilegedEnabled = process.env.DEMO_ALLOW_PRIVILEGED === 'true';
   // True while any unreviewed demo rule exists; the UI shows "demo content" notices only then (cached 60s).
   let demoContentCache: { at: number; value: boolean } | null = null;
   const getDemoContentActive = async (): Promise<boolean> => {
@@ -231,8 +233,8 @@ export async function buildExpressApp() {
     }
     return demoContentCache.value;
   };
-  const PRIVILEGED_DEMO_EMAILS = ['admin@wijaha.demo', 'yousef@wijaha.demo'];
   app.set('trust proxy', 1);
+  app.use(clientIpMiddleware());
   // Firebase Hosting does not compress what Cloud Run returns: the server does (never the live answer stream).
   app.use(compressionMiddleware());
   if (process.env.COOKIE_BRIDGE === 'true') {
@@ -491,9 +493,10 @@ export async function buildExpressApp() {
   app.get('/api/config', async (_req, res) => {
     res.json({
       demoLoginEnabled: appEnv.demoLoginEnabled,
+      sandboxEnabled: appEnv.sandboxEnabled,
+      billingEnabled: billingProvider.name !== 'disabled',
       emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
       emailLinkSignInEnabled: !appEnv.emailCodeSignInEnabled && Boolean(appEnv.FIREBASE_PROJECT_ID),
-      demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
       aiMode: getAiProviderStatus().mode,
       aiRecipient: aiRecipientForMode(getAiProviderStatus().mode),
@@ -593,9 +596,10 @@ export async function buildExpressApp() {
           actor: null,
           aiMode: getAiProviderStatus().mode,
           demoLoginEnabled: appEnv.demoLoginEnabled,
+      sandboxEnabled: appEnv.sandboxEnabled,
+      billingEnabled: billingProvider.name !== 'disabled',
       emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
       emailLinkSignInEnabled: !appEnv.emailCodeSignInEnabled && Boolean(appEnv.FIREBASE_PROJECT_ID),
-      demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
         });
         return;
@@ -629,11 +633,15 @@ export async function buildExpressApp() {
           resultsLimit: entitlements.resultsPerMonth,
         },
         recentProjects: recentProjs.map((p) => ({ id: p.id, title: p.title })),
+        sandbox: isSandboxUid(actor.uid)
+          ? { expiresAt: (orgRows[0]?.settings as { expiresAt?: string } | undefined)?.expiresAt ?? null }
+          : null,
         aiMode: getAiProviderStatus().mode,
         demoLoginEnabled: appEnv.demoLoginEnabled,
+      sandboxEnabled: appEnv.sandboxEnabled,
+      billingEnabled: billingProvider.name !== 'disabled',
       emailCodeSignInEnabled: appEnv.emailCodeSignInEnabled,
       emailLinkSignInEnabled: !appEnv.emailCodeSignInEnabled && Boolean(appEnv.FIREBASE_PROJECT_ID),
-      demoPrivilegedEnabled: demoPrivilegedEnabled,
       demoContentActive: await getDemoContentActive(),
       });
     } catch (error) {
@@ -909,6 +917,7 @@ export async function buildExpressApp() {
     }
   });
 
+  // Local development and CI only (never in production, never in the deployed image): the seeded shared demo accounts.
   if (appEnv.demoLoginEnabled) {
     app.post('/api/auth/demo-login', async (req, res) => {
       try {
@@ -948,6 +957,35 @@ export async function buildExpressApp() {
       } catch (error) {
         console.error('/api/auth/demo-login failed:', error);
         sendApiError(res, 500, 'DEMO_LOGIN_ERROR', 'home.networkError');
+      }
+    });
+  }
+
+  // «جرّب بدون حساب»: one isolated, auto-expiring demo workspace per visitor (src/server/sandbox/sandbox.ts).
+  // Nothing is shared between visitors; limits are per address and per browser fingerprint, plus a global ceiling.
+  if (appEnv.sandboxEnabled) {
+    app.post('/api/sandbox/start', async (req, res) => {
+      try {
+        const fp = visitorFingerprint(req, appEnv.ipHashSalt);
+        const [ipOk, fpOk] = await Promise.all([
+          checkSharedRateLimit(`sandbox_ip:${hashIp(req.ip)}`, 6, 60 * 60_000),
+          checkSharedRateLimit(`sandbox_fp:${fp}`, 4, 60 * 60_000),
+        ]);
+        if (!ipOk || !fpOk) {
+          sendApiError(res, 429, 'RATE_LIMIT', 'errors.rateLimited');
+          return;
+        }
+        if ((await countActiveSandboxes()) >= SANDBOX_MAX_ACTIVE) {
+          sendApiError(res, 503, 'SANDBOX_BUSY', 'errors.rateLimited');
+          return;
+        }
+        const handle = await createSandbox();
+        await createSessionCookie(res, handle.uid, handle.orgId, SANDBOX_SESSION_HOURS * 3600_000);
+        await logAudit(handle.uid, 'auth.sandbox_start', 'user', handle.uid, handle.orgId, req);
+        res.json({ ok: true });
+      } catch (error) {
+        console.error('/api/sandbox/start failed:', error);
+        sendApiError(res, 500, 'SANDBOX_ERROR', 'home.networkError');
       }
     });
   }
@@ -1462,7 +1500,7 @@ export async function buildExpressApp() {
   const queryResultCache = new Map<string, { result: Awaited<ReturnType<typeof executeWijahaPipeline>>; expiresAt: number }>();
   app.post('/api/query', async (req: AuthenticatedRequest, res) => {
     const startMs = Date.now();
-    let reservedQuotaBucket: string | null = null;
+    const reservedQuotaBuckets: string[] = [];
     try {
       if (rejectWithoutAiConsent(req, res)) return;
       const ipKey = `query:${req.actor?.uid || hashIp(req.ip)}`;
@@ -1500,19 +1538,30 @@ export async function buildExpressApp() {
           });
           return;
         }
-        reservedQuotaBucket = req.actor.activeOrgId;
+        reservedQuotaBuckets.push(req.actor.activeOrgId);
       } else if (anonOwnerId) {
-        const anonBucket = `anon:${anonOwnerId}`;
-        const reservation = await reserveMonthlyQuota(anonBucket, 'results_generated', 15);
-        if (!reservation.allowed) {
-          sendApiError(res, 429, 'PLAN_LIMIT_REACHED', 'errors.planLimitReached', {
-            used: reservation.usedCount,
-            limit: 15,
-            resetDate: nextMonthResetLabel(locale),
-          });
-          return;
+        // Three counters, all must have room: the signed cookie, the browser fingerprint (address + browser traits)
+        // and the address alone. Clearing cookies resets only the first, so the quota cannot be dodged that way.
+        const anonLimit = 15;
+        const anonBuckets: Array<[string, number]> = [
+          [`anon:${anonOwnerId}`, anonLimit],
+          [`anonfp:${visitorFingerprint(req, appEnv.ipHashSalt)}`, anonLimit],
+          [`anonip:${hashIp(req.ip)}`, anonLimit * 4],
+        ];
+        for (const [bucket, limit] of anonBuckets) {
+          const reservation = await reserveMonthlyQuota(bucket, 'results_generated', limit);
+          if (!reservation.allowed) {
+            for (const done of reservedQuotaBuckets) await refundMonthlyQuota(done, 'results_generated');
+            reservedQuotaBuckets.length = 0;
+            sendApiError(res, 429, 'PLAN_LIMIT_REACHED', 'errors.planLimitReached', {
+              used: reservation.usedCount,
+              limit: anonLimit,
+              resetDate: nextMonthResetLabel(locale),
+            });
+            return;
+          }
+          reservedQuotaBuckets.push(bucket);
         }
-        reservedQuotaBucket = anonBucket;
       }
 
       const wantsStream = String(req.headers.accept || '').includes('text/event-stream');
@@ -1634,8 +1683,8 @@ export async function buildExpressApp() {
       }
       }
     } catch (error) {
-      if (reservedQuotaBucket) {
-        await refundMonthlyQuota(reservedQuotaBucket, 'results_generated');
+      for (const bucket of reservedQuotaBuckets) {
+        await refundMonthlyQuota(bucket, 'results_generated');
       }
       console.error('POST /api/query failed:', error);
       if (!res.headersSent) {
@@ -1781,7 +1830,11 @@ export async function buildExpressApp() {
 
   app.post('/api/feedback', async (req: AuthenticatedRequest, res) => {
     try {
-      const resultId = String(req.body?.resultId || '');
+      if (!(await checkSharedRateLimit(`feedback:${req.actor?.uid || hashIp(req.ip)}`, 10, 60_000))) {
+        sendApiError(res, 429, 'RATE_LIMIT', 'errors.rateLimited');
+        return;
+      }
+      const resultId = String(req.body?.resultId || '').slice(0, 80);
       const rating = req.body?.rating === 'down' ? 'down' : 'up';
       const comment = req.body?.comment ? String(req.body.comment).slice(0, 1000) : null;
       const reportedError = Boolean(req.body?.reportedError);
@@ -2456,6 +2509,10 @@ export async function buildExpressApp() {
 
   app.post('/api/check', async (req: AuthenticatedRequest, res) => {
     try {
+      if (!(await checkSharedRateLimit(`check:${req.actor?.uid || hashIp(req.ip)}`, 30, 60_000))) {
+        sendApiError(res, 429, 'RATE_LIMIT', 'errors.rateLimited');
+        return;
+      }
       const parsed = CheckPlanInputSchema.safeParse(req.body);
       if (!parsed.success) {
         sendApiError(res, 400, 'INVALID_PLAN_TEXT', 'check.planLabel');
@@ -2510,6 +2567,10 @@ export async function buildExpressApp() {
 
   app.post('/api/simulations', async (req: AuthenticatedRequest, res) => {
     try {
+      if (!(await checkSharedRateLimit(`sim_start:${req.actor?.uid || hashIp(req.ip)}`, 20, 60_000))) {
+        sendApiError(res, 429, 'RATE_LIMIT', 'errors.rateLimited');
+        return;
+      }
       const scenarioId = String(req.body?.scenarioId || '');
       const locale: Locale = req.body?.locale === 'en' ? 'en' : 'ar';
       const scRows = await db
@@ -2838,6 +2899,10 @@ export async function buildExpressApp() {
     async (req: AuthenticatedRequest, res) => {
       try {
         const actor = req.actor!;
+        if (billingProvider.name === 'disabled') {
+          sendApiError(res, 503, 'BILLING_UNAVAILABLE', 'errors.internalError');
+          return;
+        }
         if (!(await checkSharedRateLimit(`srvreq:u:${actor.uid}`, 10, 15 * 60_000))) {
           sendApiError(res, 429, 'RATE_LIMITED', 'errors.rateLimited');
           return;
@@ -3005,6 +3070,10 @@ export async function buildExpressApp() {
 
   app.post('/api/billing/checkout', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
+      if (billingProvider.name === 'disabled') {
+        sendApiError(res, 503, 'BILLING_UNAVAILABLE', 'errors.internalError');
+        return;
+      }
       const actor = req.actor!;
       if (!can(actor, 'org:manage_billing', { orgId: actor.activeOrgId })) {
         sendApiError(res, 403, 'BILLING_FORBIDDEN', 'errors.forbidden');
@@ -3779,6 +3848,8 @@ async function startServer() {
       }
       const indexFile = path.join(distPath, 'index.html');
       if (fs.existsSync(indexFile)) {
+        // An address the app does not have still gets the app page (its own «الصفحة غير موجودة» screen), with the real 404 status.
+        if (!isKnownRoute(req.path)) res.status(404);
         const html = injectPageTags(fs.readFileSync(indexFile, 'utf8'), req.path);
         const nonce = String(res.locals.cspNonce || '');
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -3791,6 +3862,7 @@ async function startServer() {
   }
 
   schedulePurge();
+  scheduleSandboxHousekeeping();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`WIJAHA Modular Monolith listening on http://0.0.0.0:${PORT}`);
   });

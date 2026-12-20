@@ -24,10 +24,10 @@ function toValue(d: Date, withTime: boolean): string {
 export function formatDateTime(value: string, ar: boolean, withTime = true): string {
   const d = parse(value);
   if (!d) return '';
-  const loc = ar ? 'ar-KW-u-nu-arab' : 'en-GB';
+  const loc = ar ? 'ar-KW-u-nu-latn' : 'en-GB';
   const date = d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   if (!withTime) return date;
-  const time = d.toLocaleTimeString(ar ? 'ar-KW-u-nu-arab' : 'en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  const time = d.toLocaleTimeString(ar ? 'ar-KW-u-nu-latn' : 'en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   return `${date} · ${time}`;
 }
 
@@ -50,7 +50,7 @@ export function DateTimeField({
   const current = parse(value) ?? new Date();
   const [month, setMonth] = useState(() => new Date(current.getFullYear(), current.getMonth(), 1));
   const id = useMemo(() => `dt-${Math.random().toString(36).slice(2, 8)}`, []);
-  const num = (n: number) => n.toLocaleString(ar ? 'ar-KW-u-nu-arab' : 'en-US');
+  const num = (n: number) => n.toLocaleString(ar ? 'ar-KW-u-nu-latn' : 'en-US');
 
   const set = (patch: Partial<{ y: number; m: number; d: number; h: number; min: number }>) => {
     const b = parse(value) ?? new Date(current);
@@ -94,7 +94,7 @@ export function DateTimeField({
         <div className="wj-cal">
           <div className="wj-cal-head">
             <button type="button" className="wj-icon-btn" aria-label={ar ? 'الشهر السابق' : 'Previous month'} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><Prev className="w-5 h-5" aria-hidden="true" /></button>
-            <p className="wj-cal-title" aria-live="polite">{month.toLocaleDateString(ar ? 'ar-KW-u-nu-arab' : 'en-GB', { month: 'long', year: 'numeric' })}</p>
+            <p className="wj-cal-title" aria-live="polite">{month.toLocaleDateString(ar ? 'ar-KW-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' })}</p>
             <button type="button" className="wj-icon-btn" aria-label={ar ? 'الشهر التالي' : 'Next month'} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><Next className="w-5 h-5" aria-hidden="true" /></button>
           </div>
           <div className="wj-cal-grid" role="grid" aria-label={ar ? 'أيام الشهر' : 'Days of the month'}>
