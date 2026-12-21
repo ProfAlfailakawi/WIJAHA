@@ -30,7 +30,7 @@ export function buildEmailPayload(endpoint: string, from: string, to: string, su
   let host = '';
   try { host = new URL(endpoint).hostname; } catch { /* legacy gateway shape below */ }
   return host === 'api.resend.com'
-    ? { from, to: [to], subject, text }
+    ? { from, to: [to], reply_to: process.env.SMTP_REPLY_TO || 'info@skygateeducation.com', subject, text }
     : { from, to, subject, textBody: text };
 }
 

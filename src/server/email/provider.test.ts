@@ -4,8 +4,8 @@ import { buildEmailPayload } from './provider.ts';
 
 test('email payload: Resend endpoint gets the Resend shape', () => {
   assert.deepEqual(
-    buildEmailPayload('https://api.resend.com/emails', 'WIJAHA <newsletter@dr-alfailakawi.com>', 'a@example.com', 'S', 'T'),
-    { from: 'WIJAHA <newsletter@dr-alfailakawi.com>', to: ['a@example.com'], subject: 'S', text: 'T' },
+    buildEmailPayload('https://api.resend.com/emails', 'WIJAHA <wijaha@skygateeducation.com>', 'a@example.com', 'S', 'T'),
+    { from: 'WIJAHA <wijaha@skygateeducation.com>', to: ['a@example.com'], reply_to: 'info@skygateeducation.com', subject: 'S', text: 'T' },
   );
 });
 
