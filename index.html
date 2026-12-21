@@ -20,7 +20,7 @@
         r.classList.toggle('dark', d);
         r.setAttribute('data-theme', d ? 'dark' : 'light');
         if (/Android/i.test(navigator.userAgent)) r.setAttribute('data-glisse-refraction', 'off');
-        r.style.colorScheme = d ? 'dark' : 'light';
+        r.style.colorScheme = d ? 'dark' : 'only light';
         r.setAttribute('data-theme-pref', p);
         if (p !== 'system') {
           var m = document.querySelectorAll('meta[name="theme-color"]');
