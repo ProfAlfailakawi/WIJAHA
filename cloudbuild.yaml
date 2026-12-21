@@ -8,7 +8,7 @@
 # Run manually from a clean main (no trigger, so merging does not deploy):
 #   gcloud builds submit --config cloudbuild.yaml \
 #     --substitutions=COMMIT_SHA=$(git rev-parse HEAD) --project wijaha
-# Then, only if deploy/hosting or firebase.json changed:
+# Then always (Hosting serves the app's pages and scripts; it is built by the predeploy hook in firebase.json):
 #   firebase deploy --only hosting --project wijaha
 # Deploy the service only through this file: it freezes the serving revision first (see the
 # deploy step). A plain `gcloud run services update` skips the freeze; writes made on the old

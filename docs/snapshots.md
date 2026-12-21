@@ -12,6 +12,12 @@ The Cloud Run service `wijaha` keeps its PostgreSQL inside the container. The da
 | SIGTERM | `deploy/entrypoint.sh` → `snapshot.sh final`. It waits up to 1.2 s for running write handlers, then kills a request snapshot in flight, whose dead lock is reaped at once. | Skipped when the WAL position has not moved since the last save. Bounded by `timeout -k 0.3 7`: 8.5 s in all, 1.5 s before Cloud Run's SIGKILL at 10 s. |
 | Startup, fresh database only | `entrypoint.sh` | A restored database only records its WAL position. |
 
+## Restore at start
+
+`snap_get` reads the snapshot and its generation from one answer. A 404 means a fresh database. Any other failure is tried 3 times and then stops the start: an empty database is never built, and never uploaded, because of a network error.
+
+Migrations and the reference seed run only when the code changed since the restored database last had them (`boot.prepared` against `dist-server/code-id`). The mark itself is saved with the next write's snapshot, so they may run on a few starts after a release
+
 Every path goes through `dump_db` in `deploy/snapshot.sh`, which provides:
 
 - one lock;

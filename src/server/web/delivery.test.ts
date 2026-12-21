@@ -77,7 +77,8 @@ test('responses are compressed, the live answer stream is not', async () => {
 test('Firebase Hosting serves real AASA, robots, sitemap and llms files (no prices)', () => {
   const dir = path.resolve(import.meta.dirname, '../../../deploy/hosting');
   const firebase = JSON.parse(fs.readFileSync(path.resolve(dir, '../../firebase.json'), 'utf8'));
-  assert.equal(firebase.hosting.public, 'deploy/hosting');
+  assert.equal(firebase.hosting.public, 'dist-hosting'); // built from deploy/hosting + dist by scripts/build-hosting.ts
+  assert.deepEqual(firebase.hosting.predeploy, ['npm run build:hosting']);
   for (const f of ['.well-known/apple-app-site-association', 'apple-app-site-association']) {
     const aasa = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     const detail = aasa.applinks.details[0];

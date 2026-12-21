@@ -53,8 +53,8 @@ jobs:
         run: npm run test:integration
       - name: Evals (dev + holdout + adversarial)
         run: npm run evals
-      - name: Build
-        run: npm run build
+      - name: Build (hosting files and server bundle)
+        run: npm run build:hosting && npm run build:server
       - name: Dependency audit (high and above)
         run: npm audit --audit-level=high
 

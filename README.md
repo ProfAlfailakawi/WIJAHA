@@ -101,7 +101,7 @@ BASE=http://localhost:3000 node scripts/e2e/budget.cjs
 
 ```bash
 gcloud builds submit --config cloudbuild.yaml --substitutions=COMMIT_SHA=$(git rev-parse HEAD) --project wijaha
-# فقط إذا تغيّرت ملفات الاستضافة (deploy/hosting أو firebase.json):
+# بعد كل نشر للخدمة أو تغيير في الواجهة: الاستضافة هي التي تسلّم صفحات التطبيق وملفاته (تُبنى تلقائياً قبل الرفع):
 firebase deploy --only hosting --project wijaha
 ```
 
