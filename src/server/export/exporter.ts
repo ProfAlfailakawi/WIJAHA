@@ -406,6 +406,7 @@ export function buildOfficialPrintHtml(params: {
 <html lang="${safeLocale}" dir="${dir}">
 <head>
 <meta charset="utf-8" />
+<meta name="color-scheme" content="only light" />
 <title>${escapeHtml(result.title)}</title>
 <style>
   body { font-family: "IBM Plex Sans Arabic", "DejaVu Sans", system-ui, sans-serif; color: #14213D; background: #fff; margin: 36px; line-height: 1.7; }

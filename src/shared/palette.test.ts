@@ -32,6 +32,8 @@ test('theme-color of each appearance is that mode\'s --bg, in palette.ts and in 
   assert.equal(THEME_COLORS.light.toUpperCase(), light.bg.toUpperCase());
   assert.equal(THEME_COLORS.dark.toUpperCase(), dark.bg.toUpperCase());
   const html = fs.readFileSync(path.join(SRC, '..', 'index.html'), 'utf8');
+  // Without "only", Safari's Adaptive Dark Mode recolours the light appearance on a dark device.
+  assert.ok(html.includes("'dark' : 'only light'"), 'index.html declares light as "only light"');
   for (const [mode, hex] of Object.entries(THEME_COLORS)) {
     assert.ok(html.includes(`media="(prefers-color-scheme: ${mode})" content="${hex}"`), `index.html theme-color ${mode}`);
     assert.ok(html.split(hex).length >= 3, `index.html pre-paint script uses ${hex}`);
