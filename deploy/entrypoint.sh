@@ -13,27 +13,37 @@ if [ -n "${DATABASE_URL:-}" ]; then
   npm run db:migrate
   NODE_ENV=development SEED_DEMO_ACCOUNTS=false npm run db:seed   # idempotent: inserts only what is missing
   (npm run kb:reindex -- --soft >/dev/null 2>&1 &) || true
-  exec ./node_modules/.bin/tsx server.ts
+  exec node dist-server/server.mjs
 fi
 
 # Embedded PostgreSQL. With STATE_BUCKET set, snapshots (pg_dump) are kept in Cloud Storage and restored on start.
 PGBIN=/usr/lib/postgresql/16/bin
-PGDATA=/tmp/pgdata
+PGDATA=/var/lib/wijaha-pg
 BUCKET="${STATE_BUCKET:-}"
 SNAP=/tmp/wijaha.dump
 
 . "$(dirname "$0")/snapshot.sh"
 
-mkdir -p "$PGDATA" && chown postgres:postgres "$PGDATA" && chmod 700 "$PGDATA"
-su postgres -c "$PGBIN/initdb -D $PGDATA -A trust -E UTF8 >/dev/null"
-su postgres -c "$PGBIN/pg_ctl -D $PGDATA -o '-c listen_addresses=127.0.0.1 -c fsync=off -c max_connections=40' -w -s start"
+# The cluster (database wijaha, role app_user, vector extension) is made at image build time: deploy/prepare-image.sh.
+# Cold start: the snapshot downloads and the server code loads while PostgreSQL starts.
+export DB_READY_FILE=/tmp/wijaha.db-ready
+rm -f "$DB_READY_FILE"
+GET_PID=""
+if [ -n "$BUCKET" ]; then snap_get & GET_PID=$!; fi
+NODE_COMPILE_CACHE=/app/dist-server/compile-cache node dist-server/server.mjs &
+SERVER_PID=$!
 
+su postgres -c "$PGBIN/pg_ctl -D $PGDATA -o '-c listen_addresses=127.0.0.1 -c fsync=off -c max_connections=40' -w -s start"
 PSQL="$PGBIN/psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -q"
-$PSQL -c "CREATE DATABASE wijaha"
-$PSQL -c "CREATE ROLE app_user LOGIN PASSWORD 'preview' NOSUPERUSER NOBYPASSRLS"
 
 RESTORED=0
-if [ -n "$BUCKET" ] && snap_get; then
+GOT=1
+if [ -n "$GET_PID" ]; then GOT=0; wait "$GET_PID" || GOT=$?; fi
+if [ "$GOT" = 2 ]; then
+  echo "The snapshot could not be read; not starting on an empty database" >&2
+  exit 1
+fi
+if [ "$GOT" = 0 ]; then
   # The dump carries the vector extension; errors on pre-existing objects are tolerated, then we verify the data.
   $PGBIN/pg_restore -h 127.0.0.1 -U postgres -d wijaha --no-owner --no-acl "$SNAP" >/dev/null 2>&1 || true
   if [ "$($PSQL -At -d wijaha -c "select count(*) from knowledge_rules" 2>/dev/null || echo 0)" -gt 0 ]; then
@@ -41,24 +51,36 @@ if [ -n "$BUCKET" ] && snap_get; then
     echo "Restored snapshot from gs://$BUCKET/wijaha.dump"
   else
     echo "Snapshot unusable; rebuilding from scratch" >&2
-    $PSQL -c "DROP DATABASE wijaha" && $PSQL -c "CREATE DATABASE wijaha"
+    $PSQL -c "DROP DATABASE wijaha" && $PSQL -c "CREATE DATABASE wijaha" && $PSQL -d wijaha -c "CREATE EXTENSION IF NOT EXISTS vector"
   fi
 fi
-[ "$RESTORED" = 1 ] || $PSQL -d wijaha -c "CREATE EXTENSION IF NOT EXISTS vector"
 
-npm run db:migrate
-$PSQL -d wijaha -c "GRANT USAGE ON SCHEMA public TO app_user; GRANT ALL ON ALL TABLES IN SCHEMA public TO app_user; GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO app_user;"
-# The seed script refuses NODE_ENV=production; it loads the reference catalogue (rules, scenarios, plans) only, never accounts.
-NODE_ENV=development SEED_DEMO_ACCOUNTS=false SQL_USER=postgres npm run db:seed   # idempotent: adds what is missing; never overwrites reviewed or edited rules
-$PSQL -d wijaha -c "GRANT ALL ON ALL TABLES IN SCHEMA public TO app_user; GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO app_user;"
+grant_app() { $PSQL -d wijaha -c "GRANT USAGE ON SCHEMA public TO app_user; GRANT ALL ON ALL TABLES IN SCHEMA public TO app_user; GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO app_user;"; }
 
-./node_modules/.bin/tsx server.ts &
-SERVER_PID=$!
+# Migrations and the reference seed depend only on the code. The database records which code last ran them (boot.prepared,
+# saved with the next snapshot), so they run once per release instead of on every cold start.
+CODE_ID="$(cat /app/dist-server/code-id)"
+PREPARED="$($PSQL -At -d wijaha -c "select code_id from boot.prepared" 2>/dev/null || true)"
+if [ "$RESTORED" = 1 ] && [ -n "$CODE_ID" ] && [ "$PREPARED" = "$CODE_ID" ]; then
+  echo "Schema and reference data are current; migrate and seed skipped"
+  grant_app
+else
+  npm run db:migrate
+  grant_app
+  # The seed script refuses NODE_ENV=production; it loads the reference catalogue (rules, scenarios, plans) only, never accounts.
+  NODE_ENV=development SEED_DEMO_ACCOUNTS=false SQL_USER=postgres npm run db:seed   # idempotent: adds what is missing; never overwrites reviewed or edited rules
+  grant_app
+  $PSQL -d wijaha -c "CREATE SCHEMA IF NOT EXISTS boot; DROP TABLE IF EXISTS boot.prepared; CREATE TABLE boot.prepared AS SELECT '$CODE_ID'::text AS code_id"
+fi
 
 if [ -n "$BUCKET" ]; then
   # A restored database equals the bucket copy (plus what migrate/seed recreate on every start): record
   # its WAL position so an instance that only served reads uploads nothing; dump only a freshly built one.
-  if [ "$RESTORED" = 1 ]; then current_lsn > "$LSNFILE"; else dump_db || true; fi
+  if [ "$RESTORED" = 1 ]; then current_lsn > "$LSNFILE"; fi
+fi
+: > "$DB_READY_FILE"   # the server opens its port now
+if [ -n "$BUCKET" ]; then
+  [ "$RESTORED" = 1 ] || dump_db || true
   (prune_superseded || true) &
   # No periodic dumper. Cloud Run gives CPU only while a request is open, so a background upload
   # between requests was throttled and died (curl exit 16/18/55). Snapshots are taken instead:

@@ -15,7 +15,10 @@ ENV VITE_FIREBASE_API_KEY=AIzaSyATxjS7mHTDGG9K7QDH3alG6QKNKdd55yI \
     VITE_FIREBASE_AUTH_DOMAIN=wijaha.firebaseapp.com \
     VITE_FIREBASE_PROJECT_ID=wijaha \
     VITE_FIREBASE_APP_ID=1:269097828743:web:60a9862ec5db4bda1f9322
-RUN npm run build
+RUN npm run build && npm run build:server
+# Start-up work done once here instead of on every cold start: an empty database cluster, the compiled server code,
+# and a fingerprint of everything that migrations and the reference seed depend on (deploy/entrypoint.sh).
+RUN sh deploy/prepare-image.sh
 # The server runs in production mode: strict CSP (no eval, no websockets), Secure cookies, mock payment and
 # demo-login switched off. No payment provider is connected, so checkout is refused (BILLING_PROVIDER=disabled);
 # email codes are off (EMAIL_PROVIDER=disabled), sign-in is Google / Apple / email link through Firebase.

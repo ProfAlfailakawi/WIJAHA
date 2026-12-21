@@ -1,14 +1,89 @@
 {
   "hosting": {
-    "public": "deploy/hosting",
-    "ignore": ["firebase.json", "**/.!(well-known)", "**/node_modules/**"],
+    "public": "dist-hosting",
+    "predeploy": [
+      "npm run build:hosting"
+    ],
+    "ignore": [
+      "firebase.json",
+      "**/.!(well-known)",
+      "**/node_modules/**"
+    ],
     "rewrites": [
-      { "source": "**", "run": { "serviceId": "wijaha", "region": "europe-west1" } }
+      { "source": "/explore", "destination": "/_pages/explore.html" },
+      { "source": "/projects", "destination": "/_pages/projects.html" },
+      { "source": "/visuals", "destination": "/_pages/visuals.html" },
+      { "source": "/seating", "destination": "/_pages/seating.html" },
+      { "source": "/occasions", "destination": "/_pages/occasions.html" },
+      { "source": "/tools", "destination": "/_pages/tools.html" },
+      { "source": "/showcase", "destination": "/_pages/showcase.html" },
+      { "source": "/posture", "destination": "/_pages/posture.html" },
+      { "source": "/tent", "destination": "/_pages/tent.html" },
+      { "source": "/event", "destination": "/_pages/event.html" },
+      { "source": "/review", "destination": "/_pages/review.html" },
+      { "source": "/live", "destination": "/_pages/live.html" },
+      { "source": "/voice", "destination": "/_pages/voice.html" },
+      { "source": "/photo-check", "destination": "/_pages/photo-check.html" },
+      { "source": "/org-protocol", "destination": "/_pages/org-protocol.html" },
+      { "source": "/learn", "destination": "/_pages/learn.html" },
+      { "source": "/verify", "destination": "/_pages/verify.html" },
+      { "source": "/practice", "destination": "/_pages/practice.html" },
+      { "source": "/check", "destination": "/_pages/check.html" },
+      { "source": "/experts", "destination": "/_pages/experts.html" },
+      { "source": "/pricing", "destination": "/_pages/pricing.html" },
+      { "source": "/account", "destination": "/_pages/account.html" },
+      { "source": "/org", "destination": "/_pages/org.html" },
+      { "source": "/auth/native", "destination": "/_pages/auth-native.html" },
+      { "source": "/about", "destination": "/_pages/about.html" },
+      { "source": "/methodology", "destination": "/_pages/methodology.html" },
+      { "source": "/legal/terms", "destination": "/_pages/legal-terms.html" },
+      { "source": "/legal/privacy", "destination": "/_pages/legal-privacy.html" },
+      { "source": "/legal/disclaimer", "destination": "/_pages/legal-disclaimer.html" },
+      { "source": "/legal/delete-account", "destination": "/_pages/legal-delete-account.html" },
+      { "source": "/admin", "destination": "/_pages/admin.html" },
+      { "source": "/admin/**", "destination": "/_pages/admin.html" },
+      { "source": "/r/*", "destination": "/_pages/result.html" },
+      { "source": "/projects/*/book", "destination": "/_pages/project-book.html" },
+      { "source": "/projects/*", "destination": "/_pages/project.html" },
+      { "source": "/share/*", "destination": "/_pages/share.html" },
+      { "source": "/invite/*", "destination": "/_pages/invite.html" },
+      { "source": "/request/*", "destination": "/_pages/request.html" },
+      { "source": "/practice/report/*", "destination": "/_pages/practice-report.html" },
+      { "source": "/practice/*", "destination": "/_pages/practice-scenario.html" },
+      { "source": "/experts/*", "destination": "/_pages/expert.html" },
+      { "source": "/verify/*", "destination": "/_pages/verify-code.html" },
+      {
+        "source": "**",
+        "run": {
+          "serviceId": "wijaha",
+          "region": "europe-west1"
+        }
+      }
     ],
     "headers": [
       {
+        "source": "**",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" },
+          { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'sha256-NtbhtlyQlfOZu09X0odYpcmgmyzAc6vr9ZOgrDcyFY4=' 'sha256-3/beoXg+wRYdo7eeH1AlJkmHAplncCvDz7jhBo4GDMA=' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://content.googleapis.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" },
+          { "key": "X-Frame-Options", "value": "DENY" },
+          { "key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+          { "key": "Permissions-Policy", "value": "geolocation=(), microphone=(self), camera=(), payment=()" }
+        ]
+      },
+      {
+        "source": "/assets/*.@(js|css|woff2)",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        ]
+      },
+      {
         "source": "/api/**",
-        "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+        "headers": [
+          { "key": "Cache-Control", "value": "no-store" }
+        ]
       },
       {
         "source": "/.well-known/apple-app-site-association",
@@ -40,7 +115,9 @@
       },
       {
         "source": "/llms.txt",
-        "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
+        "headers": [
+          { "key": "Content-Type", "value": "text/plain; charset=utf-8" }
+        ]
       }
     ]
   }

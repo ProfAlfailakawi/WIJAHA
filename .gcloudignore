@@ -1,5 +1,7 @@
 node_modules
 dist
+dist-hosting
+dist-server
 .git
 .env*
 docs/screenshots
