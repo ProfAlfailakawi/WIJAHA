@@ -1399,3 +1399,31 @@ test('D1: deploy freeze endpoints are not public, and email sign-in uses Firebas
     await srv.close();
   }
 });
+
+test('guest AI total: a forged address and a dropped cookie cannot pass the shared daily allowance', async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `guest_ai_total:${day}`;
+  const before = await db.select().from(schema.rateLimitBuckets).where(eq(schema.rateLimitBuckets.key, key));
+  await db.delete(schema.rateLimitBuckets).where(eq(schema.rateLimitBuckets.key, key));
+  const srv = await startTestServer({ AI_GUEST_DAILY_TOTAL: '2' });
+  try {
+    const ask = (i: number) =>
+      fetch(`${srv.baseUrl}/api/query`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Fh-Requested-Host': 'forged',
+          'X-Forwarded-For': `203.0.113.${i}, 198.51.100.7`,
+          'User-Agent': `forged-${i}`,
+        },
+        body: JSON.stringify({ query: `كيف أستقبل ضيفاً رسمياً ${i}`, locale: 'ar' }),
+      });
+    const statuses: number[] = [];
+    for (let i = 1; i <= 4; i += 1) statuses.push((await ask(i)).status);
+    assert.deepEqual(statuses, [200, 200, 429, 429]);
+  } finally {
+    await srv.close();
+    await db.delete(schema.rateLimitBuckets).where(eq(schema.rateLimitBuckets.key, key));
+    if (before.length) await db.insert(schema.rateLimitBuckets).values(before);
+  }
+});
