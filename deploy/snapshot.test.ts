@@ -309,6 +309,36 @@ test('snapshot: "request" mode leaves the snapshot to the freeze or to SIGTERM',
   }
 });
 
+test('snap_get: the generation comes from the download itself; only a 404 allows a fresh database', () => {
+  const t = setup('ok');
+  const get = (codes: string) => {
+    fs.rmSync(path.join(t.dir, 'k'), { force: true });
+    fs.writeFileSync(path.join(t.dir, 'gen'), 'old\n');
+    fs.writeFileSync(path.join(t.dir, 'bin', 'curl'), `#!/bin/sh
+case "$*" in *metadata.google*) echo '{"access_token":"tok"}'; exit 0 ;; esac
+echo x >> "${t.dir}/k"; n=$(wc -l < "${t.dir}/k" | tr -d ' ')
+c=$(echo "${codes}" | cut -d, -f"$n")
+while [ $# -gt 0 ]; do case "$1" in -D) h="$2" ;; -o) o="$2" ;; esac; shift; done
+[ "$c" = cut ] && { printf part > "$o"; printf 200; exit 18; }
+printf 'HTTP/2 %s\\r\\nx-goog-generation: 777\\r\\n' "$c" > "$h"; printf data > "$o"; printf "$c"
+`, { mode: 0o755 });
+    return t.run('sleep() { :; }; snap_get; echo "rc=$?"').stdout;
+  };
+  assert.match(get('200'), /rc=0/);
+  assert.equal(t.gen(), '777');
+  assert.match(get('404'), /rc=1/);
+  assert.match(get('503,cut,200'), /rc=0/);
+  assert.match(get('503,cut,403'), /rc=2/, 'unreadable is not the same as missing');
+  assert.equal(t.gen(), 'old');
+});
+
+test('entrypoint: an unreadable snapshot stops the start; the port opens only after the restore', () => {
+  const ep = fs.readFileSync(path.join(import.meta.dirname, 'entrypoint.sh'), 'utf8');
+  assert.match(ep, /if \[ "\$GOT" = 2 \]; then\n[^\n]*\n  exit 1/);
+  assert.ok(ep.indexOf('pg_restore -h') < ep.indexOf(': > "$DB_READY_FILE"'));
+  assert.ok(ep.indexOf('current_lsn > "$LSNFILE"') < ep.indexOf(': > "$DB_READY_FILE"'), 'position recorded before any write');
+});
+
 test('entrypoint: no periodic background dumper; SIGTERM marks the instance as stopping first', () => {
   const ep = fs.readFileSync(path.join(import.meta.dirname, 'entrypoint.sh'), 'utf8');
   assert.doesNotMatch(ep, /sleep 45/);

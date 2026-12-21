@@ -19,9 +19,11 @@
 
 ```bash
 gcloud builds submit --config cloudbuild.yaml --substitutions=COMMIT_SHA=$(git rev-parse HEAD) --project wijaha
-# فقط إذا تغيّرت ملفات الاستضافة (deploy/hosting أو firebase.json):
+# بعد كل نشر للخدمة أو تغيير في الواجهة: الاستضافة هي التي تسلّم صفحات التطبيق وملفاته (تُبنى تلقائياً قبل الرفع):
 firebase deploy --only hosting --project wijaha
 ```
+
+صفحات التطبيق وملفاته تُسلَّم من Firebase Hosting مباشرة (`dist-hosting`، يبنيها `scripts/build-hosting.ts`) فلا ينتظر الزائر الأول إقلاع Cloud Run؛ وCloud Run يخدم `/api` و`/internal` وما عداها. لذلك **انشر الخدمة أولاً ثم الاستضافة**، ولا تكتفِ بأحدهما عند تغيير الواجهة. أي صفحة جديدة في `src/App.tsx` تُضاف إلى `src/server/web/hosting-pages.ts` و`firebase.json`، وأي تعديل على سكربت مضمّن في `index.html` يلزمه تحديث بصمته في `firebase.json` (الاختبارات تكشف النقص).
 
 يستبدل `cloudbuild.yaml` صورة خدمة Cloud Run «wijaha» (europe-west1) فقط، ويبقي المتغيرات والأسرار والتوسّع (بلا حد أدنى للنسخ) كما هي. قبل النشر يجمّد الملف المراجعة العاملة (لقطة أخيرة وإيقاف الكتابة نحو دقيقة) فلا تضيع كتابة بين مراجعتين؛ لذلك انشر الخدمة عبر هذا الملف فقط لا بـ`gcloud run services update`. لإضافة متغير بيئة مع النشر نفسه: `--substitutions=COMMIT_SHA=...,_DEPLOY_FLAGS=--update-env-vars=NAME=value`. صلاحية المالك/المشرف تأتي من متغيّرَي الخادم `PLATFORM_ADMIN_UIDS` (معرّفات Firebase، المفضَّل) و`PLATFORM_ADMIN_EMAILS` (بريد موثّق من الدخول بقوقل أو رابط البريد فقط، لا من أي مزوّد آخر؛ `src/server/auth/admin-allowlist.ts`)، ولا يُحفظان في git. الدخول بحساب أبل/قوقل المربوط («حسابٌ واحد»، `docs/LINKED-SIGN-IN.md`) لا يمنح صلاحية ولا يُنشئ حساباً. بعد النشر يجب أن يظهر في سجل الإقلاع `Restored snapshot from gs://…`، وإلا فأعد الحركة إلى المراجعة السابقة بـ`gcloud run services update-traffic`.
 

@@ -6,7 +6,6 @@ import { previewCookieBridge } from './src/server/preview-cookie-bridge.ts';
 import * as dotenv from 'dotenv';
 import { and, count, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import express, { type Request, type Response } from 'express';
-import { createServer as createViteServer } from 'vite';
 import { db } from './src/db/index.ts';
 import { createEmbeddedSnapshotCoordinator, holdResponseForSnapshot } from './src/server/snapshot/in-request.ts';
 import { registerLiveActivityRoutes } from './src/server/live/routes.ts';
@@ -3818,10 +3817,22 @@ export async function buildExpressApp() {
   return app;
 }
 
+/**
+ * entrypoint.sh starts this process while the database is still being restored, and creates DB_READY_FILE when it is
+ * usable. The port opens only then, so no request ever meets an empty database. (If the restore fails the
+ * entrypoint exits, and the container with it.)
+ */
+async function waitForDatabase() {
+  const file = process.env.DB_READY_FILE;
+  while (file && !fs.existsSync(file)) await new Promise((r) => setTimeout(r, 20));
+}
+
 async function startServer() {
   const app = await buildExpressApp();
 
   if (process.env.NODE_ENV !== 'production' && process.env.SERVE_STATIC !== 'true') {
+    // Development only: loading Vite costs start-up time the live server must not pay.
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -3861,6 +3872,7 @@ async function startServer() {
     });
   }
 
+  await waitForDatabase();
   schedulePurge();
   scheduleSandboxHousekeeping();
   app.listen(PORT, '0.0.0.0', () => {

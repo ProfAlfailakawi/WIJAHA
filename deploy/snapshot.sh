@@ -74,8 +74,22 @@ token() { curl -sf --max-time "$TOKEN_TIMEOUT" --retry "$TOKEN_RETRY" -H "Metada
 GENFILE="${GENFILE:-/tmp/wijaha.gen}"   # generation of the snapshot this instance restored or last wrote (shared by every snapshot path)
 gen_of() { sed -n 's/.*"generation": *"\([0-9]*\)".*/\1/p' | head -n 1; }
 snap_get() {
-  curl -sf -H "Authorization: Bearer $(token)" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?fields=generation" | gen_of > "$GENFILE" || true
-  curl -sf -H "Authorization: Bearer $(token)" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?alt=media" -o "$SNAP"
+  # One request: the generation comes from the same answer as the bytes, so the two can never disagree.
+  # Returns 0 = restored file in $SNAP, 1 = the bucket has no snapshot (404), 2 = could not be read. Only 1 may lead to a
+  # fresh database: building one after a network error would overwrite the real snapshot with an empty one.
+  n=1
+  while :; do
+    code="$(curl -s --max-time 30 -D "$SNAP.headers" -o "$SNAP" -w '%{http_code}' -H "Authorization: Bearer $(token)" "https://storage.googleapis.com/storage/v1/b/$BUCKET/o/wijaha.dump?alt=media")" || code=000
+    if [ "$code" = 200 ]; then
+      g="$(tr -d '\r' < "$SNAP.headers" | sed -n 's/^[Xx]-[Gg]oog-[Gg]eneration: *\([0-9]*\)$/\1/p' | tail -n 1)"
+      if [ -n "$g" ]; then echo "$g" > "$GENFILE"; return 0; fi
+      code="200 without a generation"
+    fi
+    [ "$code" != 404 ] || return 1
+    echo "snapshot download attempt $n/3 failed: HTTP $code" >&2
+    [ "$n" -lt 3 ] || return 2
+    sleep "$n"; n=$((n + 1))
+  done
 }
 # One upload attempt. Sets PUT_CODE (3-digit HTTP status, 000 = no answer), PUT_EXIT (curl exit code)
 # and PUT_ERR (curl's own error text). The body goes to a fresh $PUT_OUT: an earlier attempt's body
