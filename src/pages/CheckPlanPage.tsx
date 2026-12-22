@@ -161,11 +161,6 @@ export function CheckPlanPage() {
                         <Icon className="w-5 h-5" aria-hidden="true" />
                         <span>{t.check.severities[f.severity]}</span>
                       </div>
-                      {f.ruleId && (
-                        <span className="text-xs font-mono text-[var(--ink-3)]" dir="ltr">
-                          {f.ruleId}
-                        </span>
-                      )}
                     </div>
 
                     <h3 className="text-base font-bold text-[var(--ink)]">{f.what}</h3>

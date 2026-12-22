@@ -548,6 +548,13 @@ input[type="file"]::file-selector-button:hover {
 .wj-filepick:focus-within .wj-filepick-btn { outline: 2px solid var(--gold); outline-offset: 2px; }
 .wj-filepick-name { font-size: 13px; color: var(--ink-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 textarea { resize: none; }
+/* A one-paragraph text field that wraps and grows with its text: the hidden copy sets the height at any width. */
+.wj-grow { display: grid; width: 100%; min-height: 44px; align-items: center; padding: 6px 10px; border-width: 1px; border-style: solid; border-radius: 8px; }
+.wj-grow > textarea, .wj-grow::after { grid-area: 1 / 1; min-width: 0; width: 100%; padding: 0; margin: 0; border: 0; font: inherit;
+  letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wj-grow > textarea { height: 100%; overflow: hidden; background: transparent; color: inherit; outline: none; }
+.wj-grow::after { content: attr(data-value) ' '; visibility: hidden; }
+.wj-grow:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
 input[type="checkbox"] {
   appearance: none; -webkit-appearance: none; width: 22px !important; height: 22px !important; flex: none; margin: 0;
   border: 1.5px solid var(--ink-3); border-radius: 8px; background: var(--surface); display: inline-grid; place-content: center; cursor: pointer;

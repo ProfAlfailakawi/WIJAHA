@@ -94,6 +94,20 @@ export function ResultBlockRenderer({
   }
 }
 
+/** One line of plan text that wraps and grows, so the whole item is readable on a phone. It stays one paragraph: no line breaks. */
+function GrowingText({ value, onChange, className }: { value: string; onChange: (next: string) => void; className: string }) {
+  return (
+    <span className={`wj-grow ${className}`} data-value={value}>
+      <textarea
+        rows={1}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, ' '))}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault(); }}
+      />
+    </span>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // 1. Answer Block
 // ---------------------------------------------------------------------------
@@ -145,16 +159,15 @@ function AnswerBlockView({
 
               <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
                 <RuleLevelTag level={pt.level} label={t.result.levels[pt.level]} />
-                {pt.ruleId && (
+                {pt.ruleId && onInspectRule && (
                   <>
                     <span aria-hidden="true">·</span>
                     <button
                       type="button"
-                      onClick={() => onInspectRule?.(pt.ruleId!)}
-                      className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] font-mono text-xs text-[var(--ink-2)] hover:text-[var(--ink)] underline underline-offset-2 cursor-pointer"
-                      dir="ltr"
+                      onClick={() => onInspectRule(pt.ruleId!)}
+                      className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] text-xs text-[var(--ink-2)] hover:text-[var(--ink)] underline underline-offset-2 cursor-pointer"
                     >
-                      {pt.ruleId}
+                      {t.result.trust.sourceLink}
                     </button>
                   </>
                 )}
@@ -346,23 +359,22 @@ function ChecklistBlockView({
 
                     <div className="flex-1 min-w-0 space-y-1">
                       {editable ? (
-                        <input
-                          type="text"
+                        <GrowingText
                           value={item.text}
-                          onChange={(e) => {
+                          onChange={(text) => {
                             const nextGroups = block.groups.map((g, gIdx) =>
                               gIdx !== gi
                                 ? g
                                 : {
                                     ...g,
                                     items: g.items.map((it, iIdx) =>
-                                      iIdx !== ii ? it : { ...it, text: e.target.value },
+                                      iIdx !== ii ? it : { ...it, text },
                                     ),
                                   },
                             );
                             onChange({ ...block, groups: nextGroups });
                           }}
-                          className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 min-h-[44px] text-sm text-[var(--ink)]"
+                          className="border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--ink)]"
                         />
                       ) : (
                         <p
@@ -393,16 +405,15 @@ function ChecklistBlockView({
                             <span>{item.owner}</span>
                           </>
                         )}
-                        {item.ruleId && (
+                        {item.ruleId && onInspectRule && (
                           <>
                             <span aria-hidden="true">·</span>
                             <button
                               type="button"
-                              onClick={() => onInspectRule?.(item.ruleId!)}
-                              className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] font-mono text-xs hover:text-[var(--ink)] underline cursor-pointer"
-                              dir="ltr"
+                              onClick={() => onInspectRule(item.ruleId!)}
+                              className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] text-xs hover:text-[var(--ink)] underline cursor-pointer"
                             >
-                              {item.ruleId}
+                              {t.result.trust.sourceLink}
                             </button>
                           </>
                         )}
@@ -531,23 +542,22 @@ function TimelineBlockView({
 
                     <div className="flex-1 space-y-1">
                       {editable ? (
-                        <input
-                          type="text"
+                        <GrowingText
                           value={item.title}
-                          onChange={(e) => {
+                          onChange={(title) => {
                             const nextDays = block.days.map((d, dIdx) =>
                               dIdx !== di
                                 ? d
                                 : {
                                     ...d,
                                     items: d.items.map((it, iIdx) =>
-                                      iIdx !== ii ? it : { ...it, title: e.target.value },
+                                      iIdx !== ii ? it : { ...it, title },
                                     ),
                                   },
                             );
                             onChange({ ...block, days: nextDays });
                           }}
-                          className="w-full rounded border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 min-h-[44px] text-sm font-normal text-[var(--ink)]"
+                          className="border-[var(--line)] bg-[var(--bg)] text-sm text-[var(--ink)]"
                         />
                       ) : (
                         <p className="text-sm font-bold text-[var(--ink)]">{item.title}</p>
@@ -563,16 +573,15 @@ function TimelineBlockView({
                             <span>{item.location}</span>
                           </span>
                         )}
-                        {item.ruleId && (
+                        {item.ruleId && onInspectRule && (
                           <>
                             {item.location && <span aria-hidden="true">·</span>}
                             <button
                               type="button"
-                              onClick={() => onInspectRule?.(item.ruleId!)}
-                              className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] font-mono text-xs hover:text-[var(--ink)] underline cursor-pointer"
-                              dir="ltr"
+                              onClick={() => onInspectRule(item.ruleId!)}
+                              className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] text-xs hover:text-[var(--ink)] underline cursor-pointer"
                             >
-                              {item.ruleId}
+                              {t.result.trust.sourceLink}
                             </button>
                           </>
                         )}
@@ -852,14 +861,13 @@ function SeatingBlockView({
             <li key={idx} className="flex flex-wrap items-center gap-2">
               <span>• {pr.text}</span>
               {!pr.ruleId && <RuleLevelTag level="advisory" label={t.result.levels.advisory} />}
-              {pr.ruleId && (
+              {pr.ruleId && onInspectRule && (
                 <button
                   type="button"
-                  onClick={() => onInspectRule?.(pr.ruleId!)}
-                  className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] font-mono text-xs text-[var(--ink-3)] hover:text-[var(--ink)] underline cursor-pointer"
-                  dir="ltr"
+                  onClick={() => onInspectRule(pr.ruleId!)}
+                  className="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] text-xs text-[var(--ink-3)] hover:text-[var(--ink)] underline cursor-pointer"
                 >
-                  {pr.ruleId}
+                  {t.result.trust.sourceLink}
                 </button>
               )}
             </li>

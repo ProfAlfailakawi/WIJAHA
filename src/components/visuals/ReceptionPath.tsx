@@ -351,15 +351,14 @@ export const ReceptionPath = forwardRef<SVGSVGElement, Props>(function Reception
           </div>
           <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-2)]">{tr(locale, cur.detailAr, cur.detailEn)}</p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {cur.rules.map((r) => (
+            {onRuleClick && cur.rules.map((r, i) => (
               <button
                 key={r}
                 type="button"
-                onClick={() => onRuleClick?.(r)}
-                className="font-mono text-xs rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer"
-                dir="ltr"
+                onClick={() => onRuleClick(r)}
+                className="text-xs tabular-nums rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer"
               >
-                {r}
+                {tr(locale, 'المصدر', 'Source')}{cur.rules.length > 1 ? ` ${i + 1}` : ''}
               </button>
             ))}
           </div>

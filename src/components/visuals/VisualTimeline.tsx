@@ -147,7 +147,7 @@ export function VisualTimeline({ days, onInspectRule, locale, unsourcedLabel }: 
                       <p className="text-base font-bold text-[var(--ink)]">{item.title}</p>
                     </div>
                     {item.detail && <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-2)]">{item.detail}</p>}
-                    {(item.location || item.ruleId || unsourcedLabel) && (
+                    {(item.location || (item.ruleId && onInspectRule) || unsourcedLabel) && (
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
                         {!item.ruleId && unsourcedLabel && <RuleLevelTag level="advisory" label={unsourcedLabel} />}
                         {item.location && (
@@ -156,9 +156,9 @@ export function VisualTimeline({ days, onInspectRule, locale, unsourcedLabel }: 
                             {item.location}
                           </span>
                         )}
-                        {item.ruleId && (
-                          <button type="button" onClick={() => onInspectRule?.(item.ruleId!)} className="font-mono text-xs hover:text-[var(--ink)] underline cursor-pointer" dir="ltr">
-                            {item.ruleId}
+                        {item.ruleId && onInspectRule && (
+                          <button type="button" onClick={() => onInspectRule(item.ruleId!)} className="text-xs hover:text-[var(--ink)] underline cursor-pointer">
+                            {rtl ? 'المصدر' : 'Source'}
                           </button>
                         )}
                       </div>

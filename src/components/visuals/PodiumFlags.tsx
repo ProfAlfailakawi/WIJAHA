@@ -220,8 +220,8 @@ export const PodiumFlags = forwardRef<SVGSVGElement, Props>(function PodiumFlags
           ))}
         </ul>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => onRuleClick?.(copy.rule)} className="font-mono text-xs rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer" dir="ltr">
-            {copy.rule}
+          <button type="button" onClick={() => onRuleClick?.(copy.rule)} className="text-xs rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer">
+            {tr(locale, 'المصدر', 'Source')}
           </button>
           <span className="text-xs text-[var(--ink-3)]">{tr(locale, NOTE.ar, NOTE.en)}</span>
         </div>
