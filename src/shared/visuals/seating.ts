@@ -129,7 +129,9 @@ function planMajlis(n: number): Plan {
   const wallL = 98;
   const wallR = 702;
   const sideStart = 196;
-  const sideStep = 62;
+  // Along a wall the seats share its length, so each name has room under its own seat; a full wall keeps 62.
+  const perWall = Math.max(1, Math.ceil((n - 1) / 2) - 2);
+  const sideStep = perWall > 1 ? Math.min(100, round2(248 / (perWall - 1))) : 0;
   const head: SeatSpot = { rank: 1, x: 400, y: topY, facing: 90 };
   const right: Array<Omit<SeatSpot, 'rank'>> = []; // the host's right = screen-left
   const left: Array<Omit<SeatSpot, 'rank'>> = [];
@@ -137,7 +139,7 @@ function planMajlis(n: number): Plan {
     right.push({ x: 400 - k * slot, y: topY, facing: 90 });
     left.push({ x: 400 + k * slot, y: topY, facing: 90 });
   }
-  for (let j = 0; j < 5; j++) {
+  for (let j = 0; j < perWall; j++) {
     right.push({ x: wallL, y: sideStart + j * sideStep, facing: 0 });
     left.push({ x: wallR, y: sideStart + j * sideStep, facing: 180 });
   }

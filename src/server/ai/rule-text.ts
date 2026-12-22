@@ -32,9 +32,25 @@ const EXCEPTION_EN: Record<string, string> = {
     'Regulations change; verify before the event.',
 };
 
+/** The exception every rule carries when it has none of its own: it holds "in all cases", so saying it once is enough. */
+export const GENERAL_EXCEPTION = 'تُراجع تعليمات الجهة المضيفة أولاً في جميع الأحوال.';
+
+type RuleText = { bodyAr: string; bodyEn: string; exceptions?: string | null };
+
+/** Rule wording for one section: the general exception is said with the first rule only, a rule's own exception always. */
+export function sectionWording(locale: Locale): (rule: RuleText) => string {
+  let said = false;
+  return (rule) => {
+    const general = rule.exceptions?.trim() === GENERAL_EXCEPTION;
+    const text = approvedRuleText(general && said ? { ...rule, exceptions: null } : rule, locale);
+    said ||= general;
+    return text;
+  };
+}
+
 /** The approved wording of a rule, with its exception: the only text ever shown under a rule id. */
 export function approvedRuleText(
-  rule: { bodyAr: string; bodyEn: string; exceptions?: string | null },
+  rule: RuleText,
   locale: Locale,
 ): string {
   const body = locale === 'ar' ? rule.bodyAr : rule.bodyEn;
