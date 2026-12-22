@@ -62,7 +62,8 @@ export function applyThemeToDocument(theme: ThemeMode, isDark: boolean) {
   root.classList.toggle('dark', isDark);
   // glisse reads the resolved mode from data-theme (the app's own CSS reads .dark).
   root.dataset.theme = isDark ? 'dark' : 'light';
-  root.style.colorScheme = isDark ? 'dark' : 'light';
+  // «only» stops Safari's Adaptive Dark Mode from recolouring «نهاري» on a dark device.
+  root.style.colorScheme = isDark ? 'dark' : 'only light';
   root.dataset.themePref = theme;
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
     const media = m.getAttribute('media') || '';

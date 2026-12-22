@@ -20,7 +20,7 @@
         r.classList.toggle('dark', d);
         r.setAttribute('data-theme', d ? 'dark' : 'light');
         if (/Android/i.test(navigator.userAgent)) r.setAttribute('data-glisse-refraction', 'off');
-        r.style.colorScheme = d ? 'dark' : 'light';
+        r.style.colorScheme = d ? 'dark' : 'only light';
         r.setAttribute('data-theme-pref', p);
         if (p !== 'system') {
           var m = document.querySelectorAll('meta[name="theme-color"]');
@@ -42,7 +42,7 @@
     <meta property="og:site_name" content="وجاهة | WIJAHA" />
     <meta property="og:locale" content="ar_KW" />
     <meta property="og:locale:alternate" content="en_US" />
-    <meta property="og:image" content="https://wijaha.web.app/icon-512.png" />
+    <meta property="og:image" content="https://wijaha.web.app/icon-512.png?v=2" />
     <meta property="og:image:alt" content="شعار وجاهة" />
     <meta name="twitter:card" content="summary" />
     <meta name="apple-itunes-app" content="app-id=6839574206" />

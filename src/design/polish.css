@@ -22,7 +22,8 @@ html[lang="en"] .pl-serif { font-family: "Cormorant Garamond", Georgia, serif; }
 .pl-sc-no { position: absolute; top: 12px; inset-inline-start: 12px; min-width: 28px; height: 28px; padding: 0 8px; display: grid; place-items: center;
   border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--gold-ink); background: var(--surface); border: 1px solid var(--gold); }
 .pl-sc-body { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 18px; flex: 1; }
-.pl-sc-title { font-size: 19px; font-weight: 700; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* المساحة فوق النص وتحته للحركات والنقاط: overflow:hidden كان يقصّ ضمّة «عُماني». */
+.pl-sc-title { font-size: 19px; font-weight: 700; line-height: 1.45; padding-block: .22em .12em; margin-block: -.22em -.12em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .pl-sc-meta { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
   padding-top: 12px; border-top: 1px solid var(--gold-soft); font-size: 13px; color: var(--ink-2); }
 .pl-level { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--gold-ink); min-height: 28px; }

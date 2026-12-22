@@ -91,7 +91,7 @@
   --shadow-card: 0 1px 0 color-mix(in srgb, var(--fx-navy) 30%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--fx-navy) 80%, transparent);
 }
 /* Native controls, scrollbars and the canvas follow the appearance (index.html sets the same before first paint). */
-:root { color-scheme: light; }
+:root { color-scheme: only light; }
 .dark { color-scheme: dark; }
 
 
@@ -557,7 +557,7 @@ input[type="checkbox"]::after { content: ""; width: 11px; height: 6px; border: s
 input[type="checkbox"]:checked { background: var(--primary); border-color: var(--primary); }
 input[type="checkbox"]:checked::after { opacity: 1; }
 input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-input[type="datetime-local"], input[type="date"], input[type="time"] { font-variant-numeric: tabular-nums; color-scheme: light; }
+input[type="datetime-local"], input[type="date"], input[type="time"] { font-variant-numeric: tabular-nums; color-scheme: only light; }
 .dark input[type="datetime-local"], .dark input[type="date"], .dark input[type="time"] { color-scheme: dark; }
 input[type="datetime-local"]::-webkit-calendar-picker-indicator, input[type="date"]::-webkit-calendar-picker-indicator {
   opacity: .65; cursor: pointer; filter: sepia(1) saturate(2) hue-rotate(5deg); }

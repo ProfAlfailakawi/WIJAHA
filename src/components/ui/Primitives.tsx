@@ -7,33 +7,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useI18n } from '../../lib/i18n';
 
 /**
- * Ceremonial geometric emblem representing hospitality & diplomatic order (Section 7.1)
+ * علامة وجاهة: البشت وزريه الذهبي. ملف أيقونة التطبيق نفسه، فلا ينفصل رسم الشاشة عن الأيقونة.
  */
 export function WijahaEmblem({ className = 'w-7 h-7' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 36 36"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <rect
-        x="4"
-        y="4"
-        width="28"
-        height="28"
-        rx="6"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M18 8.5L26.5 18L18 27.5L9.5 18L18 8.5Z"
-        stroke="var(--gold)"
-        strokeWidth="1.5"
-      />
-      <circle cx="18" cy="18" r="2.2" fill="var(--gold)" />
-    </svg>
-  );
+  return <img src="/icon.svg" alt="" aria-hidden="true" draggable={false} className={className} />;
 }
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
