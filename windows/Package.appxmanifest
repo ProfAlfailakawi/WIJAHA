@@ -15,7 +15,7 @@
   <Applications>
     <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
       <uap:VisualElements DisplayName="وجاهة" Description="WIJAHA Windows desktop application"
-          BackgroundColor="#173470" Square150x150Logo="Assets\Square150x150Logo.png"
+          BackgroundColor="#F5F0E6" Square150x150Logo="Assets\Square150x150Logo.png"
           Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
         <uap:Extension Category="windows.protocol">
