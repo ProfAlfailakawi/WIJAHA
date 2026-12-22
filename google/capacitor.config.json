@@ -8,7 +8,6 @@
     "allowNavigation": [
       "wijaha.web.app",
       "wijaha.firebaseapp.com",
-      "*.googleapis.com",
       "accounts.google.com"
     ]
   },

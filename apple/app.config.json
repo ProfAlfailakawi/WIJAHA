@@ -7,7 +7,6 @@
   "url": "https://wijaha.web.app",
   "allowNavigation": [
     "wijaha.firebaseapp.com",
-    "*.googleapis.com",
     "accounts.google.com"
   ],
   "icon": "public/icon.svg",
