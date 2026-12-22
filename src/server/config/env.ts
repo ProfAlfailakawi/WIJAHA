@@ -105,6 +105,8 @@ export const ServerEnvSchema = z.object({
   AI_DAILY_USER_CAP_KWD: z.coerce.number().positive().default(2.5),
   AI_DAILY_ORG_CAP_KWD: z.coerce.number().positive().default(15),
   AI_DAILY_PLATFORM_CAP_KWD: z.coerce.number().positive().default(100),
+  // Daily AI allowance for all guests together, on top of the per-visitor limits.
+  AI_GUEST_DAILY_TOTAL: z.coerce.number().int().positive().default(500),
   FIELD_ENCRYPTION_KEY: z.string().optional(),
   FIELD_ENCRYPTION_KEY_VERSION: z.string().default('v1'),
   FIELD_ENCRYPTION_KEYS_PREVIOUS: z.string().optional(),
