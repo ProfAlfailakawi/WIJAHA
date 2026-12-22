@@ -313,25 +313,66 @@ struct WijahaSignInPrompt: View {
 
 // MARK: - The page's signature: emblem, star lattice, page head, demo notice
 
-/// The brand mark exactly as the page draws it (`WijahaEmblem`, viewBox 36): an ink rounded square, a gold
-/// diamond and a gold dot. Same geometry, same colours; never redrawn.
+/// The brand mark exactly as the page draws it (`WijahaEmblem`, viewBox 1024): the dark bisht with its gold zari
+/// over a white collar, on the app icon's sand tile. Same geometry, same colours as the app icon.
 struct WijahaEmblem: View {
     var size: CGFloat = 56
+    private static func rgb(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255)
+    }
     var body: some View {
         Canvas { ctx, canvas in
-            let k = canvas.width / 36
-            let square = Path(roundedRect: CGRect(x: 4 * k, y: 4 * k, width: 28 * k, height: 28 * k), cornerRadius: 6 * k)
-            ctx.stroke(square, with: .color(KitTheme.textPrimary), lineWidth: 1.5 * k)
-            var diamond = Path()
-            diamond.move(to: CGPoint(x: 18 * k, y: 8.5 * k))
-            diamond.addLine(to: CGPoint(x: 26.5 * k, y: 18 * k))
-            diamond.addLine(to: CGPoint(x: 18 * k, y: 27.5 * k))
-            diamond.addLine(to: CGPoint(x: 9.5 * k, y: 18 * k))
-            diamond.closeSubpath()
-            ctx.stroke(diamond, with: .color(WijahaTheme.gold), lineWidth: 1.5 * k)
-            ctx.fill(Path(ellipseIn: CGRect(x: 15.8 * k, y: 15.8 * k, width: 4.4 * k, height: 4.4 * k)), with: .color(WijahaTheme.gold))
+            let k = canvas.width / 1024
+            func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * k, y: y * k) }
+            func fall(_ top: UInt32, _ bottom: UInt32, _ from: CGFloat, _ to: CGFloat) -> GraphicsContext.Shading {
+                .linearGradient(Gradient(colors: [Self.rgb(top), Self.rgb(bottom)]), startPoint: at(0, from), endPoint: at(0, to))
+            }
+            let tile = Path(CGRect(origin: .zero, size: canvas))
+            ctx.fill(tile, with: fall(0xF6E6BD, 0xDCB364, 0, 1024))
+            var shirt = Path()
+            shirt.move(to: at(392, 190)); shirt.addLine(to: at(632, 190)); shirt.addLine(to: at(600, 1050)); shirt.addLine(to: at(424, 1050))
+            shirt.closeSubpath()
+            ctx.fill(shirt, with: fall(0xFFFFFF, 0xE6DFCF, 190, 1050))
+            var cloth = Path()
+            cloth.move(to: at(-20, 430))
+            cloth.addCurve(to: at(352, 214), control1: at(130, 372), control2: at(262, 330))
+            cloth.addCurve(to: at(396, 1050), control1: at(372, 420), control2: at(392, 700))
+            cloth.addLine(to: at(-20, 1050)); cloth.closeSubpath()
+            var zari = Path()
+            zari.move(to: at(352, 214))
+            zari.addCurve(to: at(396, 168), control1: at(366, 194), control2: at(380, 178))
+            zari.addCurve(to: at(484, 236), control1: at(428, 206), control2: at(458, 226))
+            zari.addCurve(to: at(502, 1050), control1: at(498, 480), control2: at(504, 760))
+            zari.addLine(to: at(380, 1050))
+            zari.addCurve(to: at(352, 214), control1: at(384, 740), control2: at(374, 430))
+            zari.closeSubpath()
+            var stitches = Path()
+            for (x, y) in [(425, 360), (438, 540), (443, 720), (444, 900)] as [(CGFloat, CGFloat)] {
+                stitches.move(to: at(x, y - 60)); stitches.addLine(to: at(x + 36, y))
+                stitches.addLine(to: at(x, y + 60)); stitches.addLine(to: at(x - 36, y)); stitches.closeSubpath()
+            }
+            let gold = GraphicsContext.Shading.linearGradient(
+                Gradient(colors: [Self.rgb(0xFBE6AE), Self.rgb(0xE2B661), Self.rgb(0xBD8A38)]), startPoint: at(352, 168), endPoint: at(502, 1050))
+            for side in 0..<2 {
+                var half = ctx
+                if side == 1 { half.translateBy(x: canvas.width, y: 0); half.scaleBy(x: -1, y: 1) }
+                half.fill(cloth, with: fall(0x21458C, 0x081633, 214, 1050))
+                half.fill(zari, with: gold)
+                half.fill(stitches, with: .color(Self.rgb(0x0B1D42)))
+            }
+            var collar = Path()
+            collar.move(to: at(396, 168))
+            collar.addCurve(to: at(424, 116), control1: at(392, 140), control2: at(404, 122))
+            collar.addCurve(to: at(600, 116), control1: at(480, 100), control2: at(544, 100))
+            collar.addCurve(to: at(628, 168), control1: at(620, 122), control2: at(632, 140))
+            collar.addCurve(to: at(512, 236), control1: at(590, 214), control2: at(556, 236))
+            collar.addCurve(to: at(396, 168), control1: at(468, 236), control2: at(434, 214))
+            collar.closeSubpath()
+            ctx.fill(collar, with: .color(.white))
+            ctx.fill(Path(ellipseIn: CGRect(x: 499 * k, y: 287 * k, width: 26 * k, height: 26 * k)), with: .color(Self.rgb(0xCDBF9E)))
         }
         .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
         .accessibilityHidden(true)
     }
 }
