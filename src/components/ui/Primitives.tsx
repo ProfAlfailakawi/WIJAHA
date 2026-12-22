@@ -1,5 +1,5 @@
 import { useAuth } from '../../lib/auth-client';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check, Loader2, TriangleAlert, WifiOff, X,
 } from 'lucide-react';
@@ -7,53 +7,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useI18n } from '../../lib/i18n';
 
 /**
- * علامة وجاهة: البشت وزريه الذهبي، برسم أيقونة التطبيق نفسه (public/icon.svg).
+ * علامة وجاهة: البشت وزريه الذهبي. ملف أيقونة التطبيق نفسه، فلا ينفصل رسم الشاشة عن الأيقونة.
  */
 export function WijahaEmblem({ className = 'w-7 h-7' }: { className?: string }) {
-  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
-  return (
-    <svg viewBox="0 0 1024 1024" fill="none" aria-hidden="true" className={className}>
-      <clipPath id={`${id}-r`}><rect width="1024" height="1024" rx="230" /></clipPath>
-      <g clipPath={`url(#${id}-r)`}>
-      <rect width="1024" height="1024" fill={`url(#${id}-b)`} />
-      <linearGradient id={`${id}-b`} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor="#f6e6bd"/>
-      <stop offset="1" stopColor="#dcb364"/>
-      </linearGradient>
-      <linearGradient id={`${id}-n`} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor="#21458c"/>
-      <stop offset="1" stopColor="#081633"/>
-      </linearGradient>
-      <linearGradient id={`${id}-g`} x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stopColor="#fbe6ae"/>
-      <stop offset="0.5" stopColor="#e2b661"/>
-      <stop offset="1" stopColor="#bd8a38"/>
-      </linearGradient>
-      <linearGradient id={`${id}-w`} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor="#ffffff"/>
-      <stop offset="1" stopColor="#e6dfcf"/>
-      </linearGradient>
-      <path d="M392 190H632L600 1050H424Z" fill={`url(#${id}-w)`}/>
-      <path d="M-20 430C130 372 262 330 352 214C372 420 392 700 396 1050H-20Z" fill={`url(#${id}-n)`}/>
-      <path d="M352 214C366 194 380 178 396 168C428 206 458 226 484 236C498 480 504 760 502 1050H380C384 740 374 430 352 214Z" fill={`url(#${id}-g)`}/>
-      <path d="M425 300L461.0 360L425 420L389.0 360Z" fill="#0b1d42"/>
-      <path d="M438 480L474.0 540L438 600L402.0 540Z" fill="#0b1d42"/>
-      <path d="M443 660L479.0 720L443 780L407.0 720Z" fill="#0b1d42"/>
-      <path d="M444 840L480.0 900L444 960L408.0 900Z" fill="#0b1d42"/>
-      <g transform="translate(1024)scale(-1 1)">
-      <path d="M-20 430C130 372 262 330 352 214C372 420 392 700 396 1050H-20Z" fill={`url(#${id}-n)`}/>
-      <path d="M352 214C366 194 380 178 396 168C428 206 458 226 484 236C498 480 504 760 502 1050H380C384 740 374 430 352 214Z" fill={`url(#${id}-g)`}/>
-      <path d="M425 300L461.0 360L425 420L389.0 360Z" fill="#0b1d42"/>
-      <path d="M438 480L474.0 540L438 600L402.0 540Z" fill="#0b1d42"/>
-      <path d="M443 660L479.0 720L443 780L407.0 720Z" fill="#0b1d42"/>
-      <path d="M444 840L480.0 900L444 960L408.0 900Z" fill="#0b1d42"/>
-      </g>
-      <path d="M396 168C392 140 404 122 424 116C480 100 544 100 600 116C620 122 632 140 628 168C590 214 556 236 512 236C468 236 434 214 396 168Z" fill="#fff"/>
-      <path d="M404 160C440 200 474 216 512 216C550 216 584 200 620 160" fill="none" stroke="#d9cdb0" strokeWidth="9" strokeLinecap="round"/>
-      <circle cx="512" cy="300" r="13" fill="#cdbf9e"/>
-      </g>
-    </svg>
-  );
+  return <img src="/icon.svg" alt="" aria-hidden="true" draggable={false} className={className} />;
 }
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
