@@ -89,7 +89,8 @@ html[data-device="duo"] .wj-duo-tab {
   white-space: nowrap;
   cursor: pointer;
 }
-html[data-device="duo"] .wj-duo-tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* overflow:hidden كان يقصّ نقطتي الياء («مشاريعى»، «حسابى»)؛ الهامش السالب يُبقي ارتفاع الشريط كما هو. */
+html[data-device="duo"] .wj-duo-tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding-block: 4px; margin-block: -4px; }
 html[data-device="duo"] .wj-duo-tab[aria-current="page"],
 html[data-device="duo"] .wj-duo-tab[aria-expanded="true"] {
   color: var(--ink);
