@@ -2,6 +2,8 @@ package kw.edu.wijahaos.app;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebView;
@@ -19,6 +21,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WijahaEventDayPlugin.class);
         registerPlugin(NavShortcutsPlugin.class);
         super.onCreate(savedInstanceState);
+        // Between the opening screen and the first paint: the page's own dark background, not a light flash.
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (night && getBridge() != null) getBridge().getWebView().setBackgroundColor(Color.parseColor("#0B1324"));
         // A simulation does not survive its process: a notification left by one that was killed goes now.
         if (savedInstanceState == null) WijahaLiveNotice.cancel(getApplicationContext());
         if (savedInstanceState == null) openAppLink(getIntent());

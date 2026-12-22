@@ -10,7 +10,7 @@ import { useI18n } from '../../lib/i18n';
  * علامة وجاهة: البشت وزريه الذهبي. ملف أيقونة التطبيق نفسه، فلا ينفصل رسم الشاشة عن الأيقونة.
  */
 export function WijahaEmblem({ className = 'w-7 h-7' }: { className?: string }) {
-  return <img src="/icon.svg" alt="" aria-hidden="true" draggable={false} className={className} />;
+  return <img src="/icon.svg" alt="" aria-hidden="true" draggable={false} className={`wj-emblem ${className}`} />;
 }
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
