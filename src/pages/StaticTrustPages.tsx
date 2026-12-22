@@ -255,7 +255,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
           {kind === 'privacy' && (
             <>
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'من نحن' : 'Who we are'}</h2>
-              <p>{locale === 'ar' ? 'وجاهة خدمة تقدّمها شركة سكاي غيت للاستشارات التعليمية (SKY GATE EDUCATIONAL CONSULTING COMPANY) في دولة الكويت، وتعمل على الموقع wijaha.web.app وتطبيق iOS. للتواصل في شؤون الخصوصية: info@skygateeducation.com.' : 'WIJAHA is provided by SKY GATE EDUCATIONAL CONSULTING COMPANY, Kuwait, on wijaha.web.app and the iOS app. Privacy contact: info@skygateeducation.com.'}</p>
+              <p>{locale === 'ar' ? 'وجاهة خدمة تقدّمها شركة سكاي جيت للاستشارات التربوية (SKY GATE EDUCATIONAL CONSULTING COMPANY) في دولة الكويت، وتعمل على الموقع wijaha.web.app وتطبيق iOS. للتواصل في شؤون الخصوصية: info@skygateeducation.com.' : 'WIJAHA is provided by SKY GATE EDUCATIONAL CONSULTING COMPANY, Kuwait, on wijaha.web.app and the iOS app. Privacy contact: info@skygateeducation.com.'}</p>
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'البيانات التي نجمعها' : 'Data we collect'}</h2>
               <p>{locale === 'ar' ? 'بيانات الحساب: البريد الإلكتروني والاسم إن أدخلته، وعضويتك في جهة إن انضممت إليها. المحتوى الذي تكتبه: نصوص أسئلتك، والإجابات والخطط الناتجة، والمشاريع وإصداراتها، وإجاباتك في المحاكاة، وملاحظاتك، وطلبات خدمات الخبراء مع بريد التواصل. بيانات تشغيلية: جلسة الدخول، وعدّادات الاستخدام الشهرية، وسجل أمني بالعمليات الحساسة يتضمن بصمة أحادية الاتجاه لعنوان IP وليس العنوان نفسه.' : 'Account data: your email, your name if you enter it, and your organisation membership. Content you write: your questions, the answers and plans produced, saved projects and their versions, your practice answers, feedback, and expert-service requests with a contact email. Operational data: your sign-in session, monthly usage counters, and a security log of sensitive actions containing a one-way hash of your IP address, not the address itself.'}</p>
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'ما لا نجمعه' : 'What we do not collect'}</h2>
@@ -275,14 +275,14 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'الأطفال' : 'Children'}</h2>
               <p>{locale === 'ar' ? 'الخدمة موجهة للبالغين العاملين في المراسم والضيافة، ولا نجمع بيانات الأطفال عن علم.' : "The service is meant for adults working in protocol and hospitality; we do not knowingly collect children's data."}</p>
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'التغييرات' : 'Changes'}</h2>
-              <p>{locale === 'ar' ? 'إذا غيّرنا هذه السياسة نحدّث هذه الصفحة وتاريخها. آخر تحديث: 27 نوفمبر 2026.' : 'If we change this policy we update this page and its date. Last updated: 27 November 2026.'}</p>
+              <p>{locale === 'ar' ? 'إذا غيّرنا هذه السياسة نحدّث هذه الصفحة وتاريخها. آخر تحديث: 22 ديسمبر 2026.' : 'If we change this policy we update this page and its date. Last updated: 22 December 2026.'}</p>
             </>
           )}
 
           {kind === 'terms' && (
             <>
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'من يقدّم الخدمة' : 'Who provides the service'}</h2>
-              <p>{locale === 'ar' ? 'وجاهة خدمة تقدّمها شركة سكاي غيت للاستشارات التعليمية (SKY GATE EDUCATIONAL CONSULTING COMPANY) في دولة الكويت، على الموقع wijaha.web.app وتطبيق iOS. باستخدامك وجاهة توافق على هذه الشروط وعلى سياسة الخصوصية.' : 'WIJAHA is provided by SKY GATE EDUCATIONAL CONSULTING COMPANY, Kuwait, on wijaha.web.app and the iOS app. By using WIJAHA you accept these terms and the Privacy Policy.'}</p>
+              <p>{locale === 'ar' ? 'وجاهة خدمة تقدّمها شركة سكاي جيت للاستشارات التربوية (SKY GATE EDUCATIONAL CONSULTING COMPANY) في دولة الكويت، على الموقع wijaha.web.app وتطبيق iOS. باستخدامك وجاهة توافق على هذه الشروط وعلى سياسة الخصوصية.' : 'WIJAHA is provided by SKY GATE EDUCATIONAL CONSULTING COMPANY, Kuwait, on wijaha.web.app and the iOS app. By using WIJAHA you accept these terms and the Privacy Policy.'}</p>
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'ما تقدّمه وجاهة' : 'What WIJAHA offers'}</h2>
               <p>{locale === 'ar' ? 'أدوات تخطيط استرشادية وقوالب عمل ومحاكاة تدريبية في المراسم والإتيكيت والضيافة، ضمن حدود استخدام شهرية تُعرض في صفحة الحساب.' : 'Advisory planning tools, templates and training simulations for protocol, etiquette and hospitality, within monthly usage limits shown on the Account page.'}</p>
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'طبيعة المخرجات' : 'Nature of the output'}</h2>
@@ -302,7 +302,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' | 'disclaimer' }
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'حذف الحساب' : 'Deleting your account'}</h2>
               <p>{locale === 'ar' ? 'يمكنك طلب حذف حسابك من صفحة الحساب في أي وقت: تُسجَّل خارجاً فوراً، ويُحذف الحساب وبياناته نهائياً بعد مهلة استرجاع مدتها 14 يوماً.' : 'You can request deletion of your account from the Account page at any time: you are signed out at once, and the account and its data are permanently erased after a 14-day recovery window.'}</p>
               <h2 className="text-base font-bold text-[var(--ink)] pt-2">{locale === 'ar' ? 'التغييرات والتواصل' : 'Changes and contact'}</h2>
-              <p>{locale === 'ar' ? 'إذا غيّرنا هذه الشروط نحدّث هذه الصفحة وتاريخها. لأي سؤال راسلنا على info@skygateeducation.com. آخر تحديث: 9 ديسمبر 2026.' : 'If we change these terms we update this page and its date. For any question, email info@skygateeducation.com. Last updated: 9 December 2026.'}</p>
+              <p>{locale === 'ar' ? 'إذا غيّرنا هذه الشروط نحدّث هذه الصفحة وتاريخها. لأي سؤال راسلنا على info@skygateeducation.com. آخر تحديث: 22 ديسمبر 2026.' : 'If we change these terms we update this page and its date. For any question, email info@skygateeducation.com. Last updated: 22 December 2026.'}</p>
             </>
           )}
 

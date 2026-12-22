@@ -14,7 +14,7 @@ export function DeleteAccountPage() {
         <h1 className="wj-title text-3xl font-bold">{ar ? 'حذف حسابك في وجاهة' : 'Delete your WIJAHA account'}</h1>
         <p>
           {ar
-            ? 'ينطبق هذا على موقع وجاهة وتطبيق «وجاهة | WIJAHA» على Google Play وApp Store، ويديرهما SKY GATE EDUCATIONAL CONSULTING COMPANY.'
+            ? 'ينطبق هذا على موقع وجاهة وتطبيق «وجاهة | WIJAHA» على Google Play وApp Store، وتديرهما شركة سكاي جيت للاستشارات التربوية (SKY GATE EDUCATIONAL CONSULTING COMPANY).'
             : 'This applies to the WIJAHA website and the “وجاهة | WIJAHA” app on Google Play and the App Store, operated by SKY GATE EDUCATIONAL CONSULTING COMPANY.'}
         </p>
 
