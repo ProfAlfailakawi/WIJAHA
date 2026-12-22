@@ -80,7 +80,7 @@ import {
   canTransitionRuleStatus,
   RuleStatusSchema,
 } from './src/server/knowledge/lifecycle.ts';
-import { checkSharedRateLimit } from './src/server/security/rate-limit.ts';
+import { checkSharedRateLimit, guestDailyAiAllowed } from './src/server/security/rate-limit.ts';
 import { schedulePurge } from './src/server/auth/account-purge.ts';
 import { clientIpMiddleware, visitorFingerprint } from './src/server/security/client-ip.ts';
 import { createSandbox, countActiveSandboxes, isSandboxUid, scheduleSandboxHousekeeping, SANDBOX_MAX_ACTIVE, SANDBOX_SESSION_HOURS } from './src/server/sandbox/sandbox.ts';
@@ -1561,6 +1561,12 @@ export async function buildExpressApp() {
           }
           reservedQuotaBuckets.push(bucket);
         }
+        if (!(await guestDailyAiAllowed(appEnv.AI_GUEST_DAILY_TOTAL))) {
+          for (const done of reservedQuotaBuckets) await refundMonthlyQuota(done, 'results_generated');
+          reservedQuotaBuckets.length = 0;
+          sendApiError(res, 429, 'COST_CAP_REACHED', 'errors.costCapReached');
+          return;
+        }
       }
 
       const wantsStream = String(req.headers.accept || '').includes('text/event-stream');
@@ -1766,6 +1772,9 @@ export async function buildExpressApp() {
           return;
         }
         reservedQuotaBucket = req.actor.activeOrgId;
+      } else if (!(await guestDailyAiAllowed(appEnv.AI_GUEST_DAILY_TOTAL))) {
+        sendApiError(res, 429, 'COST_CAP_REACHED', 'errors.costCapReached');
+        return;
       }
 
       const clarificationAnswer = req.body?.clarificationAnswer

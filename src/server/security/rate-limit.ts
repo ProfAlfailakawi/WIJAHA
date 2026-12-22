@@ -35,6 +35,11 @@ export async function checkSharedRateLimit(
   return currentCount <= maxRequests;
 }
 
+/** One shared daily allowance for every guest together, so a forged address or a cleared cookie cannot widen it. */
+export function guestDailyAiAllowed(max: number, now = new Date()): Promise<boolean> {
+  return checkSharedRateLimit(`guest_ai_total:${now.toISOString().slice(0, 10)}`, max, 24 * 60 * 60_000);
+}
+
 export async function purgeExpiredRateLimits(): Promise<number> {
   const deleted = await db
     .delete(rateLimitBuckets)
