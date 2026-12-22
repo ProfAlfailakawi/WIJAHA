@@ -225,7 +225,7 @@ export function SeatingStudioPage() {
           </button>
         </div>
 
-        <div className="wj-chiprow-scroll" role="tablist" aria-label={ar ? 'نوع القاعة' : 'Room type'}>
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={ar ? 'نوع القاعة' : 'Room type'}>
                 {(Object.keys(LAYOUT_NAMES) as LayoutKind[]).map((k) => (
                   <button key={k} type="button" role="tab" aria-selected={layout === k} className="wj-chip wj-chip-btn wj-chip-toggle" onClick={() => { setLayout(k); setPlayKey((n) => n + 1); }}>
                     {tr(locale, LAYOUT_NAMES[k].ar, LAYOUT_NAMES[k].en)}

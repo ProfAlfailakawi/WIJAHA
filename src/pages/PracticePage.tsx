@@ -110,7 +110,6 @@ export function SimulationRunnerPage() {
 
   const [stepOutcome, setStepOutcome] = useState<{
     feedback: string;
-    ruleIds: string[];
     finished: boolean;
     nextNodeId?: string;
   } | null>(null);
@@ -187,11 +186,10 @@ export function SimulationRunnerPage() {
         const data = (await res.json()) as {
           finished: boolean;
           nextNodeId?: string;
-          stepFeedback: { ar: string; en: string; ruleIds: string[] };
+          stepFeedback: { ar: string; en: string };
         };
         setStepOutcome({
           feedback: locale === 'ar' ? data.stepFeedback.ar : data.stepFeedback.en,
-          ruleIds: data.stepFeedback.ruleIds,
           finished: data.finished,
           nextNodeId: data.nextNodeId,
         });
@@ -325,11 +323,6 @@ export function SimulationRunnerPage() {
                       <p className="text-sm text-[var(--ink)] leading-relaxed">
                         {stepOutcome.feedback}
                       </p>
-                      {stepOutcome.ruleIds.length > 0 && (
-                        <p className="text-xs font-mono text-[var(--ink-3)]" dir="ltr">
-                          {stepOutcome.ruleIds.join(' · ')}
-                        </p>
-                      )}
                     </div>
                   </div>
                   <Button variant="primary" onClick={advanceNext}>
@@ -533,11 +526,6 @@ export function SimulationReportPage() {
                     <p className="text-sm text-[var(--ink)] leading-relaxed">
                       {locale === 'ar' ? ex.feedbackAr : ex.feedbackEn}
                     </p>
-                    {ex.ruleIds.length > 0 && (
-                      <p className="text-xs font-mono text-[var(--ink-3)]" dir="ltr">
-                        {ex.ruleIds.join(' · ')}
-                      </p>
-                    )}
                   </div>
                 ))}
               </div>

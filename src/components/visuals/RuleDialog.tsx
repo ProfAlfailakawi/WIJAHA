@@ -37,8 +37,7 @@ export function RuleDialog({ ruleId, locale, onClose }: { ruleId: string | null;
     <Dialog
       open={Boolean(ruleId)}
       onClose={onClose}
-      title={rule ? tr(locale, rule.titleAr, rule.titleEn) : ruleId ?? ''}
-      subtitle={ruleId ?? undefined}
+      title={rule ? tr(locale, rule.titleAr, rule.titleEn) : tr(locale, 'المصدر', 'Source')}
     >
       {error && <p className="text-sm text-[var(--ink-2)]">{tr(locale, 'تعذّر تحميل القاعدة.', 'The rule could not be loaded.')}</p>}
       {!rule && !error && <p className="text-sm text-[var(--ink-3)]">{tr(locale, 'جارٍ التحميل…', 'Loading…')}</p>}

@@ -398,13 +398,13 @@ export function ResultPage() {
           highlightedRuleId === src.ruleId ? 'border-[var(--gold)] bg-[var(--surface-2)]' : 'border-[var(--line)] bg-[var(--bg)]'
         }`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-xs font-bold text-[var(--ink)]" dir="ltr">{src.ruleId}</span>
-          <RuleLevelTag level={src.level} label={t.result.levels[src.level]} />
+        <div className="flex items-start justify-between gap-2">
+          <p className="min-w-0 text-sm font-bold text-[var(--ink)]">{src.ruleTitle}</p>
+          <span className="shrink-0"><RuleLevelTag level={src.level} label={t.result.levels[src.level]} /></span>
         </div>
-        <p className="text-sm font-normal text-[var(--ink)]">{src.ruleTitle}</p>
         <p className="text-xs text-[var(--ink-3)]">
-          {src.sourceTitle} · <span className="font-mono">{src.status}</span>
+          {src.sourceTitle ? `${src.sourceTitle} · ` : ''}
+          {src.status === 'approved' ? t.result.trust.sourceApproved : t.result.trust.sourceNotApproved}
         </p>
         {src.references && src.references.length > 0 && (
           <ul className="space-y-1 pt-1">

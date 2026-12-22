@@ -388,7 +388,7 @@ export function AdminPage() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">{t.admin.title}</h1>
-            {state.actor && (
+            {state.actor && tabItems.length > 0 && (
               <p className="text-xs text-[var(--gold-ink)] font-mono">
                 {state.actor.email} · {platformRoleLabel(state.actor.platformRole, locale)}
               </p>

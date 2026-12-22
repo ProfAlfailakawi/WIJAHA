@@ -155,7 +155,7 @@ export async function generateProjectDocx(params: {
             bullet: { level: 0 },
             children: [
               new TextRun({
-                text: `${pt.text}${pt.ruleId ? ` [${pt.ruleId}]` : ''}`,
+                text: pt.text,
                 size: 22,
               }),
             ],

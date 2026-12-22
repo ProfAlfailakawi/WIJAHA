@@ -20,7 +20,7 @@ import {
 } from '../../shared/types.ts';
 import type { RetrievedRule } from '../knowledge/retrieval.ts';
 import { callGeminiJson, getAiProviderStatus } from './provider.ts';
-import { approvedRuleText } from './rule-text.ts';
+import { sectionWording } from './rule-text.ts';
 import { detectCountry } from './countries.ts';
 import { buildSeatNodes } from '../../shared/visuals/seat-nodes.ts';
 import type { LayoutKind } from '../../shared/visuals/seating.ts';
@@ -253,13 +253,14 @@ export function verifyAndHardenResultPure(
   };
   const answered = new Set<string>();
   blocks = blocks.flatMap((block): ResultBlock[] => {
+    const wording = sectionWording(draftResult.locale);
     if (block.type === 'answer') {
       const points = block.points
         .flatMap((pt): typeof block.points => {
           const r = cite(pt.ruleId);
           if (r) {
             return firstUse(answered, r.id)
-              ? [{ ruleId: r.id, text: approvedRuleText(r, draftResult.locale), level: r.level }]
+              ? [{ ruleId: r.id, text: wording(r), level: r.level }]
               : [];
           }
           unreviewedClaims += 1;
@@ -278,7 +279,7 @@ export function verifyAndHardenResultPure(
             const r = cite(it.ruleId);
             if (r) {
               return firstUse(seen, r.id)
-                ? [{ ...it, id, ruleId: r.id, text: approvedRuleText(r, draftResult.locale) }]
+                ? [{ ...it, id, ruleId: r.id, text: wording(r) }]
                 : [];
             }
             unreviewedClaims += 1;
@@ -300,7 +301,7 @@ export function verifyAndHardenResultPure(
                 ? [{
                     ...it,
                     title: draftResult.locale === 'ar' ? r.titleAr : r.titleEn,
-                    detail: approvedRuleText(r, draftResult.locale),
+                    detail: wording(r),
                   }]
                 : [];
             }
@@ -322,7 +323,7 @@ export function verifyAndHardenResultPure(
       const principles = block.principles.flatMap((p): typeof block.principles => {
         const r = cite(p.ruleId);
         if (r) {
-          return firstUse(seen, r.id) ? [{ ruleId: r.id, text: approvedRuleText(r, draftResult.locale) }] : [];
+          return firstUse(seen, r.id) ? [{ ruleId: r.id, text: wording(r) }] : [];
         }
         unreviewedClaims += 1;
         return [{ text: p.text }];
@@ -812,7 +813,8 @@ export async function executeWijahaPipeline(params: {
     unsafe: 'WIJAHA Scope',
   };
 
-  const summaryPoints = retrievedRules.slice(0, 3).map((rule) => approvedRuleText(rule, locale));
+  const wording = sectionWording(locale);
+  const summaryPoints = retrievedRules.slice(0, 3).map((rule) => wording(rule));
   if (summaryPoints.length === 0) {
     summaryPoints.push(
       locale === 'ar'

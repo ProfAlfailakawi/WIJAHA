@@ -201,8 +201,8 @@ export const PlaceSetting = forwardRef<SVGSVGElement, Props>(function PlaceSetti
         <h3 className="text-base font-bold text-[var(--ink)]">{tr(locale, cur.titleAr, cur.titleEn)}</h3>
         <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-2)]">{tr(locale, cur.textAr, cur.textEn)}</p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => onRuleClick?.(cur.rule)} className="font-mono text-xs rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer" dir="ltr">
-            {cur.rule}
+          <button type="button" onClick={() => onRuleClick?.(cur.rule)} className="text-xs rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink-3)] hover:text-[var(--ink)] cursor-pointer">
+            {tr(locale, 'المصدر', 'Source')}
           </button>
           <label className="inline-flex items-center gap-2 text-xs text-[var(--ink-2)] cursor-pointer">
             <input type="checkbox" checked={gulf} onChange={(e) => setGulf(e.target.checked)} className="accent-[var(--gold)] w-4 h-4" />

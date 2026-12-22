@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SEED_KNOWLEDGE_RULES } from '../../db/seed-data';
-import { approvedRuleText } from './rule-text';
+import { approvedRuleText, GENERAL_EXCEPTION, sectionWording } from './rule-text';
 import { verifyAndHardenResultPure } from './pipeline';
 import { scoreRulesPure } from '../knowledge/retrieval';
 
@@ -44,4 +44,16 @@ test('every seeded exception has English wording', () => {
   for (const r of SEED_KNOWLEDGE_RULES) {
     assert.doesNotMatch(approvedRuleText(r, 'en').split(' — Exception: ')[1] ?? '', /[\u0621-\u064A]{12}/);
   }
+});
+
+test('the general exception is said once per section; a rule keeps its own exception every time', () => {
+  const general = SEED_KNOWLEDGE_RULES.filter((r) => r.exceptions === GENERAL_EXCEPTION);
+  assert.ok(general.length > 1, 'the seeded default exception matches GENERAL_EXCEPTION');
+  const wording = sectionWording('ar');
+  assert.equal(wording(general[0]), approvedRuleText(general[0], 'ar'));
+  assert.equal(wording(general[1]), general[1].bodyAr);
+  const own = { bodyAr: 'نص', bodyEn: 'Text', exceptions: 'تتغير الأنظمة؛ يُتحقق قبل الفعالية.' };
+  assert.equal(wording(own), approvedRuleText(own, 'ar'));
+  assert.equal(wording(own), approvedRuleText(own, 'ar'));
+  assert.match(sectionWording('en')(general[0]), / — Exception: Check the host/);
 });

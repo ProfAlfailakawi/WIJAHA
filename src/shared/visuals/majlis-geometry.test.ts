@@ -101,3 +101,16 @@ test('percent helpers stay consistent', () => {
   const q = fromPercent(p.x, p.y);
   assert.ok(Math.abs(q.x - 400) < 1);
 });
+
+test('on a phone every wall seat with room to spare has its name under its own seat', () => {
+  const names = ['المضيف', 'نورة السالم', 'سالم العنزي', 'يوسف الراشد', 'خالد المطيري', 'ليلى الحمد', 'ماجد الصباح', 'ريم الكندري'];
+  const plan = planLayout('majlis', names.length);
+  const furniture = compactFurniture(plan.furniture).flatMap((x) => (x.kind === 'rrect' ? [{ x: x.x, y: x.y, w: x.w, h: x.h, tone: x.tone }] : []));
+  const pts = plan.seats.map((s, i) => ({ id: String(s.rank), ...compactPoint(s.x, s.y), text: names[i] }));
+  const labels = layoutLabels(pts, { fontSize: 19, seatRadius: 23, bounds: { x: 14, y: 14, w: 512, h: 492 }, edgeRects: furniture, avoidRects: furniture.filter((f) => f.tone === 'rug') });
+  for (const rank of ['6', '7', '8']) {
+    const seat = pts.find((p) => p.id === rank)!;
+    const box = labels.get(rank)!.box;
+    assert.ok(box.y >= seat.y + 23 && box.y <= seat.y + 40, `name of seat ${rank} is not under it`);
+  }
+});
