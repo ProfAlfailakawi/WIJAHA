@@ -58,3 +58,18 @@ test('page files: titles, canonical only where one file is one address, private 
   assert.match(page('/practice/*'), /<title>سيناريو محاكاة/);
   assert.doesNotMatch(page('/practice/*'), /canonical|noindex/);
 });
+
+test('the waiting page obeys the site policy, speaks Arabic first and is kept by the worker', () => {
+  const page = fs.readFileSync(path.join(root, 'public/updating.html'), 'utf8');
+  const script = fs.readFileSync(path.join(root, 'public/updating.js'), 'utf8');
+  const worker = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
+  assert.deepEqual(inlineScriptHashes(page), []); // the policy lists only the hashes of index.html
+  assert.match(page, /<html[^>]+lang="ar"[^>]+dir="rtl"/);
+  assert.doesNotMatch(page, /https?:\/\/(?!www\.w3\.org)/); // nothing from elsewhere: it is shown when nothing else answers
+  for (const id of [...script.matchAll(/getElementById\("([a-z]+)"\)/g)].map((m) => m[1])) assert.match(page, new RegExp(`id="${id}"`), id);
+  for (const file of [...page.matchAll(/(?:url\("|src=")(\/[^"]+)/g)].map((m) => m[1])) {
+    assert.ok(worker.includes(`'${file}'`), `${file} is not kept by sw.js`);
+    assert.ok(fs.existsSync(path.join(root, 'public', file)), file);
+  }
+  assert.match(worker, /'\/updating\.html'\)\.then/);
+});
