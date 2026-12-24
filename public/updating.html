@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  وجاهة: صفحة الانقطاع والتحديث. المشهد من هوية الموقع وحده: طرف البشت على اليمين، وزريُّه الذهبي
+  تضيء معيّناته تباعاً، وخيطٌ يخرج منه تخيطه الإبرة تحت الكلام حتى يعود الوصل.
+  مستقلّة تماماً: لا طلب خارجياً. تسأل الخادم وتتباطأ، ثم تفتح الصفحة المطلوبة وحدها.
+-->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F5F0E6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1324" media="(prefers-color-scheme: dark)">
+<title>نصل الخيط من جديد · وجاهة</title>
+<style>
+@font-face{font-family:"Amiri";font-weight:700;font-display:swap;src:url("/fonts/amiri-700.woff2") format("woff2")}
+@font-face{font-family:"Wijaha Plex";font-weight:400;font-display:swap;src:url("/fonts/plex-400.woff2") format("woff2")}
+@font-face{font-family:"Wijaha Plex";font-weight:600;font-display:swap;src:url("/fonts/plex-600.woff2") format("woff2")}
+:root{
+  --bg:#F5F0E6;--ink:#0F1B33;--ink-2:#4A5063;--gold:#A8834A;--gold-ink:#6E5126;--button:#0F1B33;--on:#FFFDF8;
+  --cloth-a:#23478D;--cloth-b:#0B1A3A;--edge:rgba(15,27,51,.28);--cloth-w:clamp(92px,27vw,210px);
+  color-scheme:only light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0B1324;--ink:#F2ECE0;--ink-2:#B9BCC8;--gold:#D9B76A;--gold-ink:#E2C88F;--button:#E2C27A;--on:#131A2B;
+    --cloth-a:#2A4F98;--cloth-b:#10224A;--edge:rgba(0,0,0,.6);color-scheme:dark}
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+html,body{min-height:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;align-content:center;background:var(--bg);color:var(--ink);text-align:right;overflow-x:hidden;
+  font-family:"Wijaha Plex",-apple-system,"SF Arabic",system-ui,sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;
+  padding:max(26px,env(safe-area-inset-top)) calc(var(--cloth-w) + 22px + env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.cloth{position:fixed;inset-block:0;right:0;width:calc(var(--cloth-w) + env(safe-area-inset-right));height:100%;filter:drop-shadow(-14px 0 26px var(--edge))}
+main{width:100%;max-width:30rem}
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:14px;font-weight:600;color:var(--gold-ink)}
+.eyebrow::after{content:"";width:34px;height:1px;background:var(--gold)}
+h1{margin:0;font-family:"Amiri",serif;font-weight:700;font-size:clamp(36px,10.4vw,58px);line-height:1.34;text-wrap:balance}
+.lead{margin:12px 0 0;font-size:16.5px;line-height:1.85;color:var(--ink-2);text-wrap:pretty}
+.thread{display:block;width:calc(100% + 22px);margin:20px -22px 22px 0;height:58px;overflow:visible;direction:ltr}
+.guide{stroke:var(--gold);stroke-opacity:.28;stroke-width:1.4;stroke-dasharray:1 7;stroke-linecap:round}
+.sewn{stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1 1;animation:sew 6s cubic-bezier(.45,0,.3,1) infinite}
+.needle{offset-path:path("M300 30C268 4 238 4 208 28S146 54 116 30 58 6 14 30");offset-rotate:auto;animation:travel 6s cubic-bezier(.45,0,.3,1) infinite}
+.gem{transform-box:fill-box;transform-origin:50% 50%;animation:gem 3.2s ease-in-out infinite}
+button{min-height:50px;padding:0 26px;border:0;border-radius:14px;cursor:pointer;background:var(--button);color:var(--on);font:inherit;font-size:16px;font-weight:600;
+  box-shadow:0 14px 28px -14px var(--edge),inset 0 0 0 3px var(--button),inset 0 0 0 4px color-mix(in srgb,var(--on) 34%,transparent)}
+button:active{transform:scale(.98)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.note{margin:14px 0 0;min-height:22px;font-size:14px;line-height:1.7;color:var(--ink-2)}
+@keyframes sew{0%{stroke-dashoffset:1;opacity:1}72%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes travel{0%{offset-distance:0%;opacity:1}72%,90%{offset-distance:100%;opacity:1}100%{offset-distance:100%;opacity:0}}
+@keyframes gem{0%,100%{opacity:.55;transform:scale(.86)}45%{opacity:1;transform:scale(1.06)}}
+@media (max-height:470px){h1{font-size:32px}.thread{margin-block:8px 10px;height:44px}}
+@media (prefers-reduced-motion:reduce){.sewn,.needle,.gem{animation:none}.sewn{stroke-dashoffset:.45}.needle{offset-distance:55%}}
+</style>
+</head>
+<body>
+<svg class="cloth" viewBox="0 0 200 800" preserveAspectRatio="xMinYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--cloth-a)"/><stop offset=".32" stop-color="var(--cloth-b)"/><stop offset=".5" stop-color="var(--cloth-a)"/><stop offset=".72" stop-color="var(--cloth-b)"/><stop offset="1" stop-color="var(--cloth-a)"/></linearGradient>
+    <linearGradient id="fall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient>
+    <linearGradient id="zari" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B98533"/><stop offset=".45" stop-color="#FBE6AE"/><stop offset="1" stop-color="#C6953F"/></linearGradient>
+    <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4L4 0" stroke="#7A5417" stroke-opacity=".3" stroke-width=".7"/></pattern>
+  </defs>
+  <path d="M0 0H200V800H0Z" fill="url(#cloth)"/><path d="M0 0H200V800H0Z" fill="url(#fall)"/>
+  <path d="M0 0H42V800H0Z" fill="url(#zari)"/><path d="M0 0H42V800H0Z" fill="url(#weave)"/>
+  <path d="M3 0V800M39 0V800" stroke="#7A5417" stroke-opacity=".6" stroke-width="1" stroke-dasharray="5 4"/>
+  <path d="M47 0V800" stroke="#F3D58F" stroke-opacity=".75" stroke-width="1.6"/>
+  <g fill="#0D2048"><path class="gem" style="animation-delay:0.00s" d="M21 18l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:0.16s" d="M21 72l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:0.32s" d="M21 126l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:0.48s" d="M21 180l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:0.64s" d="M21 234l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:0.80s" d="M21 288l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:0.96s" d="M21 342l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:1.12s" d="M21 396l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:1.28s" d="M21 450l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:1.44s" d="M21 504l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:1.60s" d="M21 558l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:1.76s" d="M21 612l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:1.92s" d="M21 666l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:2.08s" d="M21 720l11 17-11 17-11-17z"/><path class="gem" style="animation-delay:2.24s" d="M21 774l11 17-11 17-11-17z"/></g>
+</svg>
+<main>
+  <p class="eyebrow">وجاهة</p>
+  <h1 id="title">نصل الخيط من جديد</h1>
+  <p class="lead" id="lead">نُحدّث وجاهة الآن، ونعود إلى صفحتك بعد لحظات.</p>
+  <svg class="thread" viewBox="0 0 300 58" fill="none" aria-hidden="true" focusable="false">
+    <path class="guide" d="M300 30C268 4 238 4 208 28S146 54 116 30 58 6 14 30"/>
+    <path class="sewn" pathLength="1" d="M300 30C268 4 238 4 208 28S146 54 116 30 58 6 14 30"/>
+    <g class="needle"><path d="M-6 0C-3-2.6 4-2.4 26 0C4 2.4-3 2.6-6 0Z" fill="var(--ink)"/><ellipse cx="0" cy="0" rx="3" ry=".9" fill="var(--bg)"/></g>
+  </svg>
+  <button type="button" id="retry">أعد الوصل الآن</button>
+  <p class="note" id="note" role="status" aria-live="polite">تُفتح صفحتك وحدها حين يكتمل الوصل.</p>
+</main>
+<script src="/updating.js"></script>
+</body>
+</html>
