@@ -25,7 +25,7 @@
   "dependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@google/genai": "^3.6.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/cookie-parser": "^1.4.10",
     "@types/pg": "^8.23.1",
