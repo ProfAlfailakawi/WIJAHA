@@ -92,20 +92,42 @@ function PodiumArt() {
   );
 }
 
+/** The drawn man: the same navy suit, white shirt and dark red tie as the 3D figure. */
 function FigureArt() {
   return (
     <svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-      <ellipse cx="200" cy="452" rx="138" ry="26" fill="var(--surface)" stroke="var(--gold)" strokeWidth="2.4" />
-      <ellipse cx="200" cy="452" rx="118" ry="19" fill="none" stroke="var(--gold-soft)" strokeWidth="1.2" />
-      <g fill="var(--surface-2)" stroke="var(--ink-3)" strokeWidth="2.2" strokeLinejoin="round">
-        <circle cx="200" cy="104" r="26" />
-        <rect x="190" y="128" width="20" height="16" rx="6" />
-        <path d="M150 154 q50 -12 100 0 l6 118 q-56 14 -112 0z" />
-        <path d="M150 156 l-26 90 q-4 14 8 16 l18 -6 l22 -86z" />
-        <path d="M250 156 l26 90 q4 14 -8 16 l-18 -6 l-22 -86z" />
-        <path d="M162 272 h76 l8 150 h-30 l-14 -100 l-14 100 h-30z" />
+      <defs>
+        {/* A warm light behind him, so the navy suit never sinks into the navy page at night. */}
+        <radialGradient id="stf-light"><stop offset="0" stopColor="var(--fx-cream)" stopOpacity=".95" /><stop offset=".55" stopColor="var(--fx-cream)" stopOpacity=".6" /><stop offset="1" stopColor="var(--fx-cream)" stopOpacity="0" /></radialGradient>
+      </defs>
+      <ellipse cx="200" cy="250" rx="190" ry="262" fill="url(#stf-light)" />
+      <ellipse cx="200" cy="462" rx="138" ry="26" fill="var(--fx-ivory)" stroke="var(--gold)" strokeWidth="2.4" />
+      <ellipse cx="200" cy="462" rx="118" ry="19" fill="none" stroke="var(--gold-soft)" strokeWidth="1.2" />
+      <ellipse cx="200" cy="460" rx="62" ry="9" fill="var(--fx-navy)" opacity=".16" />
+      <g fill="var(--fx-navy)">
+        <path d="M166 452 q0 -9 11 -11 h14 v13 q-12 4 -25 1z" /><path d="M234 452 q0 -9 -11 -11 h-14 v13 q12 4 25 1z" />
       </g>
-      <g fill="var(--gold)"><circle cx="150" cy="156" r="6" /><circle cx="250" cy="156" r="6" /><circle cx="162" cy="274" r="6" /><circle cx="238" cy="274" r="6" /></g>
+      <g fill="var(--fx-navy-2)" stroke="var(--fx-navy)" strokeWidth="1.4" strokeLinejoin="round">
+        <path d="M168 270 h64 l-3 174 h-23 l-6 -140 l-6 140 h-23z" />
+        <path d="M160 141 q-19 5 -23 27 l-11 108 q8 5 17 2 l17 -84z" /><path d="M240 141 q19 5 23 27 l11 108 q-8 5 -17 2 l-17 -84z" />
+        <path d="M182 128 q-24 8 -30 18 l8 60 l-3 78 q21 8 42 2 h2 q21 6 42 -2 l-3 -78 l8 -60 q-6 -10 -30 -18z" />
+      </g>
+      <path d="M183 126 l17 82 l17 -82z" fill="var(--fx-ivory)" />
+      <path d="M195 141 h10 l5 50 l-10 16 l-10 -16z M194 133 h12 l-2 9 h-8z" fill="var(--fx-red)" />
+      <path d="M182 128 l-10 14 l9 8 l-5 7 l24 52 l24 -52 l-5 -7 l9 -8 l-10 -14 l-18 80z" fill="var(--fx-navy-2)" stroke="var(--fx-navy)" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M200 209 v76" stroke="var(--fx-navy)" strokeWidth="1.4" /><g fill="var(--fx-navy)"><circle cx="204" cy="224" r="2.4" /><circle cx="204" cy="248" r="2.4" /></g>
+      <g fill="var(--fx-ivory)"><path d="M125 275 l18 3 l-1 6 l-18 -3z" /><path d="M275 275 l-18 3 l1 6 l18 -3z" /></g>
+      <g fill="var(--fx-sand)" stroke="var(--fx-taupe)" strokeWidth="1.2" strokeLinejoin="round">
+        <path d="M125 281 l16 3 q1 16 -6 25 q-7 4 -11 -3 q-3 -12 1 -25z" /><path d="M275 281 l-16 3 q-1 16 6 25 q7 4 11 -3 q3 -12 -1 -25z" />
+        <path d="M189 108 h22 v18 l-11 12 l-11 -12z" />
+        <path d="M177 78 q-6 0 -4 9 q2 8 7 8z" /><path d="M223 78 q6 0 4 9 q-2 8 -7 8z" />
+        <path d="M177 74 q0 -26 23 -26 q23 0 23 26 q0 26 -12 37 q-11 8 -22 0 q-12 -11 -12 -37z" />
+      </g>
+      <path d="M176 80 q-4 -40 24 -40 q28 0 24 40 q-3 -14 -9 -20 q-15 6 -30 0 q-6 6 -9 20z" fill="var(--fx-navy)" />
+      <g fill="none" stroke="var(--fx-navy)" strokeWidth="1.8" strokeLinecap="round">
+        <path d="M185 76 q5 -3 9 0" /><path d="M206 76 q5 -3 9 0" /><path d="M193 103 q7 3 14 0" />
+      </g>
+      <g fill="var(--fx-navy)"><circle cx="190" cy="82" r="1.8" /><circle cx="210" cy="82" r="1.8" /></g>
     </svg>
   );
 }

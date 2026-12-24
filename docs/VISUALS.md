@@ -25,6 +25,14 @@
 - **Radar**: national/religious days for chosen partner countries, greeting drafts, `.ics` export with reminders. Hijri dates are computed with Intl `islamic-umalqura` and are approximate (moon sighting); some national dates are unverified.
 - Tests: `scripts/e2e/stest.cjs` (30 checks), plus unit tests for precedence, guest-import and occasions.
 
+## The man of `/posture`
+
+- **Who**: a realistic adult in a navy suit, white shirt and dark red tie. He is neutral on purpose: the site is for the whole world, so he wears no national dress. In the two majlis poses his shoes are off and he sits on a velvet mattress; only the pose to avoid tints the soles red.
+- **Files**: `src/components/three/man.ts` (loads and moves him), `figure.ts` (stage, chair, mattress, camera), `man-assets/` (about 1 MB: `man.dat` + three WebP pictures). They are fetched only when `/posture` opens the 3D view; without WebGL, or if a file fails, the drawn figure in `StageFallback.tsx` is shown.
+- **`man.dat`**: one gzip file with a JSON header and packed numbers: meshes, skeleton and, for each of the seven poses, the bones, the cloth folds (from a cloth simulation) and the soft shade. Unpacked with `DecompressionStream`, so it needs no WebAssembly and no change to the Content-Security-Policy.
+- **Source**: body, face, hair, suit and shoes are MakeHuman / MPFB parts released under **CC0** (no attribution or fee required), posed and dressed in Blender. The Blender file and the build scripts are kept outside the repository.
+- **Rules when changing him**: look at hands, cuffs, trouser ends and feet from close by and from every side in all seven poses and between them; the lower ankle stays on the floor while he moves (`ankles` in `man.ts`).
+
 ## Visual wave 1 (display only; no data, API or grading changes)
 
 | Visual | Where | Files |

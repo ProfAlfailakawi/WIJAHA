@@ -16,6 +16,8 @@ import {
 test('hashed build files are immutable; everything else revalidates', () => {
   assert.equal(isHashedAsset('/assets/index-CEG6Cmhx.js'), true);
   assert.equal(isHashedAsset('/assets/AppShell-CxHB9Vil.css'), true);
+  assert.equal(isHashedAsset('/assets/man-CEG6Cmhx.dat'), true);
+  assert.equal(isHashedAsset('/assets/skin-CEG6Cmhx.webp'), true);
   assert.equal(cacheControlFor('/assets/index-CEG6Cmhx.js'), 'public, max-age=31536000, immutable');
   // Copied from public/assets with their own (unhashed) names.
   assert.equal(isHashedAsset('/assets/images/vip_dining_protocol_1795048914726.jpg'), false);

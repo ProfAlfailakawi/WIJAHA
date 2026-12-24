@@ -15,7 +15,7 @@ import { pageTitleFor } from '../../shared/page-titles.ts';
 export const SITE_ORIGIN = 'https://wijaha.web.app';
 
 /** Vite names built files «name-<8 char hash>.ext». Files copied from public/assets keep their own names. */
-const HASHED_ASSET = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|mjs|css|woff2?|ttf|svg|png|jpe?g|webp|avif|gif|wasm)$/;
+const HASHED_ASSET = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|mjs|css|woff2?|ttf|svg|png|jpe?g|webp|avif|gif|wasm|dat)$/;
 
 export function isHashedAsset(urlPath: string): boolean {
   return HASHED_ASSET.test(urlPath);

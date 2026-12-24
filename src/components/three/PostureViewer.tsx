@@ -45,7 +45,8 @@ export const PostureViewer = forwardRef<PostureHandle, { pose: string; ariaLabel
         mo = new MutationObserver(() => s.setTheme(document.documentElement.classList.contains('dark')));
         mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         document.addEventListener('visibilitychange', onVis);
-        setReady(true);
+        await s.load();
+        if (alive) setReady(true);
       } catch {
         fail();
       }
